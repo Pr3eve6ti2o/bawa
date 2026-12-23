@@ -131,7 +131,14 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  §74): LI.FI cross-chain + same-chain quotes and Velora same-chain EVM
  quotes, exact-amount ERC-20 approval, offline signing, broadcast →
  submitted → confirmed with an explorer link, and STON.fi TON broadcast
- through TonCenter; gas.zip refuel is now a real deposit transaction,
+ through TonCenter. Velora's router/approval spender is pinned in the
+ library to the AugustusSwapper verified from live fixtures on its 7
+ offered chains (Fantom is no longer offered — the live Velora API
+ refuses network 250); LI.FI's router is provider-named, cannot be
+ pinned to one published address, and the review screen says so.
+ STON.fi signing requires the reviewed amount bound, intent and
+ mainnet signer address in the library, and its broadcast refuses
+ test-provenance accounts and devnet mode there too; gas.zip refuel is now a real deposit transaction,
  not quotes-only; Swap recognises watch-only wallets for quoting
  (execution stays vault-only) and refreshes the token balance on Swap.
  The Add Token flow is a two-step add with a pre-add preview (name, icon,

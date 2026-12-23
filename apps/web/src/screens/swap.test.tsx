@@ -1964,6 +1964,8 @@ describe('SwapScreen', () => {
             recipient: expect.any(String),
           }),
           recipient: expect.any(String),
+          // Lane P2: the reviewed mainnet signer identity travels too.
+          expectedFromAddress: TON_ADDRESS,
         }),
       );
       expect(mounted.div.textContent).toContain(`From ${TON_ADDRESS}`);

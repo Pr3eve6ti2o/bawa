@@ -160,6 +160,7 @@ import {
   type GasZipQuote,
 } from '../wallet/gaszip-refuel';
 import {
+  VELORA_ROUTER_ADDRESS,
   fetchVeloraQuote,
   buildVeloraSwapTx,
   type VeloraQuoteResult,
@@ -1766,6 +1767,16 @@ export function SwapScreen() {
    */
   async function handleSignStonfiOrder(): Promise<void> {
     if (stonfiState?.status !== 'ok' || fromChain !== 'ton') return;
+    // Lane P2: STON.fi orders are mainnet only — never sign one
+    // under a devnet (testnet) TON identity/seqno.
+    if (devnetEnabled) {
+      setStonfiSignState({
+        status: 'error',
+        reason:
+          'STON.fi orders are mainnet only. Switch off devnet test mode to sign this order.',
+      });
+      return;
+    }
     if (stonfiSignState.status === 'signing') return;
     if (fromAddress === null) return;
     if (recipientError !== null) return;
@@ -1887,6 +1898,7 @@ export function SwapScreen() {
             maxTotalSendNano,
             intent: stonfiIntent,
             recipient: recipient.trim(),
+            expectedFromAddress: fromAddress,
           },
         ),
       );
@@ -2971,9 +2983,11 @@ export function SwapScreen() {
         fromAddress,
         valueBaseUnits:
           fromToken.kind === 'native' ? amountBaseUnits : '0',
-        // 1A-F21: the built transaction must call the AugustusSwapper
-        // the price route itself named.
-        to: veloraState.quote.tokenTransferProxy,
+        // Lane P2: the built transaction must call the PINNED
+        // AugustusSwapper (live-fixture address in velora-quotes.ts),
+        // not merely the address the price route named — so the
+        // approval spender is pinned too.
+        to: VELORA_ROUTER_ADDRESS,
       });
     }
     if (exec === null) {
@@ -4771,6 +4785,15 @@ export function SwapScreen() {
               </QuoteRow>
               <QuoteRow label="Router">
                 <span className="break-all">{execState.exec.to}</span>
+                {/* Lane P2 honest disclosure: Velora's router/spender
+                    is pinned to the live-fixture AugustusSwapper;
+                    LI.FI's is provider-named and cannot be pinned to
+                    one published address, so say so plainly. */}
+                <span className="block text-xs text-muted-foreground">
+                  {execState.provider === 'velora'
+                    ? 'Pinned Velora router — Bawa refuses any other router or approval spender.'
+                    : 'LI.FI names this router; Bawa cannot pin it to a published address. Check it before approving.'}
+                </span>
               </QuoteRow>
               <QuoteRow label="Sends to">
                 <span className="break-all">{recipient}</span>

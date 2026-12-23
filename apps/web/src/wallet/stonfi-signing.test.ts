@@ -18,7 +18,7 @@
 // uses the standard never-funded BIP39 test-vector mnemonic and
 // nothing is broadcast, sent or registered.
 import { describe, expect, it } from 'vitest';
-import { requireWalletCore } from './core';
+import { deriveAddressesAt, requireWalletCore } from './core';
 import { Cell, beginCell } from '@ton/core';
 import { ed25519 } from '@noble/curves/ed25519';
 import { loadCore } from '../engine/boundary';
@@ -27,7 +27,7 @@ import { createTransactionIntent } from './signing-intent';
 import {
   STONFI_TON_MAX_MESSAGES,
   broadcastStonfiOrderTon,
-  signStonfiOrderTonOffline,
+  signStonfiOrderTonOffline as signStonfiOrderTonOfflineRaw,
 } from './stonfi-signing';
 
 const TEST_MNEMONIC =
@@ -35,6 +35,66 @@ const TEST_MNEMONIC =
 
 // TON address derived from TEST_MNEMONIC at m/44'/607'/0'/0/0 (account 0).
 const TEST_TON_ADDRESS = 'UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY';
+
+// Lane P2: the signer now REQUIRES the reviewed bound, intent and
+// expected mainnet signer. This wrapper fills them from the order
+// under test (as the screen does) so the cases below keep testing
+// signing itself; the refusal cases for missing/mismatched gating
+// live in stonfi-gating.test.ts against the raw library function.
+type SignOptions = Parameters<typeof signStonfiOrderTonOfflineRaw>[4];
+async function signStonfiOrderTonOffline(
+  mnemonic: string,
+  passphrase: string,
+  orderTx: Parameters<typeof signStonfiOrderTonOfflineRaw>[2],
+  seqno: number,
+  options: Partial<SignOptions> = {},
+) {
+  const messages = Array.isArray(orderTx?.messages) ? orderTx.messages : [];
+  let total = '400000000';
+  try {
+    total = messages
+      .reduce((sum, m) => sum + BigInt(m.sendAmount), 0n)
+      .toString();
+  } catch {
+    total = '400000000';
+  }
+  let expectedFromAddress = options.expectedFromAddress;
+  if (expectedFromAddress === undefined) {
+    try {
+      expectedFromAddress = (
+        await deriveAddressesAt(mnemonic, passphrase, options.account ?? 0, 0)
+      ).ton;
+    } catch {
+      expectedFromAddress = TEST_TON_ADDRESS;
+    }
+  }
+  let intent = options.intent;
+  if (intent === undefined) {
+    try {
+      intent = createTransactionIntent(
+        'ton',
+        messages[0]?.targetAddress || TEST_TON_ADDRESS,
+        total,
+        String(seqno),
+        options.recipient,
+      );
+    } catch {
+      intent = createTransactionIntent(
+        'ton',
+        TEST_TON_ADDRESS,
+        '400000000',
+        '0',
+        options.recipient,
+      );
+    }
+  }
+  return signStonfiOrderTonOfflineRaw(mnemonic, passphrase, orderTx, seqno, {
+    ...options,
+    maxTotalSendNano: options.maxTotalSendNano ?? total,
+    intent,
+    expectedFromAddress,
+  });
+}
 
 // V4R2 default subwallet id, as stored in the signed body.
 const V4R2_SUBWALLET_ID = 698983191;

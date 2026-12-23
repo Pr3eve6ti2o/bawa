@@ -11,7 +11,7 @@
 // relayCurrencyAddress (live /chains, verified 2026-11-26, re-checked
 // 2026-12-02 — 58 chains, LTC/DOGE absent, XRP present), STON.fi via
 // stonfiCoversPair (stablecoins only, TON corridor), Velora via
-// veloraChainIdFor (same-chain EVM only, 8 chains — see
+// veloraChainIdFor (same-chain EVM only, 7 pinned-router chains — see
 // wallet/velora-quotes.ts). A chain is offered in the pickers when
 // at least one provider covers it; the rest are listed as
 // uncovered with the reason.
@@ -68,7 +68,7 @@ const PROVIDER_PREFERENCE: readonly SwapProviderId[] = [
  * are the chains the Swap pickers offer. (LI.FI covers every EVM
  * chain + Solana; Relay adds BTC, TRX, TON and XRP; STON.fi adds
  * nothing new to the chain set — its value is the TON corridor;
- * Velora adds nothing new either — its 8 chains are all LI.FI
+ * Velora adds nothing new either — its 7 chains are all LI.FI
  * chains — its value is the no-key second opinion on LI.FI's route.)
  */
 export const COMPARE_CHAINS: readonly ChainId[] = SUPPORTED_CHAINS.filter(
