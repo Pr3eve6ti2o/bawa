@@ -34,7 +34,10 @@ import {
   storeImportedPrivateKey,
   type SealedPrivateKey,
 } from '../wallet/private-key-import';
-import { setPassphraseUsed } from '../wallet/passphrase';
+import {
+  PASSPHRASE_NFKD_MIGRATION_WARNING,
+  setPassphraseUsed,
+} from '../wallet/passphrase';
 import {
   IMPORT_PHRASE_HINT,
   splitMnemonicAndPassphrase,
@@ -1017,7 +1020,8 @@ export function ImportWalletScreen() {
                     <p className="text-sm leading-5 text-muted-foreground">
                       BIP-39 passphrase (25th word): paste all 25 above.
                       Never stored; a different passphrase = a different
-                      wallet (Cardano unchanged).
+                      wallet (Cardano unchanged).{' '}
+                      {PASSPHRASE_NFKD_MIGRATION_WARNING}
                     </p>
                   </Disclosure>
                 </div>

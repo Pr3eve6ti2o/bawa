@@ -770,3 +770,20 @@ describe('deriveDevnetAddressesAt (temporary devnet mode)', () => {
     ).rejects.toThrow(RangeError);
   });
 });
+
+
+describe('NFKD passphrase derivation (P1.4)', () => {
+  it('composed and decomposed café derive identical addresses', async () => {
+    const composed = await deriveAddresses(TEST_VECTOR_MNEMONIC, 'caf\u00e9');
+    const decomposed = await deriveAddresses(TEST_VECTOR_MNEMONIC, 'cafe\u0301');
+    expect(composed).toEqual(decomposed);
+    const plain = await deriveAddresses(TEST_VECTOR_MNEMONIC, '');
+    expect(composed.eth).not.toBe(plain.eth);
+  });
+
+  it('deriveAddressesAt and deriveAddressAt agree under composed form', async () => {
+    const at = await deriveAddressesAt(TEST_VECTOR_MNEMONIC, 'caf\u00e9', 0, 1);
+    const one = await deriveAddressAt(TEST_VECTOR_MNEMONIC, 'cafe\u0301', 'eth', 0, 1);
+    expect(at.eth).toBe(one);
+  });
+});

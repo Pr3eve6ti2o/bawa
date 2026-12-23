@@ -83,6 +83,7 @@ import {
   ERROR_MESSAGES,
   WalletErrorCodes,
 } from './errors';
+import { normalizePassphrase } from './passphrase';
 import { clearBackupDone } from './backup-state';
 // DA-013: the HTLC secret store encrypts under this module's key, and
 // this module rotates/wipes the store on password change / delete.
@@ -609,7 +610,7 @@ export async function createVault(
   requestPersistentStorage();
   setUnlockedKey(key);
   unlockedMnemonic = mnemonic;
-  unlockedPassphrase = passphrase;
+  unlockedPassphrase = normalizePassphrase(passphrase);
 }
 
 /**
@@ -661,7 +662,7 @@ export async function replaceVault(
   writeVaultAccounts([0]);
   setUnlockedKey(key);
   unlockedMnemonic = mnemonic;
-  unlockedPassphrase = passphrase;
+  unlockedPassphrase = normalizePassphrase(passphrase);
   requestPersistentStorage();
   // Iter22: other tabs still hold the replaced wallet unlocked.
   broadcastVaultChangeToTabs();
@@ -783,7 +784,7 @@ export async function unlock(password: string, passphrase = ''): Promise<void> {
   const { text, key } = await decryptEnvelopeText(envelope, password);
   setUnlockedKey(key);
   unlockedMnemonic = text;
-  unlockedPassphrase = passphrase;
+  unlockedPassphrase = normalizePassphrase(passphrase);
 }
 
 /**

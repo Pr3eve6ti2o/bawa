@@ -8,7 +8,10 @@ import { useWallet } from '../state/wallet-context';
 import { createWallet } from '../wallet/core';
 import { createVault, hasVault } from '../wallet/vault';
 import { writeBackupDone } from '../wallet/backup-state';
-import { setPassphraseUsed } from '../wallet/passphrase';
+import {
+  PASSPHRASE_NFKD_MIGRATION_WARNING,
+  setPassphraseUsed,
+} from '../wallet/passphrase';
 import { profileFor, SUPPORTED_CHAINS } from '../wallet/chains';
 import { Alert, AlertDescription } from '../ui/components/alert';
 import { Button } from '../ui/components/button';
@@ -329,7 +332,7 @@ export function CreateWalletScreen() {
                       autoComplete="off"
                       value={passphrase}
                       onChange={(event) => { setPassphrase(event.target.value); setError(null); }}
-                      hint="Not your vault password, never stored. Different passphrase = different wallet; forgotten = funds unreachable."
+                      hint={`Not your vault password, never stored. Different passphrase = different wallet; forgotten = funds unreachable. ${PASSPHRASE_NFKD_MIGRATION_WARNING}`}
                     />
                   </Disclosure>
                   <Button type="submit" size="lg" className="w-full">

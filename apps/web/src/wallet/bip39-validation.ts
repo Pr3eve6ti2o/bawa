@@ -23,6 +23,7 @@ import {
   validateMnemonic,
 } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
+import { normalizePassphrase } from './passphrase';
 
 // BIP-39 compatibility requires 2048 PBKDF2 rounds; this is not a setting.
 // @scure/bip39 applies this fixed iteration count internally.
@@ -41,7 +42,7 @@ export function bip39SeedHex(mnemonic: string, passphrase = ''): string {
     throw new Error('Invalid mnemonic.');
   }
 
-  const seed = mnemonicToSeedSync(mnemonic, passphrase);
+  const seed = mnemonicToSeedSync(mnemonic, normalizePassphrase(passphrase));
   return Array.from(seed, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
