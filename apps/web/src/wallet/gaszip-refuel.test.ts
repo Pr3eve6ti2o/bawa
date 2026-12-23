@@ -3,7 +3,18 @@
 // 2026-11-26 (0.005 ETH -> Base; the chains entries are verbatim
 // rows from the live /v2/chains list) — real figures, not invented
 // ones. No network is touched: fetch is stubbed.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// P2.4: this file's subject is an unverified path, off by default
+// in shipped builds. Opt in per test here — never via the Vitest
+// config — and prove the default-off gate in
+// unverified-paths.test.ts.
+beforeEach(() => {
+  vi.stubEnv('VITE_ENABLE_UNVERIFIED_PATHS', '1');
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 import {
   GASZIP_MAX_USD_PER_CHAIN,
   GASZIP_MIN_USD_PER_CHAIN,

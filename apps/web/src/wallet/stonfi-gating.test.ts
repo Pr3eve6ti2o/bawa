@@ -5,7 +5,7 @@
 //   address (same account hash, wrong network flag), refuses.
 // - Broadcast: a test-provenance account and devnet mode refuse
 //   in the library, mirroring broadcastSigned — not only in UI.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./vault', () => ({ isTestVault: vi.fn(() => false) }));
 vi.mock('./devnet', async (importOriginal) => {
@@ -45,8 +45,14 @@ const boundOptions = () => ({
 });
 
 beforeEach(() => {
+  // P2.4: STON.fi is an unverified path, off by default; this
+  // file tests its other gates, so opt in per test.
+  vi.stubEnv('VITE_ENABLE_UNVERIFIED_PATHS', '1');
   vi.mocked(isTestVault).mockReturnValue(false);
   vi.mocked(readDevnetEnabled).mockReturnValue(false);
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe('signStonfiOrderTonOffline gating (Lane P2)', () => {

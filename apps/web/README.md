@@ -139,7 +139,18 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  STON.fi signing requires the reviewed amount bound, intent and
  mainnet signer address in the library, and its broadcast refuses
  test-provenance accounts and devnet mode there too; gas.zip refuel is now a real deposit transaction,
- not quotes-only; Swap recognises watch-only wallets for quoting
+ not quotes-only. **Default-off unverified paths (P2.4):**
+ gas.zip and STON.fi name their counterparty (deposit address,
+ TON message target) in the provider response and cannot be
+ pinned, and TON devnet signing is unverified, so those paths
+ are switched off at the library level in a default build —
+ quotes, deposit building, signing and broadcast all refuse
+ before any network call or key use — and only run when the
+ build sets `VITE_ENABLE_UNVERIFIED_PATHS=1`. TON devnet also
+ derives from a separate devnet key (S4), so a devnet signature
+ cannot replay on the mainnet wallet. The pinned Velora route,
+ LI.FI (router pinning is a separate step) and quote-only Relay
+ are not gated. Swap recognises watch-only wallets for quoting
  (execution stays vault-only) and refreshes the token balance on Swap.
  The Add Token flow is a two-step add with a pre-add preview (name, icon,
  ticker, verification state, chain, full contract, live price, real

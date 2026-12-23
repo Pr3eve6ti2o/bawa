@@ -53,6 +53,7 @@ import {
   devnetChainConfigOrUndefined,
   isDevnetBroadcastChain,
 } from '../wallet/devnet-endpoints';
+import { unverifiedPathsEnabled } from '../wallet/unverified-paths';
 import { CHAIN_DECIMALS, decimalToBaseUnits, formatNativeWithSymbol } from '../wallet/chain-amount-format';
 import { fiatMinorUnitsForUsdPrice, formatFeePreview, formatFiatUSD } from '../wallet/money';
 import { describeFeeEstimate, buildFeeBreakdown } from '../wallet/fee-display';
@@ -843,7 +844,13 @@ export function SendScreen() {
   // Devnet extension (2026-12-08): 56 chains have a test network,
   // but only the four E1 broadcast chains can actually send — the
   // banner must not promise a broadcast for the other 52.
-  const devnetCanBroadcast = devnetEnabled && isDevnetBroadcastChain(chain);
+  // P2.4: TON devnet signing is an unverified path, off by
+  // default — the banner must not promise a TON testnet send
+  // while it is off (the library refuses it regardless).
+  const tonDevnetOff =
+    devnetEnabled && chain === 'ton' && !unverifiedPathsEnabled();
+  const devnetCanBroadcast =
+    devnetEnabled && isDevnetBroadcastChain(chain) && !tonDevnetOff;
   // W-03: the balance the amount step decides on is the CHOSEN
   // address's, not the dashboard total. From the main address that is
   // the context balance (which already aggregates every owned
@@ -3091,11 +3098,13 @@ export function SendScreen() {
           role="note"
           className="rounded-flat-lg border border-ink bg-sun p-4 text-base text-ink"
         >
-          {devnetCanBroadcast && devnetName
-            ? `Devnet — ${devnetName} test network only. Test tokens have no value.`
-            : devnetName
-              ? 'Devnet — sends on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only. Test tokens have no value.'
-              : `Devnet — no test network for ${config.displayName}.`}
+          {tonDevnetOff
+            ? 'Devnet — TON testnet signing is switched off in this build (unverified path). Test tokens have no value.'
+            : devnetCanBroadcast && devnetName
+              ? `Devnet — ${devnetName} test network only. Test tokens have no value.`
+              : devnetName
+                ? 'Devnet — sends on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only. Test tokens have no value.'
+                : `Devnet — no test network for ${config.displayName}.`}
         </p>
         )}
         {!devnetEnabled && enabledChains !== undefined && !enabledChains.includes(chain) && (

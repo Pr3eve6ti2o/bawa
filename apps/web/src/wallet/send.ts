@@ -55,7 +55,12 @@ import {
   isValidTestnetBtcAddress,
   isValidTestnetTonAddress,
   reencodeBtcAddressToMainnet,
+  tonDevnetDerivationPath,
 } from './devnet';
+import {
+  unverifiedPathDisabledReason,
+  unverifiedPathsEnabled,
+} from './unverified-paths';
 import {
   BROADCAST_DISABLED_MESSAGE,
   type ChainAdapter,
@@ -2184,6 +2189,12 @@ export async function broadcastSignedDevnet(
   if (options?.devnet !== true) {
     throw new Error('Devnet broadcast requires devnet mode.');
   }
+  // P2.4: TON devnet is an unverified path, off by default —
+  // broadcast is gated with signing so a BoC signed while the
+  // flag was on cannot broadcast after it is turned off.
+  if (chain === 'ton' && !unverifiedPathsEnabled()) {
+    throw new Error(unverifiedPathDisabledReason('TON devnet signing'));
+  }
   assertNotTestAccount();
   if (!isDevnetBroadcastChain(chain)) {
     throw new Error(
@@ -3031,6 +3042,17 @@ export async function signTonOffline(
   },
 ): Promise<TonSignedTx> {
   const devnet = options?.devnet === true;
+  // P2.4: TON devnet signing is an unverified path, off by
+  // default at the library level. Mainnet TON signing is not
+  // gated. S4: when enabled, devnet signs with its separate
+  // devnet key (tonDevnetDerivationPath), never the mainnet key.
+  if (devnet && !unverifiedPathsEnabled()) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: unverifiedPathDisabledReason('TON devnet signing'),
+    };
+  }
   // W-03: refused before any derivation when the receive index is not
   // a non-negative safe integer.
   const addressIndex = validAddressIndex(options);
@@ -3161,7 +3183,12 @@ export async function signTonOffline(
     wallet = core.HDWallet.createWithMnemonic(mnemonic, passphrase);
     if (!wallet) throw new Error('Unable to restore wallet.');
     const key = requireWalletCore(
-      wallet.getKey(core.CoinType.ton, pathFor('ton', account, addressIndex)),
+      wallet.getKey(
+        core.CoinType.ton,
+        devnet
+          ? tonDevnetDerivationPath(account, addressIndex)
+          : pathFor('ton', account, addressIndex),
+      ),
       'derived key',
     );
     try {
@@ -4670,6 +4697,17 @@ export async function signJettonOffline(
   },
 ): Promise<JettonSignedTx> {
   const devnet = options?.devnet === true;
+  // P2.4: TON devnet signing is an unverified path, off by
+  // default at the library level. Mainnet TON signing is not
+  // gated. S4: when enabled, devnet signs with its separate
+  // devnet key (tonDevnetDerivationPath), never the mainnet key.
+  if (devnet && !unverifiedPathsEnabled()) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: unverifiedPathDisabledReason('TON devnet signing'),
+    };
+  }
   // W-03: refused before any derivation when the receive index is not
   // a non-negative safe integer.
   const addressIndex = validAddressIndex(options);
@@ -4765,7 +4803,12 @@ export async function signJettonOffline(
     wallet = core.HDWallet.createWithMnemonic(mnemonic, passphrase);
     if (!wallet) throw new Error('Unable to restore wallet.');
     const key = requireWalletCore(
-      wallet.getKey(core.CoinType.ton, pathFor('ton', account, addressIndex)),
+      wallet.getKey(
+        core.CoinType.ton,
+        devnet
+          ? tonDevnetDerivationPath(account, addressIndex)
+          : pathFor('ton', account, addressIndex),
+      ),
       'derived key',
     );
     try {

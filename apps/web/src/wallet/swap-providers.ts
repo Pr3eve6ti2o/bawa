@@ -37,6 +37,10 @@ import type { SwapTokenChoice } from './swap-quotes';
 import { relayChainIdFor, relayCurrencyAddress } from './relay-quotes';
 import { STONFI_ASSETS, stonfiCoversPair } from './stonfi-quotes';
 import { veloraChainIdFor } from './velora-quotes';
+import {
+  unverifiedPathDisabledReason,
+  unverifiedPathsEnabled,
+} from './unverified-paths';
 
 export type SwapProviderId = 'lifi' | 'relay' | 'stonfi' | 'velora';
 
@@ -95,6 +99,12 @@ export function providersForPair(
   toChain: ChainId,
   toToken: SwapTokenChoice,
 ): ProviderPairStatus[] {
+  // P2.4: STON.fi is an unverified path (provider-chosen message
+  // target, no pin) and is off by default at the library level;
+  // coverage wording mirrors the gate so the screen shows the
+  // honest reason before any quote is built. LI.FI router pinning
+  // is P2.5, not this gate; Velora is pinned and Relay quote-only.
+  const unverifiedOn = unverifiedPathsEnabled();
   const lifi: ProviderPairStatus =
     lifiChainIdFor(fromChain) !== null && lifiChainIdFor(toChain) !== null
       ? { provider: 'lifi', status: 'covered' }
@@ -115,13 +125,19 @@ export function providersForPair(
           reason: 'Relay does not cover this pair.',
         };
   const stonfiCoverage = stonfiCoversPair(fromChain, fromToken, toChain, toToken);
-  const stonfi: ProviderPairStatus = stonfiCoverage.covered
-    ? { provider: 'stonfi', status: 'covered' }
-    : {
+  const stonfi: ProviderPairStatus = !unverifiedOn
+    ? {
         provider: 'stonfi',
         status: 'not-covered',
-        reason: stonfiCoverage.reason,
-      };
+        reason: unverifiedPathDisabledReason('STON.fi swaps'),
+      }
+    : stonfiCoverage.covered
+      ? { provider: 'stonfi', status: 'covered' }
+      : {
+          provider: 'stonfi',
+          status: 'not-covered',
+          reason: stonfiCoverage.reason,
+        };
   // Velora swaps stay on one network (its API prices one chain's
   // DEXs); a cross-chain pair is not a Velora pair at all.
   const velora: ProviderPairStatus =

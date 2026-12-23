@@ -65,6 +65,10 @@ import {
   tonAccountIdentity,
 } from './devnet';
 import { isTestVault } from './vault';
+import {
+  unverifiedPathDisabledReason,
+  unverifiedPathsEnabled,
+} from './unverified-paths';
 import type { SendFailure } from './send';
 
 /** V4R2 wallet limit: at most 4 outbound messages per external message. */
@@ -251,6 +255,17 @@ export async function signStonfiOrderTonOffline(
     expectedFromAddress: string;
   },
 ): Promise<StonfiTonSignedOrder> {
+  // P2.4: the order's message target is provider-chosen and
+  // cannot be pinned yet (9B-1b), so STON.fi signing is an
+  // unverified path: off by default at the library level, before
+  // any key material is touched.
+  if (!unverifiedPathsEnabled()) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: unverifiedPathDisabledReason('STON.fi swaps'),
+    };
+  }
   const walletVersion = options?.walletVersion ?? 'v4r2';
   if (walletVersion !== 'v4r2') {
     return {
@@ -564,6 +579,14 @@ export async function broadcastStonfiOrderTon(
   signedBocBase64: string,
   deps: StonfiTonBroadcastDeps = {},
 ): Promise<StonfiTonBroadcastResult> {
+  // P2.4: broadcast is gated with signing — a BoC signed while
+  // the flag was on must not broadcast after it is turned off.
+  if (!unverifiedPathsEnabled()) {
+    return {
+      status: 'error',
+      reason: unverifiedPathDisabledReason('STON.fi swaps'),
+    };
+  }
   // Lane P2 library gating, mirroring broadcastSigned in send.ts:
   // a test-provenance account never broadcasts on mainnet, and a
   // devnet-mode session never broadcasts this mainnet order —

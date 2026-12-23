@@ -105,6 +105,10 @@ import type {
 } from '@ston-fi/omniston-sdk';
 import { bytesToHex, hexToBytes, keccak256 } from 'viem';
 import { sameContract } from './identity';
+import {
+  unverifiedPathDisabledReason,
+  unverifiedPathsEnabled,
+} from './unverified-paths';
 
 /** Omniston production WebSocket (trading / RFQ, JSON-RPC). */
 const STONFI_OMNISTON_WS_URL = 'wss://omni-ws.ston.fi';
@@ -517,6 +521,14 @@ export async function fetchStonfiQuote(
   input: StonfiQuoteInput,
   deps: StonfiQuoteDeps = {},
 ): Promise<StonfiQuoteResult> {
+  // P2.4: STON.fi is an unverified path (provider-chosen message
+  // target, 9B-1b); off by default before any network/SDK load.
+  if (!unverifiedPathsEnabled()) {
+    return {
+      status: 'not-covered',
+      reason: unverifiedPathDisabledReason('STON.fi swaps'),
+    };
+  }
   const coverage = stonfiCoversPair(
     input.fromChain,
     input.fromToken,

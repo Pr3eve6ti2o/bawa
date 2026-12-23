@@ -18,6 +18,7 @@ import {
   decodeBtcBech32,
   encodeBtcBech32,
   toTonTestnetUqAddress,
+  tonDevnetDerivationPath,
 } from './devnet';
 import {
   assertPartialSignerDigest,
@@ -652,8 +653,10 @@ export async function deriveAddressAt(
  *   devnet.ts). CoinTypeExt.validate is bypassed for devnet BTC only:
  *   the bech32 checksum/program is the validation.
  * - ETH / TRX reuse the mainnet derivation (the same address).
- * - TON re-encodes the mainnet UQ address with the testnet flag
- *   (tag 0xD1, CRC recomputed).
+ * - TON derives from a separate devnet key (S4, P2.4:
+ *   tonDevnetDerivationPath, testnet coin type 1) and encodes it
+ *   with the testnet flag — never the mainnet key re-flagged, so
+ *   a devnet signature cannot replay on the mainnet wallet.
  * - All other chains stay mainnet-only (derive-only, no adapter).
  * DEFAULT_PATHS and pathFor are untouched: recovery profiles are pinned.
  */
@@ -667,14 +670,15 @@ export async function deriveDevnetAddressesAt(
 
   const base = await deriveAddressesAt(mnemonic, passphrase, account, index);
   const btc = await deriveDevnetBtcAddress(mnemonic, passphrase, account, index);
-  return { ...base, btc, ton: toTonTestnetUqAddress(base.ton) };
+  const ton = await deriveDevnetTonAddress(mnemonic, passphrase, account, index);
+  return { ...base, btc, ton };
 }
 
 /**
  * Devnet form of deriveAddressAt (L-42): only BTC and TON differ from
  * mainnet on devnet — BTC at the m/84'/1'/... testnet path re-encoded
- * with the tb HRP, TON re-encoded with the testnet flag — every other
- * chain derives exactly as on mainnet.
+ * with the tb HRP, TON from its separate devnet key (S4) with the
+ * testnet flag — every other chain derives exactly as on mainnet.
  */
 export async function deriveDevnetAddressAt(
   mnemonic: string,
@@ -687,14 +691,47 @@ export async function deriveDevnetAddressAt(
     assertAccountIndex(account, index);
     return await deriveDevnetBtcAddress(mnemonic, passphrase, account, index);
   }
-  const address = await deriveAddressAt(
-    mnemonic,
-    passphrase,
-    chain,
-    account,
-    index,
-  );
-  return chain === 'ton' ? toTonTestnetUqAddress(address) : address;
+  if (chain === 'ton') {
+    assertAccountIndex(account, index);
+    return await deriveDevnetTonAddress(mnemonic, passphrase, account, index);
+  }
+  return await deriveAddressAt(mnemonic, passphrase, chain, account, index);
+}
+
+async function deriveDevnetTonAddress(
+  mnemonic: string,
+  passphrase: string,
+  account: number,
+  index: number,
+): Promise<string> {
+  const { core, wallet } = await openWallet(mnemonic, passphrase);
+
+  try {
+    const coin = core.CoinType.ton;
+    const key = requireWalletCore(
+      wallet.getKey(coin, tonDevnetDerivationPath(account, index)),
+      'derived key',
+    );
+    try {
+      const rawPubkey = key.getPublicKeyEd25519();
+      try {
+        const mainnetForm = core.CoinTypeExt.deriveAddressFromPublicKey(
+          coin,
+          rawPubkey,
+        );
+        // The devnet key's own address, testnet-flagged for display
+        // and adapter use. Its account hash differs from the
+        // mainnet wallet's — that difference is the S4 fix.
+        return toTonTestnetUqAddress(mainnetForm);
+      } finally {
+        rawPubkey.delete();
+      }
+    } finally {
+      key.delete();
+    }
+  } finally {
+    wallet.delete();
+  }
 }
 
 async function deriveDevnetBtcAddress(

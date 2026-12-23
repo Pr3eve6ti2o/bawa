@@ -2812,6 +2812,8 @@ describe('devnet send (temporary devnet mode)', () => {
   });
 
   it('signTonOffline signs with a 0Q from address in devnet mode', async () => {
+    // P2.4: TON devnet signing is off by default; opt in here.
+    vi.stubEnv('VITE_ENABLE_UNVERIFIED_PATHS', '1');
     const mnemonic = await createWallet();
     const from = (await deriveDevnetAddressesAt(mnemonic, '', 0, 0)).ton;
     expect(from.startsWith('0Q')).toBe(true);
@@ -2829,6 +2831,7 @@ describe('devnet send (temporary devnet mode)', () => {
     expect(signed.messageHash).toMatch(/^0x[0-9a-f]{64}$/);
     const boc = Buffer.from(signed.signedBocBase64, 'base64');
     expect(boc.subarray(0, 4).toString('hex')).toBe('b5ee9c72');
+    vi.unstubAllEnvs();
   });
 
   it('previewSendAmount uses the devnet adapter in devnet mode (BTC plan proves the tb1q mapping)', async () => {
@@ -3035,9 +3038,16 @@ describe('devnet send (temporary devnet mode)', () => {
   });
 
   it('broadcastSignedDevnet reports no adapter when none is registered', async () => {
-    await expect(
-      broadcastSignedDevnet('ton', 'te6ccgEBAQEAAgAA', { devnet: true }),
-    ).rejects.toThrow('Devnet adapter unavailable for ton.');
+    // P2.4: TON devnet is off by default; opt in to reach the
+    // adapter check this test is about.
+    vi.stubEnv('VITE_ENABLE_UNVERIFIED_PATHS', '1');
+    try {
+      await expect(
+        broadcastSignedDevnet('ton', 'te6ccgEBAQEAAgAA', { devnet: true }),
+      ).rejects.toThrow('Devnet adapter unavailable for ton.');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('broadcastSignedDevnet blocks test provenance', async () => {

@@ -213,6 +213,7 @@ import {
   broadcastStonfiOrderTon,
   signStonfiOrderTonOffline,
 } from '../wallet/stonfi-signing';
+import { unverifiedPathsEnabled } from '../wallet/unverified-paths';
 import {
   deleteHtlcSecret,
   listStoredHtlcSecrets,
@@ -1593,7 +1594,11 @@ export function SwapScreen() {
   // button label follows. While the list loads, neither quote
   // fires, so no swap quote is shown for a refuel pair or the
   // reverse.
+  // P2.4: gas.zip is an unverified path (provider-named deposit
+  // address), off by default at the library level; the screen
+  // does not even enter refuel mode while it is off.
   const isRefuelCandidate =
+    unverifiedPathsEnabled() &&
     fromToken.kind === 'native' &&
     toToken.kind === 'native' &&
     fromChain !== toChain &&

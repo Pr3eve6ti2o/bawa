@@ -17,7 +17,18 @@
 // payload BoC exactly as the builder returned them. Signing it here
 // uses the standard never-funded BIP39 test-vector mnemonic and
 // nothing is broadcast, sent or registered.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// P2.4: this file's subject is an unverified path, off by default
+// in shipped builds. Opt in per test here — never via the Vitest
+// config — and prove the default-off gate in
+// unverified-paths.test.ts.
+beforeEach(() => {
+  vi.stubEnv('VITE_ENABLE_UNVERIFIED_PATHS', '1');
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 import { deriveAddressesAt, requireWalletCore } from './core';
 import { Cell, beginCell } from '@ton/core';
 import { ed25519 } from '@noble/curves/ed25519';

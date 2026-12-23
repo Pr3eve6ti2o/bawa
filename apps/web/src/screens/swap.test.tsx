@@ -680,6 +680,12 @@ async function pickChain(
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  // P2.4: LI.FI / gas.zip / STON.fi are unverified paths, off by
+  // default in shipped builds; this screen suite exercises those
+  // routes, so opt in per test. Default-off is proven in
+  // wallet/unverified-paths.test.ts — never force-enable in the
+  // Vitest config.
+  vi.stubEnv('VITE_ENABLE_UNVERIFIED_PATHS', '1');
   // Launch-loop-again iter9: the swap amount draft lives in
   // sessionStorage; clear it so tests start pristine.
   sessionStorage.clear();
@@ -705,6 +711,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe('SwapScreen', () => {

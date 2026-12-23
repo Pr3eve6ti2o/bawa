@@ -29,6 +29,24 @@ import {
 
 export const DEVNET_ENABLED_KEY = 'bawa-devnet-enabled';
 
+/**
+ * S4 (P2.4): TON devnet derives from a SEPARATE key, never the
+ * mainnet TON key. The old devnet form re-encoded the mainnet
+ * address with the testnet flag and signed with the mainnet key,
+ * so a devnet-signed BoC was mainnet-valid whenever seqno and
+ * funds lined up. The devnet path uses testnet coin type 1
+ * (the BIP-44 testnet coin, as BTC devnet uses m/84'/1'/...)
+ * under purpose 44, which no mainnet path in this wallet uses:
+ * a devnet signature now belongs to a different wallet account
+ * and cannot replay on the user's mainnet TON wallet.
+ */
+export function tonDevnetDerivationPath(
+  account: number,
+  index: number,
+): string {
+  return `m/44'/1'/${account}'/${index}'`;
+}
+
 export function readDevnetEnabled(): boolean {
   try {
     return (
