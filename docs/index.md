@@ -2,7 +2,7 @@
 
 This index is the single entry point for Bawa documentation. It links every Markdown document in `docs/`; the root [README.md](../README.md) is the front door, and [README.md](README.md) in this folder maps the sixteen numbered guide sections.
 
-Current counts (95 chains, 94 balance-verified, 34 history-verified, 33 payable) are stated once, dated, in the [root README](../README.md#chain-support) and counted from `registry/`; per-operation truth is [registry/capabilities.json](../registry/capabilities.json). Android-bundle counts (87 chains / 174 RPC endpoints / 4 testnets / 22 default tokens) are a separate, older scope, explained in the same README section. Dated history and programme records are in [DECISIONS.md](DECISIONS.md) and git history, not repeated here.
+Current chain counts, and the older Android-bundle scope, are explained in the [root README](../README.md#chain-support) and counted from `registry/`; per-operation status is [registry/capabilities.json](../registry/capabilities.json). Dated history and programme records are in [DECISIONS.md](DECISIONS.md) and git history, not repeated here.
 
 Evidence labels used in the guides: `DOCUMENTED_NOT_TESTED` means written down, not run; `IMPLEMENTED_AND_VERIFIED` means built and checked within the scope the entry names.
 
@@ -172,10 +172,10 @@ Preview screenshots are indexed by [preview/README.md](preview/README.md); UI/UX
 
 ## Open items
 
-- Mainnet activation remains gated; see the [mainnet guide](mainnet/MAINNET-GUIDE.md). The M-35 rehearsal is closed and its addresses are retired — never fund them.
+- EVM broadcast is live behind the Send tap; other real-funds work remains gated, see the [mainnet guide](mainnet/MAINNET-GUIDE.md). The M-35 rehearsal is closed and its addresses are retired — never fund them.
 - Android: the Add path is unverified, and on-device derivation has passed on an emulator, not physical hardware; see [Android evidence](android-evidence.md).
 - GUI verification remains outstanding; see the [accessibility review](accessibility-review.md).
-- History, NFT and Buy coverage limits are stated in the [root README](../README.md#security-and-limits) and priced in the [Free or Paid guide](FREE-PAID-GUIDE.md).
+- History, NFT and Buy coverage limits are stated in the [root README](../README.md#security-and-limits) and costs, where recorded, are in the [Free or Paid guide](FREE-PAID-GUIDE.md).
 
 ## Project structure
 
@@ -195,6 +195,10 @@ bawa/
   templates/           Web and Android starter templates
   tests/ , test/       Node suites; older Python + JS smoke suite
   captcha/             Captcha/provider research corpus
+  packages/            Shared packages (contracts, bigint-buffer)
+  patches/             Recorded dependency patches
+  styles/              Vale writing-style rules
+  tasks/               Plan and todo records
 ```
 
 Source files in `apps/web/src` are kebab-case; the Android tree keeps Java/Kotlin PascalCase by convention.

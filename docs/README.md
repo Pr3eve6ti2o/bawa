@@ -1,6 +1,6 @@
 # Bawa Documentation — Docs 01–16 map
 
-> **Scope:** this page maps only the sixteen numbered guide sections (Docs 01–16) plus the supporting and platform guides listed below. It is not a second index. The single entry point for all Bawa documentation is [index.md](index.md) — start there if you do not yet know which guide you need. This page assumes you already know roughly what you are looking for and want the shortest path to the right guide.
+> **Scope:** this page maps only the sixteen numbered guide sections (Docs 01–16) plus the supporting and platform guides listed below. It is not a second index. The single entry point for all Bawa documentation is [index.md](index.md) — start there if you do not yet know which guide you need. To build the wallet, follow [BUILD-WITH-PROMPTS.md](BUILD-WITH-PROMPTS.md). This page assumes you already know roughly what you are looking for and want the shortest path to the right guide.
 >
 > **What you will be able to do after reading this page:** pick the one guide that answers your current question, know the order to read several guides in when your task spans more than one, and know where the reference material (glossary, FAQ, registries) lives so you do not have to guess.
 
@@ -40,7 +40,7 @@ Each numbered README is organised around a job, not around a topic. Read only wh
 - [Free or Paid](FREE-PAID-GUIDE.md) — Free and Paid paths side by side for every chain and service; the per-chain decision table for the 33 payable chains. Read this before choosing a provider, because the free path and the paid path differ in limits, keys, and failure modes.
 - [Mainnet guide](mainnet/MAINNET-GUIDE.md) — Everything mainnet-specific: guards, signing, unsigned transactions, and rehearsal. Mainnet is where real funds move, so this guide states the guards first and the procedures second.
 - [Architecture decisions (ADRs)](adr/README.md) — The decision record: what was decided, why, and what was rejected. Read an ADR when a guide tells you to do something that looks odd — the reason is usually recorded there, not in the guide.
-- [Implementation plan](IMPLEMENTATION.md) — The plan for building the wallet, step by step, with what is built and what is not.
+- [Reference implementation](IMPLEMENTATION.md) — The small reference implementation for creation and watch-only derivation.
 - [Wallet-build skill](WALLET-BUILD-SKILL.md) — The enforceable rules for building the wallet, mined from the owner's pointers across every chat, doc and programme report. This file is the router: read it first, then the 7 reference files in `docs/wallet-build-skill/`, each linked from [index.md](index.md). Read this before changing the wallet app, because it states what must not change and why.
 
 ## Recommended reading order

@@ -17,10 +17,10 @@ Bawa is a reference implementation and a builder for self-custodial wallets, not
 
 The two properties this policy exists to protect are:
 
-- **Recovery material stays local.** A mnemonic, seed, private key or vault key is generated and held on the user's own machine. It is never sent to a server, never written to a log, and never stored in plaintext. The vault is password-protected; the raw derived key is never stored. See [docs/SECURITY.md](docs/SECURITY.md) for the trust boundary that enforces this.
+- **Recovery material stays local.** A mnemonic, seed, private key or vault key is generated and held on the user's own machine. It is never sent to a server, never written to a log, and never stored in plaintext. A password is optional; without one the vault is effectively unprotected. The derived key is never stored. See [docs/SECURITY.md](docs/SECURITY.md) for the trust boundary that enforces this.
 - **Nothing moves without an explicit tap.** Broadcast is implemented for EVM chains only, behind the user's explicit Send tap, and nothing auto-sends. No new broadcast path may be built or enabled without the owner's explicit approval. See [CONSTRAINTS.md](CONSTRAINTS.md) for the enforced rule and its single temporary devnet exception.
 
-Auto-lock is implemented (owner order 2026-11-20): an optional setting on the `/security` page, off by default — a toggle plus a duration (Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day). When enabled, the vault locks after the chosen period and the raw derived key is NOT stored (`apps/web/src/wallet/auto-lock.ts`); see [docs/SECURITY.md](docs/SECURITY.md). If auto-lock is off, the vault stays open until the user locks it — that is the default, and changing the default is a policy change, not a drive-by edit.
+Auto-lock is implemented (owner order 2026-11-20): an optional setting on the `/security` page, off by default — a toggle plus a duration (Immediately / 1 minute / 5 minutes / 1 hour / 1 day). It applies only to a vault with a password. When enabled, the vault locks after the chosen period and the raw derived key is NOT stored (`apps/web/src/wallet/auto-lock.ts`); see [docs/SECURITY.md](docs/SECURITY.md). If auto-lock is off, the vault stays open until the user locks it — that is the default, and changing the default is a policy change, not a drive-by edit.
 
 ## Supported versions
 
@@ -34,7 +34,7 @@ Never publish any of the following, in an issue, a pull request, a screenshot, a
 - private keys;
 - xprv/zprv or other private extended keys;
 - recovery data keys;
-- production.env files;
+- production `.env` files;
 - wallet backup artifacts;
 - credentials or API secrets, including bot tokens and database or cache connection strings.
 

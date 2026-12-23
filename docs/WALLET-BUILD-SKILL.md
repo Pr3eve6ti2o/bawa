@@ -71,7 +71,7 @@ Read the output like this: root must be 200, and the two md5sums must be identic
 ## Workflow 3: Merge and republish
 
 1. Rebase on latest main before merging. Re-run the Workflow 1 gates on the rebased tip.
-2. Merge fast-forward, push, and verify with ls-remote. Delete the branch after the merge.
+2. Merge fast-forward, push, and verify with ls-remote. Delete the branch only after the live site is verified (immediately for docs-only merges).
 3. Republish the live site after every merged fix. Docs-only merges need no republish.
 
 ```bash
@@ -79,6 +79,7 @@ git fetch origin && git rebase origin/main
 git checkout main && git merge --ff-only <branch>
 git push origin main
 git ls-remote origin main
+# Run only after the live site is verified (docs-only merges: now).
 git push origin --delete <branch>
 git ls-remote origin <branch>
 ```

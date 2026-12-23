@@ -28,20 +28,18 @@ Related documents: [README](../README.md) ·
 ## The answer in 30 seconds
 
 1. **Bawa itself is free** (MIT). Running it as shipped costs **$0 in
-   provider fees**: balances, most history, prices, swaps and most NFTs run
+   provider fees**: balances, most history, prices, LI.FI, Velora and STON.fi quotes and NFTs on 25 chains run
    on keyless public endpoints or free keys.
-2. **Exactly two shipped features need a free key to work at all:** BSC
+2. **Exactly two features that run as shipped need a free key:** BSC
    history (NodeReal) and Base history plus 15-chain EVM NFTs (Ankr).
    Without those keys the wallet says "not set up yet" for those features
-   instead of showing made-up data. Everything else shipped works with no
-   account and no key.
+   instead of showing made-up data. Every other feature that runs as shipped works with no account and no key; gated features are in point 3.
 3. **Everything paid is optional and gated.** Buy providers are shells
    whose keys have not been provided. Relay swap quotes need a secret key
    behind your own proxy. Solana NFTs need a DAS key. Five D2 history
    chains sit behind a gate, unimported. Audits and a bug bounty are
    external money, unpriced. None of these blocks the free wallet.
-4. **Your only unavoidable cost is hosting** — and even that can be $0 on
-   a free static host. No hosting price is recorded in this repository;
+4. **Hosting can be $0** on a free static host. Network gas and swap fees are separate; they are not provider fees. No hosting price is recorded in this repository;
    see §6.
 
 ## 1. The Paid/Free table (25 rows)
@@ -54,7 +52,7 @@ before paying.
 
 | # | Capability | Free route (as shipped) | Key needed? | Paid / gated route (optional) | Evidence and date |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Bawa code and starters | MIT, $0. Android starter is claimed Apache-2.0, but no licence file exists under `apps/android/` or `apps/web/` — the root MIT file is the only licence text in the tree (ambiguity, §8) | No | — | `LICENSE`; `apps/web/package.json`; `apps/android/README.md` |
+| 1 | Bawa code and starters | MIT, $0. Android UI foundation is Apache-2.0 upstream (§8); no licence file exists under `apps/android/` or `apps/web/`, so the root MIT file is the only licence text in the tree | No | — | `LICENSE`; `apps/web/package.json`; `apps/android/README.md` |
 | 2 | Balances (94 balance-verified of 95 chains) | Free–keyless public RPCs (PublicNode, chain-operated endpoints, dataseeds) | No | Paid RPC (Alchemy, Infura, Chainstack and GetBlock free tiers exist; paid tiers recorded in FREE-INFRASTRUCTURE §2) or a self-hosted node — licence-free, you pay for the server | `README.md`; FREE-INFRASTRUCTURE §2, checked 2026-12-07 |
 | 3 | History — 31 of 33 payable chains | Free–keyless indexers (Blockscout instances, Routescan, Etherscan V2 keyless on Linea, Aptos indexer, Starkscan, mempool.space, TronGrid and TonCenter keyless-throttled, Solana RPC, and others; per-chain detail in the appendix) | No. A free key raises TronGrid, TonCenter, Routescan and SoChain limits | Explorer paid tiers in §5.1. Warning: per-instance Blockscout APIs were retired 2026-07-01, so keyless Blockscout history runs on borrowed time; the keyed Pro fallback is priced in §5.1 | Appendix; FREE-INFRASTRUCTURE §4, checked 2026-12-07 |
 | 4 | History — BSC | NodeReal MegaNode free tier: 10M CU/month at 250 CU/call, about 20,000 history reads/month | **Yes — free key** `VITE_NODEREAL_API_KEY`. Without it BSC history is "not set up yet" and BSC is not payable | NodeReal Growth $39/month recorded. Blockscout PRO is not the BSC route in the shipped wallet | `apps/web/src/wallet/adapters/nodereal.ts`; FREE-INFRASTRUCTURE, checked 2026-12-07 |
@@ -66,7 +64,7 @@ before paying.
 | 10 | Prices — streaming | Default ON (`cex`): Binance, Bybit and OKX public streams, keyless. Pool legs are opt-in (`cex+pools`, plus public-RPC permission or your own WebSocket URLs) | No for the CEX legs. Your own Solana or EVM WebSocket URL is your cost if you supply one | No paid feed is wired; paid feeds were surveyed only (PRICE-FEED P22–P30) | `README.md` env table; `apps/web/src/wallet/price-feed-types.ts` |
 | 11 | Swap quotes — keyless routes (LI.FI, Velora, STON.fi, gas.zip) | LI.FI keyless public routing (quote endpoint 75 requests/2 hours without a key); Velora no key, 8 EVM chains same-chain; STON.fi no key and no account, quotes work without integrator addresses; gas.zip public GETs, no key | No. A free LI.FI Partner Portal key raises its limit, but no config slot for it is wired in the app. STON.fi integrator fee addresses have no config slot either — that is code work, do not invent an env var | LI.FI and STON.fi paid tiers are not recorded in this repository — check the provider. Velora and gas.zip have no paid tier recorded; swap fees sit inside the quoted output (STON.fi DEX pool fee default 0.3% recorded in the code header) | `apps/web/src/wallet/swap-quotes.ts`, `velora-quotes.ts`, `stonfi-quotes.ts`, `gaszip-refuel.ts` |
 | 12 | Swap quotes — Relay | **Not free as shipped.** Every Relay quote needs a secret API key or a short-lived token, so the app calls your proxy (`VITE_RELAY_PROXY_URL`, empty by default, which means "not set up" and no request is made) | **Backend plus secret key.** The secret never goes in the browser | Proxy hosting is your cost (§6). Relay key terms are Relay's. Recorded fee shape from Relay's docs: 0.00% bridge, 0.01–0.15% swaps, plus $0.02 flat (2026-11-26) — re-check before relying on it | `apps/web/src/wallet/relay-quotes.ts`; CREATE-THIS-SPEC §20.3 |
-| 13 | Buy (fiat on-ramp) | **Nothing works free as shipped.** Seven providers are wired as shells and their keys have not been provided, so the Buy tile stays hidden until one is configured | Per provider (§4). Transak always needs a backend | Provider fees are charged to the buyer; the fee percentages in code have no dated source and are **unverified** (§4). The only operator-side figure recorded is Onramper go-live at $199/month, a **third-party figure** recorded in code | `apps/web/src/wallet/buy-providers.ts`; CREATE-THIS-SPEC §20.2, §33.3 |
+| 13 | Buy (fiat on-ramp) | **Nothing works free as shipped.** Seven providers are wired as shells and their keys have not been provided, so the Buy tile stays hidden until one is configured | Per provider (§4). Transak always needs a backend | Provider fees are charged to the buyer; the fee percentages in code have no dated source and are **unverified** (§4). The only operator-side figure recorded is Onramper go-live at $199/month, an **unverified** third-party figure recorded in code, undated | `apps/web/src/wallet/buy-providers.ts`; CREATE-THIS-SPEC §20.2, §33.3 |
 | 14 | NFTs — 15 EVM chains | Ankr `ankr_getNFTsByOwner`, on the same free key and quota as Base history (row 5) | **Yes — free key** `VITE_ANKR_API_KEY`. Without it the wallet says EVM NFT lookup is not set up in this build | Same Ankr Premium route as row 5 | `apps/web/src/wallet/nfts/index.ts`; FREE-INFRASTRUCTURE, checked 2026-12-07 |
 | 15 | NFTs — 25 more chains | Free–keyless: 19 EVM chains via Blockscout instances, TON via TonAPI, and Tezos, Hedera, XRP, Aptos and NEAR via their keyless indexers | No | Borrowed-time warning as row 3: per-instance Blockscout APIs retired 2026-07-01. Blockscout Pro free tier 100k credits/day keyed; Builder $49/month and Pro $199/month recorded | `apps/web/src/wallet/nfts/index.ts`; FREE-INFRASTRUCTURE, checked 2026-12-07 |
 | 16 | NFTs — Solana | Wired but key-gated OFF. There is no reliable keyless DAS route; Solana is named unchecked, never shown as "none held" | **Free DAS key plus a flag.** Recorded free routes: Helius 1M credits/month, DAS 2 requests/s; QuickNode, Shyft and Alchemy free routes in CREATE-THIS-SPEC §33.3 (re-probed 2026-12-15). No account has been created | Helius Developer $49/month recorded. The spec warns a shipped wallet may need a paid tier or a proxy — check current pricing before deciding | `apps/web/src/wallet/nfts/solana-nfts.ts`; FREE-INFRASTRUCTURE; CREATE-THIS-SPEC §33.3 |
@@ -78,7 +76,7 @@ before paying.
 | 22 | Backend and proxy hosting | Not required for the free wallet. A backend becomes necessary only for Relay quotes (row 12), Transak or signing-based Buy pre-fill (row 13), or payment webhooks (row 19) | Secret keys live server-side only | **Your hosting cost; no figure is recorded in this repository — unverified.** Budget from your host's pricing page, not from this guide | CREATE-THIS-SPEC §20; §6 |
 | 23 | Self-hosted node or indexer | Licence-free routes exist: Esplora (AGPL-3.0), ElectrumX (open source). Blockscout is source-available since 2026-04-22 — paid hosting or bundling needs a commercial licence | No | You pay for servers, archive storage, bandwidth and engineering time. **No figure is recorded — unverified** | §6; `docs/06-tracking/README.md` |
 | 24 | Audits and bug bounty | Not done. Optional and external | — | **External money, unpriced in this repository.** The spec's position stands: need quotes, not estimates, plus owner word and funding | CREATE-THIS-SPEC §33.3 |
-| 25 | Optional features (35) and required-build items (5) | 28 of the 35 optional features are builder time only, with no external cost recorded. The 5 required-build items are builder time only | Two optional features are free-account or licence-gated (WalletConnect, row 20; hardware wallets, per-vendor SDK licences to check). Five need external money, keys or a backend: audits (row 24), Buy setup (row 13), D2 history (row 7), Solana NFT DAS (row 16), and streaming — which has since shipped keyless (row 10), so that spec row is stale | Builder-time estimates in the spec are planning figures, not commitments, and nothing optional is a build order | CREATE-THIS-SPEC §33.3 (40 rows = 5 + 35, counted 2026-12-23) |
+| 25 | Optional features (35) and required-build items (5) | 28 of the 35 optional features are builder time only, with no external cost recorded. The 5 required-build items are builder time only | Two optional features are free-account or licence-gated (WalletConnect, row 20; hardware wallets, per-vendor SDK licences to check). Four need external money, keys or a backend: audits (row 24), Buy setup (row 13), D2 history (row 7) and Solana NFT DAS (row 16). A fifth spec row, streaming, has since shipped keyless (row 10), so that row is stale | Builder-time estimates in the spec are planning figures, not commitments, and nothing optional is a build order | CREATE-THIS-SPEC §33.3 (40 rows = 5 + 35, counted 2026-12-23) |
 
 Two labels to keep apart: there are **two different "five blocked chains"
 sets**. Rows 6 and 7 name them. Never write just "the five blocked chains"
@@ -102,8 +100,7 @@ What keyless costs you is headroom, not money:
 - **No SLA.** Free and keyless endpoints can throttle (HTTP 429) or go down
   with no one obliged to fix it. The wallet retries reads 3 times with
   back-off, caps itself at 4 concurrent network calls on refresh, spaces
-  TonCenter requests by 1,100 ms, and keeps prices fresh for 10 minutes
-  with no polling timer, so one person's use stays inside free limits.
+  TonCenter requests by 1,100 ms, and treats prices as fresh for 10 minutes and polls about every 60 seconds while the tab is visible, so one person's use stays inside free limits.
 - **Shared pools.** Keyless CoinGecko (about 5 calls/min, shared IP pool)
   is the tightest limit for a deployment many people use. The free Demo
   key (row 8) is the first step, not a paid plan.
@@ -165,7 +162,7 @@ repository.
 | --- | --- | --- | --- | --- |
 | Ramp | `VITE_RAMP_HOST_API_KEY` | `ready` (public by Ramp's design, no server) | Onboarding and KYB for a production host API key | From 1.40%, bank transfer |
 | MoonPay | `VITE_MOONPAY_API_KEY` (publishable `pk_` only; the secret is never read) | `ready-no-prefill` | Dashboard account, Account Review and Business Verification (KYB); a signing backend for address pre-fill | Up to 4.5%, card |
-| Onramper | `VITE_ONRAMPER_API_KEY` | `ready-no-prefill` | Account and API key; go-live signing key pair plus a $199/month business plan (**third-party figure**, as the code itself notes) | Provider quotes per purchase |
+| Onramper | `VITE_ONRAMPER_API_KEY` | `ready-no-prefill` | Account and API key; go-live signing key pair plus a $199/month business plan (**unverified**: third-party figure recorded in code, undated) | Provider quotes per purchase |
 | Banxa | `VITE_BANXA_PARTNER_REF` (a subdomain, not a key) | `ready` | Partner reference from Banxa onboarding | 1.99% card and Apple Pay; 0% other methods |
 | Transak | None — no env var, no builder | Always `needs-backend` (the widget URL is minted server-side with the API secret, 5-minute single-use session) | A backend, with the API key and secret held server-side | Card 3.99% + $1; bank 2% + $1 |
 | Mercuryo | `VITE_MERCURYO_WIDGET_ID` | `ready-no-prefill` (secret server-side) | Widget via an integration manager, plus the widget ID | Up to 5.5% card; 3% bank |
@@ -270,7 +267,7 @@ Shipped sources only; full terms and rate evidence are in
 
 ### 5.4 NFTs
 
-40 chains are checked and 55 are named unchecked (rows 14–17): 15 via
+NFT lookup is wired on 40 chains (39 checked live on 2026-12-15) and 55 are named unchecked (rows 14–17): 15 via
 Ankr on the Base-history free key (fetched on open, 10-minute cache), 19
 via keyless Blockscout instances, TON via keyless TonAPI, and Tezos,
 Hedera, XRP, Aptos and NEAR via keyless indexers. Solana is unchecked
@@ -284,8 +281,7 @@ page. Scope it narrowly, origin-restrict it, or proxy it (§3).
 
 ## 6. Hosting and running costs
 
-A builder who budgets only from the table in §1 budgets $0 and is partly
-wrong. The wallet itself needs no server, but running a public deployment
+The wallet itself needs no server, but running a public deployment
 has cost lines this repository does not price. Every figure in this
 section is **unverified — no price recorded**; take numbers from your own
 providers' pages.
@@ -367,12 +363,12 @@ row 6. Each of those is code work behind an owner decision.
 
 ## 8. Licences that affect cost
 
-- **Bawa:** root `LICENSE` is MIT. The Android starter is claimed
-  Apache-2.0 in the README and `apps/android/README.md`, but no licence
+- **Bawa:** root `LICENSE` is MIT. The Android UI is built on the Tether
+  WDK Starter Kotlin foundation (Apache-2.0, pinned at `a4fa2172`; see
+  the [upstream notes](../templates/android/UPSTREAM.md)). No licence
   file exists under `apps/android/` or `apps/web/`, so a builder copying
-  only the Android starter receives no licence text. That ambiguity
-  needs fixing or clarifying; until then, do not state the Android
-  starter's licence as settled.
+  only the Android starter receives no licence text — that gap still
+  needs fixing.
 - **Engine:** Trust Wallet Core's repository licence is Apache-2.0; its
   npm metadata says MIT, and the repository licence governs. Web pins
   wallet-core 4.11.1 and Android uses AAR 4.8.4. `docs/CREDITS.md` does
@@ -399,9 +395,10 @@ In order. Do not jump to paying.
 1. **Read the error.** 429 is a rate limit — wait and retry (the wallet
    already retries 3 times). 401 or 403 is a key problem. 402 or 451 is
    a paywall or geo-block, not a limit.
-2. **Take the free key first.** TronGrid, TonCenter, SoChain, CoinGecko
-   and Routescan all raise limits for a free key (§5). A free key is
-   free.
+2. **Check for a free key.** As shipped, only CoinGecko has a slot
+   (`VITE_COINGECKO_DEMO_KEY`). TronGrid, TonCenter, SoChain and
+   Routescan offer higher free limits, but using their keys needs code
+   work — there is no env var to set.
 3. **Check the second endpoint.** RPCs are tried in order (appendix).
    If the primary throttles, the backup may answer. If both fail, the
    chain's free tier is exhausted, not the wallet.
@@ -414,25 +411,6 @@ In order. Do not jump to paying.
    Blockscout PRO and Base trap (§3) is the mistake this step prevents.
 6. **Re-date the figure here.** If a provider's page disagrees with this
    guide, the page wins; correct this guide and its check date.
-
-## Corrections in this edition (2026-12-23)
-
-This edition replaces the previous guide (written 2026-12-05, partly
-updated 2026-12-16) as the single Paid/Free source. Figures corrected
-against FREE-INFRASTRUCTURE (checked 2026-12-07) and the shipped code:
-NodeReal Growth and Ankr Premium prices recorded (were "no price
-recorded"); Etherscan V2 paid from Lite $49/month (was "$199, secondary
-source"); mempool.space Enterprise prices recorded (was "no public
-price"); Songbird and PulseChain have a DefiLlama price fallback (were
-"CoinGecko-only"); GeckoTerminal, Jupiter and streaming price legs added
-(wired and shipped 2026-12-15 and earlier); Velora and gas.zip swap
-routes added; NFT costs added (40 checked, 55 unchecked); Buy fee copy
-labelled unverified; hosting costs added as unpriced lines; configuration
-listed at the full 15 shipped variables (was 10), with the 7 gated shell
-names separated; counts restated at 33 payable and 34 history-verified
-(were 30 in the old sources list). The per-chain appendix is retained
-from the previous edition with its stale per-chain price column removed —
-prices are covered once, in §5.2.
 
 ## Appendix: per-chain routes for the 33 payable chains
 
