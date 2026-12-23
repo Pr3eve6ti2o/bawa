@@ -6,10 +6,10 @@ The full how-to is `docs/android-wallet/ANDROID-GUIDE.md`.
 
 ## Toolchain
 
-- JDK 17 (OpenJDK 17.0.21.1), Android SDK at `/home/boxd/Android/Sdk`
+- JDK 17 (OpenJDK 17.0.21.1), Android SDK at `$ANDROID_HOME`
   (platforms `android-34` + `android-35`, build-tools 34.0.0 + 35.0.0,
   cmake 3.22.1, ndk 27.2.12479018). AGP 8.2.2, compileSdk 35.
-- The build needs `ANDROID_HOME=/home/boxd/Android/Sdk` in the shell
+- The build needs `ANDROID_HOME=$ANDROID_HOME` in the shell
   (or `sdk.dir` in `local.properties`) — without it Gradle fails with
   "SDK location not found".
 - `./gradlew testDebugUnitTest` — unit tests (381 `@Test` annotations
