@@ -18,10 +18,7 @@ This review is for a reader who needs the accessibility position of the two star
 - **Limited review:** an assessment of the supplied descriptions of the code — not a test report, and not a claim of WCAG 2.2 AA conformance.
 
 
-Next: the scope.
 ## Scope
-
-In this section you will learn the scope — the two starters as committed in Phases 6–7, and the evidence limit.
 
 Phase 9 uses WCAG 2.2 as the reference standard, with AA as the target.
 
@@ -42,7 +39,6 @@ The following checks were **not** carried out:
 Neither starter has automated accessibility tests. This is a limited review, not a test report or a claim of WCAG 2.2 AA conformance.
 
 
-Next: the web findings.
 ## Web findings
 
 In this section you will find the web findings — strengths and gaps.
@@ -63,7 +59,6 @@ In this section you will find the web findings — strengths and gaps.
 - Toast notifications have not been asserted to be announced. Using sonner/toast components is not evidence that each notification reaches assistive technology appropriately; this is unverified, not a finding that all toasts are silent.
 
 
-Next: the Android findings.
 ## Android findings
 
 In this section you will find the Android findings — strengths and gaps.
@@ -82,10 +77,7 @@ In this section you will find the Android findings — strengths and gaps.
 - No large-text or font-scaling check was performed. Clipping, truncation, wrapping and access to actions at larger system text sizes remain unchecked.
 
 
-Next: the required states.
 ## Required states
-
-In this section you will learn the required states.
 
 `docs/14` §5.1 requires loading, empty, stale, locked, gate-failed and error states.
 
@@ -105,7 +97,6 @@ The supplied description establishes textual locked, empty and error states on W
 This mapping is outstanding. Inspect all 14 screen implementations on each platform and replace every unverified entry with a source location or **MISSING**. The component inventory alone cannot establish compliance with the state contract.
 
 
-Next: the recommendations.
 ## Recommendations
 
 In this section you will find the recommendations.

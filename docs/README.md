@@ -18,30 +18,30 @@ Each numbered README is organised around a job, not around a topic. Read only wh
 
 | # | Guide | The job it does |
 | --- | --- | --- |
-| 01 | Fundamentals | Learn the rules first: keys, addresses, derivation, and the vocabulary every later guide uses. |
-| 02 | Chain Guides | Pick a chain and learn how it differs — address format, fees, confirmation rules. |
-| 03 | Tool & Repository Map | Find the right tool and the right place in the repository for the job. |
-| 04 | Wallet Generation | Generate a wallet correctly: mnemonic, seed, derivation paths. |
-| 05 | Watch-Only Derivation | Derive watch-only addresses from an extended public key without ever touching a private key. |
-| 06 | Wallet Tracking | Watch addresses and balances over time through providers and adapters. |
-| 07 | Payment Tracking | Detect and confirm payments to a payment address, and know when a payment is final. |
-| 08 | Security & Recovery | Protect keys and recover a wallet after loss, theft, or a forgotten password. |
-| 09 | Signing, Descriptors, PSBT & Hardware | Sign transactions, including with hardware wallets and partially signed transactions. |
-| 10 | Operations & Testing | Run and test the system: procedures, test suites, and what "passing" means. |
-| 11 | Trust Wallet Core & Independent Verification | Verify derivations independently instead of trusting one library's output. |
-| 12 | Chain Registry & Asset Metadata | Read and maintain the registry: which chains exist, what each one supports, and what each token is. |
-| 13 | Wallet App Architecture | Understand how the wallet app is put together before changing it. |
-| 14 | Wallet App Implementation | Implement a feature in the wallet app, following the architecture from 13. |
-| 15 | Threat Model & Theft Prevention | Know what can go wrong, who the attacker is, and which defences actually help. |
-| 16 | Security Decision Guide | Decide between security options when they conflict — what to trade off, and what never to trade off. |
+| 01 | [Fundamentals](01-fundamentals/README.md) | Learn the rules first: keys, addresses, derivation, and the vocabulary every later guide uses. |
+| 02 | [Chain Guides](02-chains/README.md) | Pick a chain and learn how it differs — address format, fees, confirmation rules. |
+| 03 | [Tool & Repository Map](03-tools-and-repositories/README.md) | Find the right tool and the right place in the repository for the job. |
+| 04 | [Wallet Generation](04-wallet-generation/README.md) | Generate a wallet correctly: mnemonic, seed, derivation paths. |
+| 05 | [Watch-Only Derivation](05-watch-only/README.md) | Derive watch-only addresses from an extended public key without ever touching a private key. |
+| 06 | [Wallet Tracking](06-tracking/README.md) | Watch addresses and balances over time through providers and adapters. |
+| 07 | [Payment Tracking](07-payment-tracking/README.md) | Detect and confirm payments to a payment address, and know when a payment is final. |
+| 08 | [Security & Recovery](08-security-recovery/README.md) | Protect keys and recover a wallet after loss, theft, or a forgotten password. |
+| 09 | [Signing, Descriptors, PSBT & Hardware](09-signing-and-hardware/README.md) | Sign transactions, including with hardware wallets and partially signed transactions. |
+| 10 | [Operations & Testing](10-operations-and-testing/README.md) | Run and test the system: procedures, test suites, and what "passing" means. |
+| 11 | [Trust Wallet Core & Independent Verification](11-trust-wallet-and-independent-verification/README.md) | Verify derivations independently instead of trusting one library's output. |
+| 12 | [Chain Registry & Asset Metadata](12-chain-registry-and-assets/README.md) | Read and maintain the registry: which chains exist, what each one supports, and what each token is. |
+| 13 | [Wallet App Architecture](13-wallet-app-architecture/README.md) | Understand how the wallet app is put together before changing it. |
+| 14 | [Wallet App Implementation](14-wallet-app-implementation/README.md) | Implement a feature in the wallet app, following the architecture from 13. |
+| 15 | [Threat Model & Theft Prevention](15-threat-model-and-theft-prevention/README.md) | Know what can go wrong, who the attacker is, and which defences actually help. |
+| 16 | [Security Decision Guide](16-security-decision-guide/README.md) | Decide between security options when they conflict — what to trade off, and what never to trade off. |
 
 ## Additional documentation
 
 - [Free or Paid](FREE-PAID-GUIDE.md) — Free and Paid paths side by side for every chain and service; the per-chain decision table for the 33 payable chains. Read this before choosing a provider, because the free path and the paid path differ in limits, keys, and failure modes.
 - [Mainnet guide](mainnet/MAINNET-GUIDE.md) — Everything mainnet-specific: guards, signing, unsigned transactions, and rehearsal. Mainnet is where real funds move, so this guide states the guards first and the procedures second.
-- Architecture decisions (ADRs) — The decision record: what was decided, why, and what was rejected. Read an ADR when a guide tells you to do something that looks odd — the reason is usually recorded there, not in the guide.
-- Implementation plan — The plan for building the wallet, step by step, with what is built and what is not.
-- [Wallet-build skill](WALLET-BUILD-SKILL.md) — The enforceable rules for building the wallet, mined from the owner's pointers across every chat, doc and programme report. This file is the router: read it first, then the 7 reference files in docs/wallet-build-skill/. Read this before changing the wallet app, because it states what must not change and why.
+- [Architecture decisions (ADRs)](adr/README.md) — The decision record: what was decided, why, and what was rejected. Read an ADR when a guide tells you to do something that looks odd — the reason is usually recorded there, not in the guide.
+- [Implementation plan](IMPLEMENTATION.md) — The plan for building the wallet, step by step, with what is built and what is not.
+- [Wallet-build skill](WALLET-BUILD-SKILL.md) — The enforceable rules for building the wallet, mined from the owner's pointers across every chat, doc and programme report. This file is the router: read it first, then the 7 reference files in `docs/wallet-build-skill/`, each linked from [index.md](index.md). Read this before changing the wallet app, because it states what must not change and why.
 
 ## Recommended reading order
 

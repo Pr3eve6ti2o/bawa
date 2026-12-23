@@ -36,10 +36,7 @@ This chapter is for a reader who builds or audits the Bawa wallet app and needs 
 - **Live services:** the RPC endpoints, history indexers, price sources and buy-provider keys the app actually calls, with the rate limits the app enforces on itself.
 
 
-Next: the overview and layers.
 ## Wallet app architecture: overview and layers
-
-In this section you will learn the three roles of a wallet app, the conceptual stack of layers, what each layer owns and must never do, and how the web wallet realises the stack in screens, state, vault, Core and adapters.
 
 A wallet app combines three roles: **key manager, viewer and signer**. It manages access to keys, presents chain activity and authorises transactions. It is neither a custodian nor a node: the key holder retains signing authority, while nodes provide chain state. Assets are recorded on-chain, not held inside the app’s interface or database.
 
@@ -76,7 +73,6 @@ Application records and order reconciliation
 | Database and reconciliation | Persist observations, associate payments with orders and apply the application’s settlement policy. | Derive keys, sign transactions or substitute local records for chain evidence. |
 
 
-Next: the web wallet components and data flow.
 ### Web wallet components and data flow (`apps/web`)
 
 In this subsection you will learn how the web wallet realises the conceptual stack, screens, one state provider, a vault, Core and read-only chain adapters, and where secrets live inside it.
@@ -194,10 +190,7 @@ Expected result:
 - [ ] Chain observations distinguished from order-settlement decisions.
 
 
-Next: the key-management layer.
 ## Key management layer
-
-In this section you will learn the key-management layer: from entropy to account keys, the paths and the hardened boundary, vault protection and unlock policy, adapter network identity and endpoint trust, and the full key lifecycle from generation to deletion.
 
 Keep recovery material and signing authority inside the key-management component. Use account-scoped public material for address discovery, balance tracking and deposit-address allocation wherever the policy supports public derivation.
 
@@ -281,7 +274,6 @@ Expected result:
 - [ ] No recovery or signing secrets in diagnostics or examples.
 
 
-Next: the key lifecycle.
 ### Key lifecycle: generation, storage, backup, recovery, deletion
 
 In this subsection you will learn the key lifecycle end to end: generation, storage, backup, recovery and deletion.
@@ -366,10 +358,7 @@ Record any retained recovery route as an explicit exception, not completed destr
 - [ ] Deletion covering keys, caches and backups, with retention exceptions recorded.
 
 
-Next: the signing and network/indexer layers.
 ## Signing layer and network/indexer layer
-
-In this section you will learn the signing, watch-only and network boundaries, the live services the app is built from, RPC endpoints, buy-provider keys and the Relay proxy, history indexers, and the rate limits the app enforces on itself.
 
 Keep address derivation, transaction preparation, signing and chain access as separate responsibilities. Keep screens and navigation separate from wallet services; never let a screen controller become the network client and signing authority.
 
@@ -415,7 +404,6 @@ For external hardware-signer exports, whose origin follows the signer's own poli
 Track confirmations and chain reorganisations (reorgs). Account for the possibility that a transaction which looked confirmed can drop out.
 
 
-Next: the live services the app is built from.
 ### Live services the app is built from
 
 In this subsection you will find the live-services record: the RPC endpoints, the buy-provider keys and Relay proxy, the history indexers, and the rate limits the app enforces on itself.
@@ -629,10 +617,7 @@ The providers above are all free tiers with unpublished or tight limits, so the 
 **DexScreener batching — 30 addresses per call, one call per chain.** Token price lookups batch at most 30 token addresses per `tokens/v1` call, one call per chain, so a wallet with many unlisted tokens costs one call per chain, not one per token.
 
 
-Next: the UI flows.
 ## UI flows
-
-In this section you will learn the canonical UI flows: the screen contract, the backup gate, create wallet, import wallet, mnemonic backup and confirmation, receive, send and review, and the history, empty and locked states.
 
 ### Canonical screen contract
 

@@ -43,8 +43,6 @@ This chapter is for a reader who builds the payment side of a wallet application
 
 ## 1. Wallet tracking vs payment tracking
 
-In this section you will learn the distinction the chapter turns on: wallet tracking answers what an address owns, payment tracking decides whether an event satisfies a request — and why the second includes the first plus a state machine.
-
 Use wallet tracking to answer what an address owns: its balance, history, tokens and NFTs.
 
 Use payment tracking to decide whether an observed blockchain event satisfies a particular payment request. Check what was asked for, where to pay, which asset and network were specified, and when the request expired. Then check which on-chain event matched, whether the amount was sufficient, whether it reached the required finality and whether you have already fulfilled the order.
@@ -52,10 +50,7 @@ Use payment tracking to decide whether an observed blockchain event satisfies a 
 Treat payment tracking as the broader problem: it includes wallet tracking, then adds an application state machine around it.
 
 
-Next: §2 works a generic example end to end.
 ## 2. A generic payment-tracking example
-
-In this section you will learn the generic architecture — layers, watcher loop, underpayments and top-ups, expiry and late payments, idempotency, chain-specific matching, confirmation, price quotes and atomic units.
 
 ### Architecture and watcher loop
 
@@ -199,10 +194,7 @@ Use integers for stored monetary state:
 
 Convert to human-readable decimal strings for display, APIs or interchange as needed, while keeping integer base units as the canonical stored representation.
 
-Next: §3 defines reconciliation.
 ## 3. Reconciliation
-
-In this section you will learn what reconciliation is and why it is the step that turns an observed payment into a fulfilled order without ever fulfilling twice.
 
 A watcher tells you what it currently sees; a reconciler checks whether your database still agrees with the chain. Use both:
 
@@ -220,10 +212,7 @@ Retain a chain-native cursor:
 The exact cursor depends on the chain. Do not rely only on wall-clock timestamps. Record successful reconciliation checkpoints so that, after an outage, your application can report "Last successfully reconciled height = H" and resume from a safe boundary (a verified chain position at or before that checkpoint, with enough overlap to re-scan potentially missed or reorg-affected blocks).
 
 
-Next: §4 covers descriptors and PSBTs.
 ## 4. Bitcoin descriptors and PSBT
-
-In this section you will learn how Bitcoin descriptors and PSBTs carry the spending context a payment needs, and how they fit the watch-only hand-off.
 
 Use an xpub-to-address script for learning; well-engineered xpub-based designs can also be suitable for production. Consider output descriptors as a useful option for a Bitcoin watch-only design, not a requirement. Bitcoin Core descriptors can preserve derivation origin, script policy and ranged public-key derivation — particularly useful for watch-only wallets and external signers.
 
@@ -257,10 +246,7 @@ The online tracker and watcher never touch a spending key. A watcher compromise 
 
 Descriptors and PSBT are Bitcoin ecosystem standards, not Bawa features; Bawa's tools do not build or sign PSBTs.
 
-Next: §5 corrects the most common category error.
 ## 5. Payment requests are not payments
-
-In this section you will learn the most common category error in payment systems: treating a request, an instruction or a QR code as evidence that money moved.
 
 Separate the payment request you give the payer from the transaction you later observe. A payment request is not on-chain settlement.
 
@@ -269,10 +255,7 @@ For Bitcoin payment URIs, use [BIP-321](https://github.com/bitcoin/bips/blob/mas
 Build an explicit payment request with the asset, network, recipient, amount, optional application-defined expiry and memo/tag when required. BIP-321 has no expiry parameter; keep expiry in application metadata and omit it for an unbounded request. An absent expiry field means no time limit. Later, verify the payment independently against the blockchain. Do not treat the request itself as proof of payment.
 
 
-Next: §6 covers source-of-truth drift.
 ## 6. Source-of-truth drift
-
-In this section you will learn how the application's record and the chain's record drift apart, how to detect it, and what it costs when it goes unnoticed.
 
 Keep Bawa as the canonical reference and single source of truth for wallet-generation and derivation code. Package and deploy that code into the application.
 
@@ -281,10 +264,7 @@ If you copy wallet tooling into the application’s own tools directory, treat t
 Keep application-specific payment tracking in the application: orders, payment records, quoting, allocation, matching, confirmations, reconciliation and fulfilment.
 
 
-Next: §7 draws the architectural consequences.
 ## 7. What this means for the whole architecture
-
-In this section you will learn the architectural consequences of everything above — which components exist, what each one owns, and where the boundaries fall.
 
 Use a two-layer mental model for your HD-wallet architecture.
 
@@ -316,10 +296,7 @@ matched + sufficient + required confirmation/finality + exclusive, durable fulfi
 
 Treat an on-chain observation as evidence to validate. Do not treat it as automatic authorisation to fulfil an application order.
 
-Next: §8 covers asset identity.
 ## 8. Asset identity and Trust Wallet metadata
-
-In this section you will learn how an asset is identified (chain plus contract, never ticker alone) and what Trust Wallet metadata does and does not prove.
 
 For all payments, do not use a symbol alone as the asset identity. Persist at least:
 
@@ -339,10 +316,7 @@ The shared identity policy is to identify an asset by the requested network and 
 See `docs/12` (Chain Registry and Asset Metadata) for the registry treatment.
 
 
-Next: §9 turns a request into an allocation.
 ## 9. From payment request to allocation
-
-In this section you will learn to turn a payment request into an allocation: define the request, then set the allocation policy that reserves an address for it.
 
 Use wallet tracking to determine what an address owns; use payment tracking to determine whether an observed blockchain event satisfies a particular request. Holdings are not payments, and allocation is not payment evidence.
 
@@ -384,10 +358,7 @@ Put these application policies in place before accepting payments. They are not 
 | The confirmed amount differs from the request | Treat the difference as a discrepancy. Accumulate top-ups only if your application's own policy allows it. |
 | A payment is ready for finalisation | Compare the request terms, distinct accepted events (identified by the event-identity key: `(chain_id, tx_hash, transaction_event_index)` for EVM token events, `(chain, txid, output)` for UTXO payments) and stored outcome under the chain's confirmation policy. Do not silently overwrite a stored outcome that disagrees with the evidence. |
 
-Next: §10 gives the observe–confirm–reconcile pipeline.
 ## 10. Observation, confirmation, reconciliation
-
-In this section you will learn the three-stage pipeline, observe, confirm, reconcile, with its decision gate, what reconciliation compares, a worked example, and the gaps to close before implementing.
 
 Do not treat holdings as payments. Require evidence that satisfies a particular request, not merely a balance change.
 
@@ -459,10 +430,7 @@ Bawa documents stable event identity, confirmation thresholds, reversal handling
 
 No commands or implementation guarantees are implied here.
 
-Next: §11 defines payment requests and their lifecycle.
 ## 11. Payment requests describe intent
-
-In this section you will learn the six explicit fields of a payment request, how receive-QR payloads carry them, why instructions are not receipts, and the payment lifecycle state machine with its checks and exception handling.
 
 A request records what your application expects to receive. Creating, displaying or scanning it moves no funds, proves no receipt and fulfils no order.
 
@@ -666,10 +634,7 @@ Treat `reconciled` as terminal audit closure, not another word for successful pa
 
 **Expected:** an ordered history for `<REQUEST_ID>`, with every required check recorded, late payments routed to review, and no fulfilment authorised by observation alone.
 
-Next: §12 covers chain-specific matching in depth.
 ## 12. Observation and chain-specific matching
-
-In this section you will learn chain-specific matching for Bitcoin, EVM tokens, TRON and TON, the confirmation thresholds, reorg handling, amounts, top-ups, expiry and the price-quote policy.
 
 Treat the matching rules in this section as application policy built on Bawa's tracking definitions (docs/06): the application decides how to apply the chain-specific event keys and confirmation policies.
 
@@ -869,10 +834,7 @@ Set a freshness limit for prices used at request time. If the feed is unavailabl
 
 During watching, switch to a fallback feed only for new market data. Do not alter the frozen quote, including its recorded source, rate or atomic amount. Feed failover is not a re-quote.
 
-Next: §13 handles duplicates, disputes and refunds.
 ## 13. Duplicate payments, disputes and refunds
-
-In this section you will learn to make finalisation replay-safe, resolve stored outcomes after a lost response, distinguish extra money from a replay, keep dispute evidence, and refund through a separate payment.
 
 Treat everything in this section as application policy, not Bawa behaviour.
 
@@ -931,10 +893,7 @@ Apply atomic claiming and idempotent execution to refunds too, so a retry cannot
 
 **Expected:** Replays and a lost-response retry leave one credit and one fulfilment, enforced by section 13's replay-safe protocol (unique event constraint, conditional claim, stable idempotency key and durable outbox); distinct extra funds remain flagged, and any refund has separate approval and a linked outgoing-payment record.
 
-Next: §14 assembles the watcher and the reconciler.
 ## 14. Watcher and reconciler
-
-In this section you will learn the watcher and reconciler as a three-sided check, a worked recovery, the audit trail, and the generic watcher loop.
 
 Treat everything in this section as application policy, not Bawa behaviour.
 
@@ -1001,10 +960,7 @@ Visit these four branches in this order on every cycle:
 In your own watcher, keep the states separate, isolate failures within individual checks, and use the same finalisation gate whenever any branch is ready to fulfil (see the [payment lifecycle state machine](#payment-lifecycle-state-machine)). Distinguish finding evidence, waiting for readiness, holding for review and completing an order.
 
 
-Next: §15 states who owns derivation and token identity.
 ## 15. Derivation ownership and token identity
-
-In this section you will learn who owns derivation decisions, how token identity is established, and where this chapter's rules end and the registry's begin.
 
 Bawa owns the derivation explanation and reference implementation; the application owns orders, payment records, quoting, address allocation, matching, confirmations, reconciliation and fulfilment.
 
@@ -1045,7 +1001,6 @@ Auto-detect the purchase instead of retyping it. A merchant system links to the 
 
 Name the states a payer can actually reach: waiting, detected/confirming, paid, underpaid with the remainder (the QR then asks for the remainder only), overpaid, expired on legacy links, and paid after expiry. New payment pages need not expire at all — when they do not, no countdown is shown; a countdown belongs only to links that carry an expiry. What a client-side page cannot do must not be implied: no webhooks, no server verification, no single-use links, no automatic refunds, no emailed receipts. The merchant verifies amount and address on-chain before fulfilling.
 
-Next: §16 lists the sources.
 ## 16. Sources
 
 In this section you will find the sources for this chapter.

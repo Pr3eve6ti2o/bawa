@@ -31,10 +31,7 @@ This catalogue is for a reader, human or AI agent, who needs to choose a UI foun
 - **Registry maintenance:** the rules in §11 for keeping `UI-TEMPLATE-REGISTRY.yaml` current.
 
 
-Next: what this catalogue is for.
 ## 1. What this catalogue is for
-
-In this section you will learn what this catalogue is for — the bridge between the wallet engine and the UI an AI agent builds.
 
 Bawa already contains substantial wallet-engine and implementation guidance. It also has a canonical 14-screen wallet contract. The missing bridge is a controlled way for an AI agent to select an existing UI foundation, choose a visual direction, adapt the presentation layer and connect it to Bawa without confusing a design reference with working wallet code.
 
@@ -47,10 +44,7 @@ This catalogue gives the AI three separate things:
 The AI should ask the user to choose only when the choice has not already been made. The user can always say **"choose for me"**; in that case use the recommended foundation and the current visual direction (style B — polished financial style; "Bawa Balanced" / STYLE-04 was superseded by the owner style-B pick 2026-11-27, ADR-0002 amendment 2026-11-28; corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16).
 
 
-Next: the repository reality.
 ## 2. Important repository reality: catalogue is not the same as vendoring
-
-In this section you will learn the important repository reality: a catalogue is not the same as vendoring.
 
 The Bawa `main` snapshot inspected for this catalogue was commit [`b3814e0b69becf74247577915ab62da19dfaa2d6`](https://github.com/Pr3eve6ti2o/bawa/commit/b3814e0b69becf74247577915ab62da19dfaa2d6), with 74 tree entries. That snapshot did not contain a local `apps/`, `templates/`, Web application or Android application directory. It contains the Bawa documentation and wallet-generation/watch-only tools.
 
@@ -68,10 +62,7 @@ Therefore:
 ![AI wallet builder selection flow](./ui-ux-assets/ai-selection-flow.svg)
 
 
-Next: the questions to ask the user.
 ## 3. The correct questions to ask the user
-
-In this section you will learn the correct questions to ask the user — platform, code foundation, visual direction, then plan before implementation.
 
 Ask only what is missing. Do not ask the user to repeat a platform or style they have already specified.
 
@@ -111,7 +102,6 @@ Before editing files, produce a brief implementation plan containing:
 Do not change derivation policy, replace the Bawa engine or expand network scope as a side effect of choosing a UI template.
 
 
-Next: the code foundations.
 ## 4. Code foundations: the only template choices to show
 
 In this section you will find the code foundations: the only template choices to show — Web, Android, and the sources not offered as normal templates.
@@ -198,10 +188,7 @@ These projects are useful for inspection, but they are not in the selectable sta
 Do not add a new item to the menu just because the AI remembers it. Add it to the registry only after repository, revision, licence, platform, actual contents and compatibility have been checked.
 
 
-Next: the visual directions.
 ## 5. Visual directions: choose a design language, not another codebase
-
-In this section you will learn the visual directions: choose a design language, not another codebase.
 
 These images are **original schematic previews** created for this catalogue. They are not screenshots, not exact replicas and not source assets from Phantom, Exodus, Rabby or Bawa. Each direction is a set of visual rules the AI can implement using the selected code foundation.
 
@@ -270,7 +257,6 @@ Source: [imToken support article](https://token.im/blog/en-us/articles/360035597
 The Tether WDK Starter Kotlin repository did not contain screenshot image assets in the inspected tree; use its `Screens.kt`, `Components.kt` and `WalletViewModel.kt` source to inspect actual code. Do not use an unrelated image as a screenshot of that project.
 
 
-Next: the canonical screen coverage.
 ## 6. Canonical Bawa screen coverage (14 screens)
 
 In this section you will find the canonical Bawa screen coverage — the 14 screens every implementation must preserve.
@@ -299,10 +285,7 @@ The single source of truth remains `docs/14-wallet-app-implementation/README.md`
 (Note removed 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F49: the 2026-11-28 note said `docs/14` §5.1 "needs updating to record" Swap/Track/Address book/Lock — Doc 14 §5.1 already records them, `docs/14-wallet-app-implementation/README.md:311`, "Screens beyond the 14", re-verified 2026-11-29 at `bcf180e`. The 14 above remain the canonical contract; the shipped screens beyond them are recorded in Doc 14 §5.1.)
 
 
-Next: the states and behaviours.
 ## 7. States and behaviours that must appear in the design
-
-In this section you will learn the states and behaviours that must appear in the design.
 
 Every relevant screen needs proper state design, not just a happy-path screenshot.
 
@@ -322,10 +305,7 @@ Additional behaviour:
 - Keep all network labels explicit, including testnet names.
 
 
-Next: the security boundaries.
 ## 8. Security boundaries for template adaptation
-
-In this section you will learn the security boundaries for template adaptation.
 
 The UI may display safe public data and collect public transaction intent. It must not take ownership of wallet secrets or signing authority.
 
@@ -350,10 +330,7 @@ Instead, keep secret operations in the approved Bawa key/vault boundary. UI butt
 Follow the Bawa shared security baseline and the [OWASP Wallet UX Security Handbook](https://scs.owasp.org/handbooks/09-ux-security/). Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) as the accessibility baseline. This catalogue is not a security audit or legal review.
 
 
-Next: the AI implementation workflow.
 ## 9. AI implementation workflow (mandatory)
-
-In this section you will learn the AI implementation workflow — mandatory, in order.
 
 Any AI agent asked to build a wallet using Bawa must follow this order:
 
@@ -373,7 +350,6 @@ Any AI agent asked to build a wallet using Bawa must follow this order:
 Do not silently expand the chain list, use mainnet, alter derivation policy, change wallet engine, add token swaps/staking/bridges or create new signing behaviour as part of UI work. Treat each as a separate scope decision and review.
 
 
-Next: the exact menu text.
 ## 10. Exact menu text the AI should use
 
 In this section you will find the exact menu text the AI should use.
@@ -418,10 +394,7 @@ Example for Android:
 If the platform is Web + Android, show both compatible foundation menus. If the user only asked for a CLI/HD generator, do not present wallet UI options.
 
 
-Next: the registry maintenance rules.
 ## 11. Registry maintenance rules
-
-In this section you will learn the registry maintenance rules — how to keep `UI-TEMPLATE-REGISTRY.yaml` current.
 
 - Keep the YAML registry as the machine-readable source of truth; keep this Markdown as the human-readable explanation.
 - Re-check branch, commit, licence file, README, last push and the exact UI paths before upgrading a pin.
@@ -433,7 +406,6 @@ In this section you will learn the registry maintenance rules — how to keep `U
 - Review this catalogue after each platform-app release or whenever an upstream pin changes.
 
 
-Next: the sources checked.
 ## 12. Sources checked for this edition
 
 In this section you will find the sources checked for this edition — the selectable upstream UI foundations and the research and UX standards.
@@ -462,7 +434,6 @@ All repository metadata, source trees, licences and file locations below were ch
 ---
 
 
-Next: the maintainer note.
 ## Maintainer note
 
 In this section you will find the maintainer note.

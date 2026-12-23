@@ -43,7 +43,6 @@ This document is for a reader who builds a real cryptocurrency wallet (Web + And
 - **Monorepo quirk:** for monorepos, GitHub's `/releases/latest` returns the latest tagged sub-package, not the main package. Where that happens, the npm version is used and the quirk is stated in the row.
 
 
-Next: the HD-wallet and key-derivation libraries.
 ## A. HD-wallet / key-derivation libraries
 
 In this section you will find the HD-wallet and key-derivation libraries, with the verified version, source, licence, chains, maintenance and limitations for each.
@@ -58,7 +57,6 @@ In this section you will find the HD-wallet and key-derivation libraries, with t
 Bawa already pins `wallet-core` 4.9.3; retain the distinction between its repository licence and npm metadata. For `bip_utils`, account for the `coincurve` or `ecdsa` dependency and the Rust requirement for `py-sr25519-bindings`.
 
 
-Next: the transaction-construction libraries.
 ## B. Transaction-construction libraries
 
 In this section you will find the transaction-construction libraries.
@@ -75,7 +73,6 @@ In this section you will find the transaction-construction libraries.
 Use Bitcoin Core as a reference and for test vectors, not as a library dependency. For `rust-lightning`, use `git.rust-bitcoin.org` for active development rather than the GitHub mirror.
 
 
-Next: the blockchain RPC clients.
 ## C. Blockchain RPC clients
 
 In this section you will find the blockchain RPC clients.
@@ -91,7 +88,6 @@ In this section you will find the blockchain RPC clients.
 Do not use `web3.js` for new work; migrate to `ethers.js` or `viem`. Use `ApeWorX/web3.py` as the current repository home for `web3.py`; the old `ethereum/web3.py` path redirects there.
 
 
-Next: the chain-specific SDKs.
 ## D. Chain-specific SDKs (BTC, ETH, TRX, TON)
 
 In this section you will find the chain-specific SDKs for BTC, ETH, TRX and TON.
@@ -110,7 +106,6 @@ In this section you will find the chain-specific SDKs for BTC, ETH, TRX and TON.
 Use `ton-org/ton` for the live TON SDK, and prefer `@ton/ton` over `tonweb` for new work. `ton-core/ton` and `ton-org/ton-crypto` are marked stale.
 
 
-Next: the web wallet frameworks and starter kits.
 ## E. Web wallet frameworks and starter kits
 
 In this section you will find the web wallet frameworks and starter kits.
@@ -129,7 +124,6 @@ In this section you will find the web wallet frameworks and starter kits.
 For React wallet connections, wagmi provides hooks and RainbowKit provides UI built on wagmi. AppKit needs a Reown project ID, Turnkey is not fully self-hosted, and AnyWalletKit is a niche candidate only.
 
 
-Next: the Android wallet implementations and starters.
 ## F. Android wallet implementations / starters
 
 In this section you will find the Android wallet implementations and starters.
@@ -146,7 +140,6 @@ In this section you will find the Android wallet implementations and starters.
 Use Electrum 4.8.4 as the minimum sane version, and treat Bitcoin Wallet's 20-month staleness as a warning. Blockstream's 2-of-2 multisig model includes a Blockstream server key.
 
 
-Next: the cryptocurrency payment libraries.
 ## G. Cryptocurrency payment libraries
 
 In this section you will find the cryptocurrency payment libraries.
@@ -161,7 +154,6 @@ Run BTCPay Server **2.4.7+ only**, and never expose a hot wallet unpatched.
 OpenReceive — **candidate needing a repo-URL check**; no GitHub repository URL surfaced (`openreceive.org`; reported MIT; Lightning/NWC receive-only library), so it is not listed as verified.
 
 
-Next: the hardware-wallet integrations.
 ## H. Hardware-wallet integrations
 
 In this section you will find the hardware-wallet integrations.
@@ -175,7 +167,6 @@ In this section you will find the hardware-wallet integrations.
 Use the Ledger monorepo for the open app/SDK layer, not as a source of open secure-element firmware. Trezor Connect is inside Trezor Suite, while Trezor's separate firmware monorepo is open, auditable and reproducible.
 
 
-Next: the UI templates and kits.
 ## I. UI templates / kits for crypto wallets
 
 In this section you will find the UI templates and kits for crypto wallets.
@@ -191,7 +182,6 @@ In this section you will find the UI templates and kits for crypto wallets.
 OpenZeppelin UIKit is the closest purpose-built match, but account for its AGPL-3.0 strong copyleft and transaction-form scope rather than treating it as a complete wallet shell. Treat Bitcoin UI as a small component set, Composer Kit as a very early Celo-specific option with an unknown licence, and w3-kit/ui as a weak candidate.
 
 
-Next: the top-wallet and extension UI source repos.
 ## J. Top-wallet / extension UI source repos (for cloning the UI)
 
 In this section you will find the top-wallet and extension UI source repos — for studying the UI, not for copying code blindly.
@@ -214,7 +204,6 @@ In this section you will find the top-wallet and extension UI source repos — f
 For an extension shell, start with Rabby while respecting its brand-name/logo reservation; use MetaMask second within its licence limits. Tonkeeper is the best open TON UI reference, while Phantom, Exodus and Trust Wallet's closed clients must not be treated as clonable UI sources.
 
 
-Next: the UI-specific repo verdict.
 ## K. UI-specific repo verdict
 
 In this section you will find the UI-specific repo verdict: which UI sources are worth using, and which are not.
@@ -227,7 +216,6 @@ In this section you will find the UI-specific repo verdict: which UI sources are
 > **Practical route:** OpenZeppelin UIKit components + RainbowKit/Reown AppKit connection modals + Bitcoin UI's five small components, with the overall shell cloned from readable top-wallet codebases: **Rabby extension first, MetaMask second within its licence limits**.
 
 
-Next: the testing and verification tools.
 ## L. Testing / verification tools (recorded per tool)
 
 In this section you will find the testing and verification tools, recorded per tool.

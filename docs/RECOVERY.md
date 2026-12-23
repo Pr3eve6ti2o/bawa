@@ -35,7 +35,6 @@ This guide is for a reader who has lost access to a wallet and needs to recover 
 > wallet on mainnet; EVM sending is live since 2026-11-29 (first live mainnet send OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); other chains still cannot broadcast. (This scope note is the 2026-11-27 record; corrections 2026-12-01, Phase 4 Lane 4E and docs-refresh Lane D.)
 
 
-Next: the contents.
 ## Contents
 
 In this section you will find the contents of this guide — the four parts and the sources.
@@ -48,10 +47,7 @@ In this section you will find the contents of this guide — the four parts and 
 - [Sources](#sources)
 
 
-Next: Part 1, the full procedure.
 ## Part 1: Recovery, the full procedure
-
-In this section you will learn the full recovery procedure, step by step — from the backup and the comparison targets to the funding gate.
 
 Follow this guide in four parts:
 
@@ -288,10 +284,7 @@ Retain the durable recovery backups under appropriate separate custody. After th
 > **Expected result:** A secret-free verification record, retained recovery material under appropriate separate custody, transient secrets removed from the machine and no unresolved comparison failures. Funding remains blocked if any required output has not matched.
 
 
-Next: Part 2, part 1, the decryption workflow.
 ## Part 2: The encrypted-seed decryption workflow, part 1: the artefact, the key and the output modes
-
-In this section you will learn the encrypted-seed decryption workflow, part 1: the artefact, the 32-byte data key, and the three output modes.
 
 Use a trusted machine and decide where the plaintext may go before starting recovery, because decryption exposes the wallet's mnemonic. Never paste a real mnemonic or data key anywhere.
 
@@ -376,10 +369,7 @@ Treat the plaintext file as a **live secret**. Delete it as soon as the recovery
 > Expect the decrypted mnemonic in the required plaintext file. After completing the recovery step that needed it, confirm that you have deleted the file and recorded the deletion.
 
 
-Next: Part 2, part 2, refusals, failures and clean-up.
 ## Part 2: The encrypted-seed decryption workflow, part 2: refusals, failures and clean-up
-
-In this section you will learn the encrypted-seed decryption workflow, part 2: refusals, failures and clean-up — how to recognise each failure and what to do about it.
 
 Treat a refusal from `tools/decrypt_seed.py` as a reason to check the paths, the backup and its data-key pairing, not to weaken the checks. Never paste a real mnemonic or data key anywhere.
 
@@ -463,10 +453,7 @@ Invoke the tool with `python3 tools/decrypt_seed.py`. The file has mode `644`, s
 When cleaning up afterwards, investigate unexpected temporary entries rather than deleting them blindly, and keep the safeguards in place.
 
 
-Next: Part 3, what recovery cannot do.
 ## Part 3: What recovery cannot do
-
-In this section you will learn what recovery cannot do — the limits no procedure can work around.
 
 ### 1. An xpub or zpub cannot recover the wallet
 
@@ -525,10 +512,7 @@ Treat anyone asking for the phrase as asking for control of the wallet, not proo
 > **Expected result:** No check makes handing over the phrase safe. Do not treat logos, testimonials or a successful address lookup as changing that.
 
 
-Next: Part 4, backup testing, playbooks, separation, disaster and inheritance.
 ## Part 4: Backup testing, playbooks, separation, disaster and inheritance
-
-In this section you will learn backup testing, the compromised-seed and device-loss playbooks, backup separation, disaster recovery and inheritance.
 
 ### Part 1: Backup-testing routine
 
@@ -776,7 +760,6 @@ Never embed the mnemonic in a legal will, as the will may become public or be wi
 > **Expected result:** Instructions an authorised heir or executor can understand and follow, naming a trusted person and the material's locations, with an agreed access route. The instructions contain no recovery secrets, and the will contains no mnemonic.
 
 
-Next: the sources.
 ## Sources
 
 In this section you will find the sources for this guide.

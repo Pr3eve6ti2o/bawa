@@ -362,7 +362,7 @@ and record the output alongside the pin versions you used.
 
 ```sh
 # Node 22 on the VM:
-export PATH=/home/boxd/workspace/android-tooling/node22/bin:$PATH
+export PATH=~/workspace/android-tooling/node22/bin:$PATH
 # JS deps
 npm --prefix tools/hdwallet-gen audit --omit=dev
 npm --prefix apps/web audit
@@ -376,7 +376,7 @@ python3 -m venv /tmp/audit-venv && /tmp/audit-venv/bin/pip install \
   --config p/typescript --config p/python --config p/kotlin \
   --config p/security-audit --config p/secrets
 # Android (needs JDK 17 + Android SDK at
-# /home/boxd/workspace/android-tooling/)
+# ~/workspace/android-tooling/)
 ./gradlew :app:lint
 # MobSF (needs a built APK): pip install mobsf==4.6.4
 ```

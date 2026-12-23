@@ -2,7 +2,7 @@
 
 This page explains, in plain terms, how this repository works, how it
 starts, and what it can do. The same architecture is drawn as
-hand-crafted SVG at the top of the README — those
+hand-crafted SVG under "How it works" in the README — those
 diagrams render everywhere, including the GitHub mobile app. This page
 carries the same content as Mermaid text: editable, diffable, and
 rendered by github.com in a browser. The diagrams are kept small on
@@ -25,9 +25,9 @@ belong in the diagram.
 
 This page is for a reader who wants the whole repository in plain terms, how it works, how it starts, and what it can do, before diving into any single guide. After reading it you will be able to explain the repository in one paragraph, read the three diagrams (system map, keys and vault, balances/prices/flows), run the wallet, and trace every box in every diagram to a real file.
 
-**Two formats, one architecture.** The same architecture is drawn as hand-crafted SVG at the top of the README — those diagrams render everywhere, including the GitHub mobile app. This page carries the same content as Mermaid text: editable, diffable, and rendered by github.com in a browser. The diagrams are kept small on purpose: nine nodes at most per diagram, so they stay readable and inside GitHub's rendering limits. Known trade-off, stated plainly: the GitHub mobile app shows Mermaid blocks as raw code, not as a rendered diagram. The diagrams render on github.com in a browser (desktop and mobile web). That is why both formats exist, and the owner ordered both (2026-11-23).
+**Two formats, one architecture.** The same architecture is drawn as hand-crafted SVG under "How it works" in the README — those diagrams render everywhere, including the GitHub mobile app. This page carries the same content as Mermaid text: editable, diffable, and rendered by github.com in a browser. The diagrams are kept small on purpose: nine nodes at most per diagram, so they stay readable and inside GitHub's rendering limits. Known trade-off, stated plainly: the GitHub mobile app shows Mermaid blocks as raw code, not as a rendered diagram. The diagrams render on github.com in a browser (desktop and mobile web). That is why both formats exist, and the owner ordered both (2026-11-23).
 
-**Scope.** This page is the plain-terms overview. The detail lives in the guides it points to: the sixteen sections in `docs/`, the machine-readable `registry/`, and the example web wallet in `apps/web/`. Nothing here is invented — the accuracy trace below maps every box to a real file, and a box with no file behind it does not belong in a diagram.
+**Scope.** This page is the plain-terms overview. The detail lives in the guides it points to: the sixteen sections in `docs/`, [FREE-PAID-GUIDE.md](FREE-PAID-GUIDE.md) for free versus paid providers and keys, the machine-readable `registry/`, and the example web wallet in `apps/web/`. Nothing here is invented — the accuracy trace below maps every box to a real file, and a box with no file behind it does not belong in a diagram.
 
 ## Terminology
 
@@ -36,10 +36,8 @@ This page is for a reader who wants the whole repository in plain terms, how it 
 - **Accuracy trace:** the table below that maps every diagram box to the real file behind it.
 
 
-Next: the repository in one paragraph.
 ## The repository in one paragraph
 
-In this section you will learn the repository in one paragraph: the guide, the example web wallet, and what each one is for.
 
 The **guide** (`docs/`, sixteen sections, plus the machine-readable
 `registry/`) tells a person, or an AI agent, how to build a complete
@@ -52,10 +50,8 @@ tokens. It never invents a balance or a price, and it sends funds
 on mainnet on EVM chains only, via the single Send tap (signing offline, broadcast on tap, never auto-send); non-EVM chains still cannot broadcast.
 
 
-Next: Diagram 1, the system map.
 ## Diagram 1 — System map
 
-In this section you will find Diagram 1, the system map: the repository's parts and how they connect.
 
 ```mermaid
 flowchart TB
@@ -65,7 +61,7 @@ flowchart TB
     guide["Guide — docs/ 01–16"] --> builder["Builder — scripts/build-wallet.mjs"]
     registry["Registry — capabilities, engines, profiles, ui"] --> builder
     builder --> webwallet["Example web wallet — apps/web"]
-    core["Wallet Core 4.9.3 — WASM"] --> webwallet
+    core["Wallet Core 4.11.1 — WASM"] --> webwallet
     webwallet --> dashboard["Dashboard — 22 chains enabled, 22 grouped rows"]
 
     classDef guide fill:#FFFDF7,stroke:#2B2B2B,stroke-width:2px,color:#2B2B2B
@@ -78,10 +74,8 @@ flowchart TB
 ```
 
 
-Next: Diagram 2, keys and vault.
 ## Diagram 2 — Keys and vault
 
-In this section you will find Diagram 2, keys and vault: how keys are created, protected and used.
 
 ```mermaid
 flowchart TB
@@ -92,7 +86,7 @@ flowchart TB
     hd --> addrs["95 addresses — getAddressForCoin"]
     phrase --> vault["Vault — bawa-vault"]
     vault --> kdf["PBKDF2 600,000 → AES-GCM-256"]
-    addrs --> evm["57 chains — one shared key"]
+    addrs --> evm["63 chains — one shared key"]
     addrs --> other["BTC · TRX · TON · SOL · LTC · DOGE"]
     watch["Watch-only — xpubs only, no secret"] --> addrs
 
@@ -106,10 +100,8 @@ flowchart TB
 ```
 
 
-Next: Diagram 3, balances, prices and flows.
 ## Diagram 3 — Balances, prices and flows
 
-In this section you will find Diagram 3, balances, prices and flows: how the wallet reads balances and prices, and how money moves through it.
 
 ```mermaid
 flowchart TB
@@ -117,7 +109,7 @@ flowchart TB
     accDescr: Addresses feed public RPC balances and cached prices; Receive, Track and Add Token read them, and Send broadcasts on EVM chains via the single Send tap — non-EVM chains still cannot broadcast.
 
     addrs2["Addresses on 95 chains"] --> balances["Balances — public RPCs, up to 3 per chain"]
-    balances --> prices["Prices — CoinGecko, CoinLore, Coinbase, DexScreener, TonAPI"]
+    balances --> prices["Prices — CEX streaming (default-on) behind REST: CoinGecko, CoinLore, Coinbase, DexScreener, TonAPI, GeckoTerminal, Jupiter"]
     balances --> receive["Receive — address + QR"]
     balances --> track["Track — by transaction hash"]
     balances --> addtoken["Add Token — by contract address"]
@@ -151,7 +143,7 @@ What each part means, in the wallet's own terms:
  wallet" — into a real project from those resources. The guide covers
  the full Trust Wallet Core registry of 168 chains; the example wallet
  ships with 95 in the registry, 22 enabled by default.
-- **Wallet Core 4.9.3** — Trust Wallet Core as WASM, loaded by
+- **Wallet Core 4.11.1** — Trust Wallet Core as WASM (web and tools pin 4.11.1; the Android AAR is 4.8.4, a recorded split), loaded by
  `loadCore`. It owns the mnemonic, the derivation and the address
  checks; the app never implements cryptography itself.
 - **24-word phrase** — `createWallet` takes 32 random bytes from the
@@ -198,8 +190,14 @@ What each part means, in the wallet's own terms:
 - **Balances from public RPCs** — the dashboard refreshes every enabled
  chain's balance from its adapter. A failed fetch shows as unavailable,
  never as zero or as a made-up number.
-- **Prices** — CoinGecko first for listed assets, with a 10-minute
- cache. When a CoinGecko quote is stale or missing, native assets fall
+- **Prices** — CEX streaming is default-on (`VITE_PRICE_FEED_STREAM`
+ unset = `cex`, explicit `off` disables): Binance/Bybit/OKX WebSocket
+ ticks feed the price rows behind REST polling, which stays the settled
+ truth. Keyless GeckoTerminal and Jupiter legs run within their
+ providers' terms and rate limits, the price chart falls back to
+ DefiLlama history, Raydium v4 / Uniswap v3 pool legs are opt-in, and
+ there is no memecoin leg (see `docs/PRICE-FEED.md`). On the REST side,
+ CoinGecko is first for listed assets, with a 10-minute cache. When a CoinGecko quote is stale or missing, native assets fall
  back to CoinLore, Coinbase (52 chains) and DefiLlama (14 chains,
  preferred over Coinbase); unlisted tokens fall back to
  DexScreener (EVM, Solana, TRON) and TonAPI rates (TON Jettons). When
@@ -254,15 +252,18 @@ Everything here is plain language, one screen, no jargon.
  worked, not just the label.
 - **History** — under each chain, the source the wallet reads past
  transactions from, or "no working source — history unavailable for
- this chain" where none is wired. Five chains have no working history
+ this chain" where none is wired. Five chains in the curated set this
+ page was written against have no working history
  source (opBNB, Metis, Fantom, Mode, Hemi); their
  history stays unavailable, never faked. BNB Chain left the blocked set
  on 2026-12-04, when its history was wired to the keyed NodeReal indexer.
  Gnosis was the fifth — fixed
  2026-11-28 via keyless gnosisscan.io (`d06a224`); the owner ordered
  the fix for the remaining four on 2026-11-28 (~13:56 IST) — they need
- a keyed source, and no key is invented. (Update 2026-12-10, Lane D3: BNB Chain left the blocked set on 2026-12-04, so five chains are blocked now; the keyed-source decision for them still needs the owner's word.)
-- **Prices** — the order the wallet tries for prices: CoinGecko first
+ a keyed source, and no key is invented. That five is a curated-set subset, not the whole picture: history is verified on 34 chains and 33 are payable, and the five blocked expansion chains are Robinhood, Plasma, Stable, Pharos and Hyperliquid — see the README limits and [FREE-PAID-GUIDE.md](FREE-PAID-GUIDE.md) for the current per-chain position and what a free or paid key would unlock.
+- **Prices** — streaming first for ticks (CEX default-on, above), with
+ REST polling as the settled truth; the REST order the wallet tries:
+ CoinGecko first
  for every chain, then CoinLore (79 chains), DexScreener (19 chains,
  from the on-chain price of the wrapped coin), Coinbase (52 chains),
  TonAPI for TON and DefiLlama (14 chains) (`priceFallbackSourcesFor`,
@@ -285,10 +286,8 @@ Everything here is plain language, one screen, no jargon.
  (`bawa-rpc-overrides:v1`).
 
 
-Next: running it.
 ## Running it
 
-In this section you will learn to run the wallet — the steps to start it and see it working.
 
 The full step-by-step version, verified from a clean checkout, is
 [Create the example web wallet](CREATE-EXAMPLE-WALLET.md). In short:
@@ -299,7 +298,7 @@ The full step-by-step version, verified from a clean checkout, is
  fails here).
 3. **Build** — `npm run build`. This type-checks, builds with Vite,
  copies the wallet-core WASM file, and checks its SHA-256 against the
- pinned `@trustwallet/wallet-core` 4.9.3 release.
+ pinned `@trustwallet/wallet-core` 4.11.1 release.
 4. **Run** — `npm run preview` serves the built app at
  `http://localhost:4173` (`npm run dev` instead for hot reload on
  `http://localhost:5173`). Note (2026-11-28): wallet creation under `npm run dev` was broken —
@@ -319,10 +318,8 @@ No account, no API key, and no funds are needed. Everything runs
 locally; balances come from public read-only endpoints.
 
 
-Next: the accuracy trace.
 ## Accuracy trace — every box → a real file
 
-In this section you will find the accuracy trace: every box in every diagram mapped to the real file behind it.
 
 | Diagram box | Real file(s) in this repo | What the file does |
 | --- | --- | --- |
@@ -330,20 +327,20 @@ In this section you will find the accuracy trace: every box in every diagram map
 | Registry | `registry/capabilities.json`, `registry/engines.json`, `registry/profiles.json`, `registry/ui.json` | Machine-readable registries the builder reads |
 | Builder | `scripts/build-wallet.mjs`, `tools/bawa_cli.py` | One prompt in, a real project out |
 | Example web wallet | `apps/web/`, `apps/web/package.json` | The working proof of the guide |
-| Wallet Core 4.9.3 | `apps/web/package.json:37` (`@trustwallet/wallet-core: 4.9.3`), `apps/web/src/engine/boundary.ts:287` (`loadCore`) | WASM core: mnemonic, derivation, address checks |
+| Wallet Core 4.11.1 | `apps/web/package.json` (`@trustwallet/wallet-core: 4.11.1`, exact pin), `apps/web/src/engine/boundary.ts` (`loadCore`) | WASM core: mnemonic, derivation, address checks |
 | Dashboard — 22 chains enabled by default, 22 grouped rows (default token set) | `apps/web/src/screens/dashboard.tsx`, `apps/web/src/wallet/chains.ts:2093` (`SUPPORTED_CHAINS`, 95 entries), `apps/web/src/wallet/tokens.ts:188` (`DEFAULT_TOKENS`, 23 entries — the 23rd is Starknet ETH, payment-picker only, not a dashboard row) | 22 native assets + 22 default tokens, grouped by token across chains — a funded wallet shows more rows for tokens it holds |
 | 24-word phrase | `apps/web/src/wallet/core.ts:228` (`createWallet`), `core.ts:244` (`HDWallet.createWithEntropy`, 32 bytes) | 24-word BIP-39 phrase from secure entropy |
 | HDWallet.createWithMnemonic | `apps/web/src/wallet/core.ts:315` (`deriveAddresses`), `apps/web/src/engine/boundary.ts:976` (`deriveAddresses`) | Opens the one HD wallet from the phrase |
 | 95 addresses | `apps/web/src/wallet/core.ts:315` (`deriveAddresses`), `core.ts:330` (the `getAddressForCoin`-path comment, pinned by the wiring test), `core.ts:51-139` (`DEFAULT_PATHS`, 95 entries), `core.ts:535` (`deriveAddressesAt`, per-account SOL/TON), `apps/web/src/wallet/chains.ts:798` (`CHAINS`), `chains.ts:76` (`pathFor` field) | One address per chain from one phrase; SOL/TON rotate per account |
 | Vault — bawa-vault | `apps/web/src/wallet/vault.ts:117` (`VAULT_STORAGE_KEY`), `vault.ts:118` (`VAULT_BACKUP_STORAGE_KEY`), `vault.ts:125` (`LEGACY_VAULT_KEY_STORAGE_KEY`, delete-only), `vault.ts:880` (`VAULT_ACCOUNTS_KEY`) | Encrypted on-device vault; localStorage keys |
 | PBKDF2 600,000 → AES-GCM-256 | `apps/web/src/wallet/vault.ts:127` (`PBKDF2_ITERATIONS = 600_000`), `vault.ts:144` (`PBKDF2_HASH = 'SHA-256'`), `vault.ts:2` (AES-GCM-256, file-header note), `vault.ts:155` (`VaultEnvelope`) | Key derivation and envelope fields |
-| 57 chains — one shared key | `apps/web/src/wallet/core.ts:51-139` (`DEFAULT_PATHS`: 57 chains at `m/44'/60'/0'/0/0` — 56 EVM chains plus Injective, which uses the same path but is Cosmos, not EVM) | One key across the 57 chains; the 56 EVM chains render it as the same 0x address (Ronin shares the key with a `ronin:` prefix); Injective renders it bech32 |
+| 63 chains — one shared key | `apps/web/src/wallet/core.ts` (`DEFAULT_PATHS`: 63 chains at `m/44'/60'/0'/0/0` — 61 EVM chains plus Injective and Hyperliquid L1) | One key across the 63 chains; the EVM chains render it as the same 0x address (Ronin with a `ronin:` prefix); Injective renders it bech32 |
 | BTC · TRX · TON · SOL · LTC · DOGE | `apps/web/src/wallet/core.ts:51-139` (`DEFAULT_PATHS`), `apps/web/src/wallet/chains.ts:76` (`pathFor` field; TON V4 R2, workchain 0 — `chains.ts:841`) | Per-chain derivation paths |
 | Watch-only — xpubs only, no secret | `apps/web/src/engine/boundary.ts:808` (`validateWatchOnlyImport`), `apps/web/src/state/wallet-context.tsx:108` (`bawa-watch-only-xpubs`) | Public extended keys only; mainnet-only |
 | Addresses on 95 chains | As "95 addresses" above | The addresses every flow starts from |
 | Balances — public RPCs, up to 3 per chain | `apps/web/src/wallet/chains.ts:2325` (`MAX_RPC_ENDPOINTS_PER_CHAIN = 3`), `chains.ts:2406` (`resolveRpcEndpoints`), `apps/web/src/wallet/adapters/index.ts:93` (`registerAllAdapters`), `apps/web/src/state/wallet-context.tsx:2182` (`refreshBalances`) | Balance refresh across enabled chains; failures show as unavailable |
 | Networks — connections, prices, history | `apps/web/src/screens/network-selection.tsx` (`RpcEndpointManager`, `PriceSourcesCard`), `apps/web/src/wallet/chains.ts` (`makePrimaryEndpoint`, `isCustomRpcOriginUsable`, `SUGGESTED_CUSTOM_RPCS`), `apps/web/src/wallet/rpc-probe.ts` (`probeRpcEndpoint`), `apps/web/src/wallet/price-fallbacks.ts` (`priceFallbackSourcesFor`), `apps/web/src/state/wallet-context.tsx` (`BalanceState.source`) | One screen to see and switch RPCs, check them live, and see price and history sources; every switch refreshes balances at once |
-| Prices — CoinGecko, CoinLore, Coinbase, DexScreener, TonAPI | `apps/web/src/wallet/prices.ts:172` (`MAX_QUOTE_AGE_MS`, 10 minutes), `prices.ts:175` (`PriceSource`), `prices.ts:440` (`PRICE_CACHE_KEY`), `prices.ts:696` (`fetchPrices`), `prices.ts:1356` (`usePrices`), `apps/web/src/wallet/price-fallbacks.ts:382` (`priceFallbackSourcesFor`), `price-fallbacks.ts:971` (`applyPriceFallbacks`, CoinLore + Coinbase native fallbacks), `apps/web/src/wallet/dex-prices.ts:291` (`fetchDexScreenerPrices`), `apps/web/src/wallet/token-prices.ts:174` (fallback-order comment), `token-prices.ts:423` (`useTokenPrices`) | Live prices; honest "unavailable" when no source has one |
+| Prices — CEX streaming behind REST (CoinGecko, CoinLore, Coinbase, DexScreener, TonAPI, GeckoTerminal, Jupiter; DefiLlama chart fallback) | `apps/web/src/wallet/prices.ts:172` (`MAX_QUOTE_AGE_MS`, 10 minutes), `prices.ts:175` (`PriceSource`), `prices.ts:440` (`PRICE_CACHE_KEY`), `prices.ts:696` (`fetchPrices`), `prices.ts:1356` (`usePrices`), `apps/web/src/wallet/price-fallbacks.ts:382` (`priceFallbackSourcesFor`), `price-fallbacks.ts:971` (`applyPriceFallbacks`, CoinLore + Coinbase native fallbacks), `apps/web/src/wallet/dex-prices.ts:291` (`fetchDexScreenerPrices`), `apps/web/src/wallet/token-prices.ts:174` (fallback-order comment), `token-prices.ts:423` (`useTokenPrices`) | Live prices; honest "unavailable" when no source has one |
 | Receive — address + QR | `apps/web/src/screens/receive.tsx` | Address + QR card for any chain |
 | Track — by transaction hash | `apps/web/src/screens/track-transaction.tsx`, `apps/web/src/wallet/tracker.ts:147` (`parseBtcTx`), `tracker.ts:257` (`parseEthTx`), `tracker.ts:366` (`parseTrxTx`), `tracker.ts:452` (`parseTonTxEntry`) | Transaction lookup and confirmation status per chain |
 | Add Token — by contract address | `apps/web/src/screens/add-token.tsx`, `apps/web/src/wallet/tokens.ts:805` (`CUSTOM_TOKENS_KEY`) | Any token by contract address; real name, symbol, balance |
@@ -359,15 +356,12 @@ architecture sections `docs/13-wallet-app-architecture/` and
 `docs/14-wallet-app-implementation/`.
 
 
-Next: how this page was verified.
 ## How this page was verified
 
-In this section you will find how this page was verified — what was checked, and what the check covered.
 
 - All three Mermaid blocks were rendered to SVG with
- `@mermaid-js/mermaid-cli` 12.2.0, installed persistently at
- `/home/boxd/node22/bin/mmdc` on the development VM (Node v22.23.4,
- headless Chromium from the Puppeteer cache) — see `docs/TOOLS.md`.
+ `@mermaid-js/mermaid-cli` 12.2.0 (Node 22, headless Chromium) — see
+ `docs/TOOLS.md`.
  A successful render proves the syntax is valid Mermaid that
  GitHub's renderer can also parse. The rendered SVGs contain every
  node label from all three diagrams.
@@ -378,5 +372,5 @@ In this section you will find how this page was verified — what was checked, a
 - Every box was checked against the file listed for it in the trace
  table above, in the `panel-rebuild/finish-product` tree at the time of
  writing. No module or flow in any diagram is invented.
-- The README embeds both SVGs at the top, right after the one-line
- description; this page is linked from there.
+- The README embeds both SVGs under its "How it works" heading;
+ this page is linked from there.

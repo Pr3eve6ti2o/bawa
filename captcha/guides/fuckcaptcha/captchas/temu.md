@@ -4,8 +4,6 @@
 
 Temu uses a custom in-page CAPTCHA (not GeeTest or reCAPTCHA) with several rotating challenge types: slide puzzle, swap tiles, semantic click, arced slide, 3×3 grids, shapes/items and line-alignment. The pages are aggressively protected, so a clean browser fingerprint and residential IP matter as much as the puzzle itself.
 
-#### How it looks:
-<img src="../../assets/images/captchas/temu_captcha.svg" alt="Temu Captcha" height="200">
 
 #### Challenge types:
 - **Slide** — drag a puzzle piece into the gap

@@ -70,14 +70,14 @@ Older rules below that contradict this section are superseded; they stay as the 
 ## Minimal-output verification
 
 - **Verify with minimal output only.** Counts, single values, per-file diff -q. Bulk file listings (git status, git diff --stat, ls of a directory, tar with many paths, grep across a directory) draw safety notices and stop the work. Never print a listing to verify. (AGENTS.md, safety-notice diagnosis 2026-12-04 and MEMORY.md)
-- **Never pass backtick-bearing text through boxd exec.** Backticks are mangled by the transport layer before the VM shell sees them, and a quoted heredoc does not protect them. Write the file locally and transfer it with boxd machine cp. (AGENTS.md, 2026-11-10)
-- **boxd machine cp needs -r for directories, and it nests the copied directory.** Check the layout with test -f first. A diff against the wrong base reports every file as different. (AGENTS.md)
+- **Never pass backtick-bearing text through VM exec.** Backticks are mangled by the transport layer before the VM shell sees them, and a quoted heredoc does not protect them. Write the file locally and transfer it with VM cp. (AGENTS.md, 2026-11-10)
+- **VM cp needs -r for directories, and it nests the copied directory.** Check the layout with test -f first. A diff against the wrong base reports every file as different. (AGENTS.md)
 
 ## Worktree and toolchain
 
 - **Fresh worktrees need the WASM copy run from apps/web, not the repo root.** The apps/web .npmrc sets ignore-scripts=true, which kills the prebuild and predev hooks. Build and dev run node scripts/copy-wasm.mjs explicitly, from apps/web. The wrong path was the 2026-12-07 WASM failure. (AGENTS.md, verified 2026-11-15 and DECISIONS §80)
 - **Node 22 only.** The apps/web .npmrc sets engine-strict=true, so any other Node fails here. Invoking a Node 22 npm by absolute path does not select Node 22. Set PATH first. (docs/HOW-IT-WORKS.md:272-278, docs/README-FULL.md:440-452)
-- **Gradle via boxd exec needs ANDROID_HOME exported.** Boxd exec shells have no ANDROID_HOME set and the project has no local.properties. Export ANDROID_HOME=/home/boxd/Android/Sdk. (AGENTS.md, verified 2026-11-30)
+- **Gradle via VM exec needs ANDROID_HOME exported.** Boxd exec shells have no ANDROID_HOME set and the project has no local.properties. Export ANDROID_HOME=~/Android/Sdk. (AGENTS.md, verified 2026-11-30)
 - **Lockfiles are committed together with their manifests, and installs after that use npm ci.** Run npm install from a clean tree, commit package.json and package-lock.json together, then use npm ci for every later install. npm ci requires an existing lockfile, errors on a mismatch, deletes node_modules first, and never writes package.json or the lockfile. Never npm install after the lockfile exists: it can resolve newer versions and drift the tree. A root package-lock.json exists (1,106 lines, committed in the 2026-11-26 lockfile repair) alongside tools/hdwallet-gen/package-lock.json — and the sole CI workflow is .github/workflows/ci.yml. (docs/03-tools-and-repositories, docs/IMPLEMENTATION.md)
 - **A 200 on the preview root with a 404 on wallet-core.wasm means the app mounts but the engine is missing.** Wallet creation will fail, and the fix is the WASM path (node scripts/copy-wasm.mjs from apps/web), not the app. (docs/CREATE-EXAMPLE-WALLET.md:97–104)
 

@@ -3,8 +3,8 @@
 - **Scope:** Android only — Jetpack Compose, Material 3, dark theme, phone form factor. No repo code changes, no build, no republish. Design document only.
 - **Date:** 2026-12-07. Hands-on Muse only, 0 Sol calls, 0 external-model calls.
 - **Android templates were explicitly out of scope for the web templates** (owner order: web first, Android later, ask before starting). The owner gave the word on 2026-12-07 ~18:33 IST ("Both").
-- **Sources:** `docs/android-wallet/ANDROID-GUIDE.md` §H (UI contract — the 14-screen contract, data boundary, forbidden set); `apps/android/` code read first-hand on mild-elm at main `6be33eb9` (28 Kotlin files in `app/src/main`; 39 main sources across `apps/android`, 71 including tests); `~/workspace/bawa-wallet-ui-research/deep/REPORT.md` (deep research: 26 ranked patterns, per-screen patterns, design tokens, UX writing lessons); `~/workspace/bawa-wallet-ui-research/REPORT.md` (first research: 16 ranked patterns); `~/workspace/bawa-wallet-ui-research/deep/medium-text-recovery.md` (40 recovered Medium case studies); `docs/WALLET-UI-TEMPLATES.md` (T1–T27); `~/workspace/bawa-wallet-ui-templates/web-templates.md` (the model for this document's skeleton, 1,238 lines, 8 screens). Screenshots in `~/workspace/bawa-wallet-ui-research/deep/data/` (1,034 PNGs) are the evidence, not the report text alone.
-- **Bawa Android baseline verified first-hand** on mild-elm (`/home/boxd/workspace/bawa/apps/android`, main `6be33eb9`): single activity (`MainActivity.kt`), Jetpack Compose, Material 3 dark theme (`BawaTheme.kt`), 13 screens in the `Screen` enum (`WalletViewModel.kt:54-68`), stack navigation with **no bottom tab bar**, a fixed bottom action row on Portfolio, a sticky Send/Receive row on Asset Detail. **Watch-only only**: wallets are imported by extended public key (xpub); xprv/zprv are rejected; no mnemonic, seed or private key ever enters the app. **Sending is not implemented** on Android (the engine can sign a frozen payload, but no send flow calls it and there is no broadcast). No Swap, no NFTs, no Buy/Sell, no staking, no price alerts, no address book, no dApp connect, no biometrics. Chains: BTC, ETH, TRX for wallets; TON generation-only / not supported; 87 mainnet + 4 testnets in the Networks directory.
+- **Sources:** `docs/android-wallet/ANDROID-GUIDE.md` §H (UI contract — the 14-screen contract, data boundary, forbidden set); `apps/android/` code read first-hand on the build VM at main `6be33eb9` (28 Kotlin files in `app/src/main`; 39 main sources across `apps/android`, 71 including tests); `~/workspace/bawa-wallet-ui-research/deep/REPORT.md` (deep research: 26 ranked patterns, per-screen patterns, design tokens, UX writing lessons); `~/workspace/bawa-wallet-ui-research/REPORT.md` (first research: 16 ranked patterns); `~/workspace/bawa-wallet-ui-research/deep/medium-text-recovery.md` (40 recovered Medium case studies); `docs/WALLET-UI-TEMPLATES.md` (T1–T27); `~/workspace/bawa-wallet-ui-templates/web-templates.md` (the model for this document's skeleton, 1,238 lines, 8 screens). Screenshots in `~/workspace/bawa-wallet-ui-research/deep/data/` (1,034 PNGs) are the evidence, not the report text alone.
+- **Bawa Android baseline verified first-hand** on the build VM (`~/workspace/bawa/apps/android`, main `6be33eb9`): single activity (`MainActivity.kt`), Jetpack Compose, Material 3 dark theme (`BawaTheme.kt`), 13 screens in the `Screen` enum (`WalletViewModel.kt:54-68`), stack navigation with **no bottom tab bar**, a fixed bottom action row on Portfolio, a sticky Send/Receive row on Asset Detail. **Watch-only only**: wallets are imported by extended public key (xpub); xprv/zprv are rejected; no mnemonic, seed or private key ever enters the app. **Sending is not implemented** on Android (the engine can sign a frozen payload, but no send flow calls it and there is no broadcast). No Swap, no NFTs, no Buy/Sell, no staking, no price alerts, no address book, no dApp connect, no biometrics. Chains: BTC, ETH, TRX for wallets; TON generation-only / not supported; 87 mainnet + 4 testnets in the Networks directory.
 - **Pattern numbers:** #1–#16 = first research REPORT §6; #17–#26 = deep REPORT §5. Medium items: M#n = medium-text-recovery.md section n. T-numbers = `docs/WALLET-UI-TEMPLATES.md` templates (T1–T27). A-numbers = Android-only patterns introduced in this document (§8).
 - **How to read this document:** gap-driven, like the web doc. Each screen gives the job, layout, components, states, copy rules, a has-vs-missing table verified against the Android source at `6be33eb9` (HAS = found by reading the file with a file:line cite; MISSING = grep count 0 or absent in the named form; RESEARCH-ONLY = no Android counterpart in the code, grounded in the research and labelled as such), and evidence (wallet + pattern + screenshot path). Subsection numbers are per-screen (each screen restarts at §1), except §§0 and 8–10 where the numbering is global. What Bawa already has is recorded, not redesigned. Measurements are buildable specs in dp/sp (Android units), not px — 16dp gutters, 8dp grid, 48dp minimum touch targets.
 - **Unverified claims** are marked "unverified — needs a source check" in the has-vs-missing tables. They are not presented as established.
@@ -96,7 +96,7 @@ Tell the user, in one screen, what this app is and what it is not — a watch-on
 
 ### 1.6 Has-vs-missing — Welcome / Onboarding
 
-Verified by reading the Android source on mild-elm, main `6be33eb9`. Line numbers are from that read.
+Verified by reading the Android source on the build VM, main `6be33eb9`. Line numbers are from that read.
 
 | Pattern | Status | Evidence in Android source |
 |---|---|---|
@@ -185,7 +185,7 @@ Answer "how much do I have" in under a second, then get the user to the one next
 
 ### 2.6 Has-vs-missing — Portfolio / Home
 
-Verified by reading the Android source on mild-elm, main `6be33eb9`.
+Verified by reading the Android source on the build VM, main `6be33eb9`.
 
 | Pattern | Status | Evidence in Android source |
 |---|---|---|
@@ -279,7 +279,7 @@ Answer three questions in order: **what is this chain worth, what do I hold, and
 
 ### 3.6 Has-vs-missing — Asset Detail
 
-Verified by reading the Android source on mild-elm, main `6be33eb9`.
+Verified by reading the Android source on the build VM, main `6be33eb9`.
 
 | Pattern | Status | Evidence in Android source |
 |---|---|---|
@@ -366,7 +366,7 @@ Let someone pay this wallet: show them exactly where to send, on exactly which n
 
 ### 4.6 Has-vs-missing — Receive / QR
 
-Verified by reading the Android source on mild-elm, main `6be33eb9`.
+Verified by reading the Android source on the build VM, main `6be33eb9`.
 
 | Pattern | Status | Evidence in Android source |
 |---|---|---|
@@ -452,7 +452,7 @@ Move a chosen amount of a chosen token to a chosen address on a chosen network, 
 
 ### 5.6 Has-vs-missing — Send
 
-Verified by reading the Android source on mild-elm, main `6be33eb9`.
+Verified by reading the Android source on the build VM, main `6be33eb9`.
 
 | Pattern | Status | Evidence in Android source |
 |---|---|---|
@@ -536,7 +536,7 @@ Answer "what happened to my money" — with the lookup first and the history sec
 
 ### 6.6 Has-vs-missing — Activity / Transactions
 
-Verified by reading the Android source on mild-elm, main `6be33eb9`.
+Verified by reading the Android source on the build VM, main `6be33eb9`.
 
 | Pattern | Status | Evidence in Android source |
 |---|---|---|
@@ -611,7 +611,7 @@ Three jobs, three screens, one section: **find a network in the directory** (Net
 ### 7.4 States
 
 - **Networks — registry not loaded:** header + "Network list unavailable — the registry did not load." + directory note. The app stays usable; the screen does not crash.
-- **Networks — loaded:** 87 mainnet + 4 testnet rows. The count line states the registry count.
+- **Networks — loaded:** 87 mainnet + 4 testnet rows (Android bundle scope). The count line states the registry count.
 - **Wallets — locked:** "Locked — wallets are hidden." No cards, no xpubs, no labels.
 - **Wallets — empty:** "No watch-only wallets have been imported." + Button "Import wallet".
 - **Wallets — remove pending:** AlertDialog open; the wallet stays listed until confirmed. Cancel leaves everything unchanged.
@@ -628,11 +628,11 @@ Three jobs, three screens, one section: **find a network in the directory** (Net
 
 ### 7.6 Has-vs-missing — Networks / Wallets / Security
 
-Verified by reading the Android source on mild-elm, main `6be33eb9`.
+Verified by reading the Android source on the build VM, main `6be33eb9`.
 
 | Pattern | Status | Evidence in Android source |
 |---|---|---|
-| Networks directory (87 mainnet + 4 testnets, LazyColumn, rows not clickable) | HAS | `ManagementScreens.kt` `NetworkSelectionScreen` — LazyColumn, registry chains + testnets, "nothing to switch" |
+| Networks directory (87 mainnet + 4 testnets, Android bundle scope, LazyColumn, rows not clickable) | HAS | `ManagementScreens.kt` `NetworkSelectionScreen` — LazyColumn, registry chains + testnets, "nothing to switch" |
 | Registry-not-loaded state | HAS | `ManagementScreens.kt` — "Network list unavailable — the registry did not load." |
 | TestnetBadge on testnet rows | HAS | `Components.kt` `TestnetBadge` — orange #FF9800, 11sp bold |
 | Wallet cards (Chain / Label / truncated xpub / Remove) | HAS | `ManagementScreens.kt` `WalletManagementScreen` — cards, `truncateXpubForDisplay` |
