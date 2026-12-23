@@ -114,7 +114,7 @@ Key names are in [apps/web/.env.example](apps/web/.env.example). Any `VITE_*` va
 - Bawa is not a hosted wallet, custody service or exchange.
 - The recovery phrase is encrypted in your browser. **A password is optional. Without one, the encryption gives no real protection.**
 - Watch-only wallets cannot sign.
-- Signing works on 69 chains. Sending to the network works only on EVM chains (Ethereum and compatible chains), and only when you press Send.
+- Signing works on 69 chains. Send broadcast works only on EVM chains (Ethereum and compatible chains), and only when you press Send. Swap execution can also broadcast a TON order through STON.fi.
 - One live mainnet send is recorded, on OP Mainnet on 2026-11-29. Funded swaps and card purchases are not verified.
 - Recovery has never been rehearsed.
 

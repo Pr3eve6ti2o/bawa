@@ -242,6 +242,10 @@ remains the right call only if a Node price service appears later.
 
 ## Reference addendum check (2026-12-12)
 
+The rest of this file is research notes, not a description of the
+shipped feature. The IDs come from an external list supplied by the
+project owner.
+
 Checked ID by ID against the owner-supplied live-price / RPC /
 icon reference (A1-A8, P1-P30, I1-I12, R1-R15, conflicts C1-C13).
 Already covered above and left unchanged: A1-A5, A7, P1 (native

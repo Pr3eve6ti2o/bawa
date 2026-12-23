@@ -35,7 +35,7 @@ functional example wallet built using it. It creates a real HD wallet in
 the browser, derives addresses on 95 chains, reads real balances and
 prices from public endpoints, and lets you receive, track, and add
 tokens. It never invents a balance or a price, and it sends funds
-on mainnet on EVM chains only, via the single Send tap (signing offline, broadcast on tap, never auto-send); non-EVM chains still cannot broadcast.
+on mainnet on EVM chains only, via the single Send tap (signing offline, broadcast on tap, never auto-send). Send broadcast is EVM-only; swap execution can also broadcast a TON order through STON.fi.
 
 
 ## Diagram 1 — System map

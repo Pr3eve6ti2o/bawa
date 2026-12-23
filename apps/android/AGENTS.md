@@ -16,7 +16,7 @@ The full how-to is `docs/android-wallet/ANDROID-GUIDE.md`.
   at the tip, counted first-hand 2026-12-03 on the merged fix-audit-3 tree — 354 app + 27 core across 32 files; was 321 at the fix-audit-3 merge, fix-audit-3 Lane C — 306 app + 15 core across 28 files; was 318 at `0a1963f2`, re-counted and re-executed 2026-12-02, fix-audit-2 Lane A — 303 app + 15 core, testDebugUnitTest 318/318 + testReleaseUnitTest 318/318, 0 failures; 295 at `41091d58`; 175 at `75429bb9`; 148 pass, 0 fail at the Step 6 gates).
   `./gradlew assembleDebug` — debug APK.
 
-## State (2026-11-29, at `75429bb9`)
+## State (recorded at `75429bb9`, 2026-11-29, updated to 2026-12-03)
 
 - Steps 3–6 are DONE: Step 3 data layer over the Step 1 JSON export
   (87 chains, 174 RPCs, 4 testnets, 22 tokens); Step 4 Trust Wallet
@@ -24,7 +24,7 @@ The full how-to is `docs/android-wallet/ANDROID-GUIDE.md`.
   (`ENGINE_BINDING_AVAILABLE` is `true`); Step 5 live prices /
   balances / history + QR scanner; Step 6 UI wired to live data.
   Record: `docs/DECISIONS.md` §70.
-- First run on-device 2026-12-01 (Lane 1C, emulator p1c API 35):
+- On-device run 2026-12-01 (Lane 1C, emulator p1c API 35):
   fixture gate PASSED (ETH index-0 derived = published fixture
   0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7), camera check ran
   (CameraX OPEN, Preview + ImageAnalysis attached), Step 6 APK

@@ -32,11 +32,13 @@ Use Node.js `>=22 <23`. The range is enforced: `apps/web/.npmrc` sets
 Node release. The package is `@bawa/web` and is private. Run these
 commands from the repository root:
 
- cd apps/web
- npm ci
- npm run dev
- npm run build
- npm test
+```bash
+cd apps/web
+npm ci
+npm run dev     # development server; stop it before the next command
+npm run build
+npm test
+```
 
 `build` runs `copy-wasm` (serves `wallet-core.wasm` from `public/`),
 `tsc --noEmit`, `vite build` and the palette audit; `test` runs
@@ -77,18 +79,11 @@ The screens are `dashboard`, `welcome`, `create-wallet`, `import-wallet`,
 `security-settings`, `lock`, `activity-timeline`, `payment-page` and
 `payment-create`.
 
-**Route count, corrected.** Re-counted first-hand at main `e0a03008`, 2026-12-10
-(Lane D3), `src/app/app.tsx` declares **26 `<Route>` elements** (25 with a
-`path`, 25 distinct paths). The earlier 28 figure counted the `<Routes>`
-container and `<RouteSkeleton>` as well. `backup-shares` is a
-redirect to `mnemonic-backup`, not a separate screen — the earlier
-23-screen count counted it. The `/alerts` screen arrived with the survey
-follow-through, `docs/DECISIONS.md` §75; the `/pay` and `/pay/create`
-screens and the activity timeline arrived with the UI/UX next-phase
-programme, `docs/CREATE-THIS-SPEC.md` §32; the 14-screen contract in
-`docs/14` §5.1 is the starting point, and the app has since grown past
-it. A screen's presence does not mean its underlying wallet operation is
-implemented.
+`src/app/app.tsx` declares 26 `<Route>` elements (25 with a `path`),
+counted at main `e0a03008` on 2026-12-10. `backup-shares` redirects to
+`mnemonic-backup` and is not a separate screen. For the later screens, see
+`docs/DECISIONS.md` §75 and `docs/CREATE-THIS-SPEC.md` §32. A screen's
+presence does not mean its wallet operation is implemented.
 
 ## Derivation policy
 
@@ -115,8 +110,7 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  `@solana/web3.js`. Broadcast is implemented for EVM chains
  (`broadcastSigned`, tapped via a single Send tap on the Review screen —
  the two-step "Sign offline" → "Send now" flow is gone,
- `docs/DECISIONS.md` §73); non-EVM chains still cannot broadcast.
- Nothing auto-sends; no secrets leave the browser. The first live
+ `docs/DECISIONS.md` §73); Send broadcast is EVM-only. Swap execution can also broadcast a TON order through STON.fi. Nothing auto-sends; no secrets leave the browser. The first live
  mainnet send succeeded 2026-11-29 (OP Mainnet, 0.000048964274351392 ETH,
  tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`,
  block 160,185,250 — see `docs/DECISIONS.md` §73 "Live validation").
@@ -148,7 +142,7 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  stays offline and nothing is sent until you tap Send.
 - **TON:** derived at `m/44'/607'/0'` (V4 R2), with balance/history
  adapters and offline signing; watch-only public-address import remains
- an option. Broadcast on TON is not implemented; no secrets leave the
+ an option. Send broadcast on TON is not implemented; a TON swap order can be broadcast through STON.fi. No secrets leave the
  browser.
 - **WalletConnect:** removed in the providers programme (2026-11-26).
  Connecting Bawa to dApps needs a free Reown Cloud project ID, which has
@@ -214,12 +208,10 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  (sometimes called the 25th word): it is never stored, it is not the
  vault password, and the same 24 words with a different passphrase — or
  none — open a different wallet (`docs/CREATE-THIS-SPEC.md` §4).
-- No secrets reach telemetry or any provider: there is no telemetry and no
- provider.
+- No secrets reach any provider, and there is no telemetry.
 - Mainnet-first in direction (ADR-0003), with read-only mainnet data via
  adapters. Broadcast is implemented for EVM chains via a single Send tap
- (`docs/DECISIONS.md` §73); non-EVM chains still cannot broadcast, and
- nothing auto-sends. Mainnet use requires separate approval and
+ (`docs/DECISIONS.md` §73); Send broadcast is EVM-only (a TON swap order can be broadcast through STON.fi), and nothing auto-sends. Mainnet use requires separate approval and
  real-funds gates. The derivation paths are not a network-enforcement
  mechanism.
 - Content-Security-Policy (T47): `src/app/security-headers.ts` is the
@@ -425,8 +417,8 @@ and corrects the old Metis slug
 
 ### Design tokens and UI patterns (Lane G research, 2026-11-23)
 
-Sources: `~/workspace/bawa-uiux-sources/RESEARCH.md` (13 sources, all
-fetched and read). What Lane G applied, and where:
+Sources: a research note kept outside this repository, not included here
+(13 sources, all fetched and read). What Lane G applied, and where:
 
 - **Card treatment** — instalanding.ai `systems/oishi` (cream paper, ink
  borders, hard offset shadows) and `systems/linework` (dot-grid paper,

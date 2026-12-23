@@ -1,6 +1,6 @@
 # Tools — persistent installs on the development VM
 
-> **Scope:** this page records where the command-line tools the docs and scripts depend on live on the development VM, so a lane never has to guess — or reinstall into a path that disappears. It covers one tool: `mmdc`, the Mermaid CLI used to render diagrams. If a new tool gains a persistent install, add it here in the same shape: binary path, version, install command, and a verify step with expected output.
+> **Scope:** this page records where the command-line tools the docs and scripts depend on live on the development VM, so nobody has to guess, or reinstall into a path that disappears. It covers one tool: `mmdc`, the Mermaid CLI used to render diagrams. If a new tool gains a persistent install, add it here in the same shape: binary path, version, install command, and a verify step with expected output.
 >
 > **What you will be able to do after reading this page:** find the `mmdc` binary, reinstall it if it is gone, and verify a diagram renders end to end — without installing anything under `/tmp`.
 >
@@ -16,7 +16,7 @@
 
 ## The rule: never install under `/tmp`
 
-**Never install a tool under `/tmp`.** `/tmp` is tmpfs on the development VM and is wiped on reboot. A tool installed there is gone after the next restart, and the next lane wastes a run rediscovering it. This rule has already bitten once: a previous `mmdc` install lived in `/tmp/mmd` and was wiped by a reboot (2026-11-28 finding). Every persistent install below lives outside `/tmp` for exactly that reason — and the same rule applies to any tool you add.
+**Never install a tool under `/tmp`.** `/tmp` is tmpfs on the development VM and is wiped on reboot. A tool installed there is gone after the next restart, and the next person has to find this out again. This rule has already bitten once: a previous `mmdc` install lived in `/tmp/mmd` and was wiped by a reboot (2026-11-28 finding). Every persistent install below lives outside `/tmp` for exactly that reason — and the same rule applies to any tool you add.
 
 ## mmdc — Mermaid CLI (diagram rendering)
 
@@ -49,7 +49,7 @@ npm install -g @mermaid-js/mermaid-cli@12.2.0
 mmdc --version   # must print 12.2.0
 ```
 
-The `mmdc --version` line is the check, not a comment: if it prints anything other than `12.2.0`, the install did not land at the pinned version — check which `npm` ran (it must be the Node 22 one on the PATH above) and which prefix it used, then update the Binary line in this page if the install moved.
+Check the output of `mmdc --version`. If it prints anything other than `12.2.0`, the install did not land at the pinned version — check which `npm` ran (it must be the Node 22 one on the PATH above) and which prefix it used, then update the Binary line in this page if the install moved.
 
 ## Verify — render a real diagram end to end
 
