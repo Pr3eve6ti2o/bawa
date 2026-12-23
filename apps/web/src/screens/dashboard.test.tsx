@@ -335,7 +335,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows a $0.00 Partial total hero when every loaded balance is zero and a chain failed', async () => {
+  it('shows a $0.00 hero with no Partial chip when every loaded balance is zero and a chain failed', async () => {
     // Marketing fix, Lane 1: a fresh wallet whose only failure is one
     // chain (the old SOL 403 / DOGE 429 shape) must not read the
     // alarming "$0.00 (Partial)" — the loaded total is genuinely $0.00,
@@ -354,15 +354,11 @@ describe('dashboard screen', () => {
       // Owner order 2026-12-14: no '+' suffix on the figure; the
       // Partial total chip carries the lower-bound honesty.
       expect(heroAmount(mounted)).toBe('$0.00');
-      expect(mounted.div.textContent).toContain('Partial');
-      expect(mounted.div.textContent).not.toContain('Partial total');
+      // Owner order 2026-12-23: no Partial chip on the homepage.
+      expect(hasPartialBadge(mounted)).toBe(false);
+      expect(mounted.div.textContent).not.toContain('Partial');
       expect(mounted.div.textContent).not.toContain('Nothing here yet');
-      // Diet: no collapsed-failure count line on the surface; the
-      // detail is behind the Partial chip.
       expect(mounted.div.textContent).not.toContain("couldn't be checked");
-      await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain("Some balances couldn't be checked.");
-      expect(mounted.div.textContent).toContain("1 balance couldn't be checked. Affected: Ethereum");
       expect(mounted.div.querySelector('a[href="/assets/eth"]')).toBeNull();
     } finally {
       await mounted.cleanup();
@@ -644,11 +640,9 @@ describe('dashboard screen', () => {
       expect(mounted.div.querySelector('[aria-label="Loading balances"]')).toBeNull();
       await waitForHeroAmount(mounted, '$62,683.00');
       expect(heroAmount(mounted)).toBe('$62,683.00');
-      expect(mounted.div.textContent).toContain('Partial');
-      // Diet: still-loading detail behind the chip; no stamps.
+      expect(hasPartialBadge(mounted)).toBe(false);
+      expect(mounted.div.textContent).not.toContain('Partial');
       expect(mounted.div.textContent).not.toContain('Still loading, so this total may rise');
-      await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain('Still loading, so this total may rise');
       expect(mounted.div.textContent).not.toContain('Prices updated');
       expect(mounted.div.textContent).not.toContain('Balances updated');
     } finally {
@@ -789,7 +783,7 @@ describe('dashboard screen', () => {
     try {
       await waitForHeroAmount(mounted, '$62,683.00');
       expect(heroAmount(mounted)).toBe('$62,683.00');
-      expect(hasPartialBadge(mounted)).toBe(true);
+      expect(hasPartialBadge(mounted)).toBe(false);
       expect(window.localStorage.getItem('bawa:hero-total-cache:v1')).toBeNull();
       // The watched side settles at zero: now the settled total is
       // cached for the next open.
@@ -970,7 +964,7 @@ describe('dashboard screen', () => {
         { balancesUpdatedAtMs: Date.now() },
       );
       await mounted.rerender();
-      expect(mounted.div.textContent).toContain('Partial');
+      expect(mounted.div.textContent).not.toContain('Partial');
       expect(mounted.div.textContent).not.toContain('Prices updated');
       expect(mounted.div.textContent).not.toContain('Balances updated');
       expect(mounted.div.textContent).toContain('Portfolio details');
@@ -1077,9 +1071,7 @@ describe('dashboard screen', () => {
       expect(heroAmount(mounted)).toBe('$1,774.93');
       // Diet: no Loading marker beside the watch total; the hero
       // Partial chip is the one status signal.
-      expect(
-        mounted.div.querySelector('[data-hero-status]')?.textContent,
-      ).toContain('Partial');
+      expect(hasPartialBadge(mounted)).toBe(false);
       const watchSection = mounted.div.querySelector(
         'section[aria-label="Watch-only balances"]',
       );
@@ -1728,7 +1720,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows a Partial total when one balance has failed', async () => {
+  it('shows the loaded total with no Partial chip when one balance has failed', async () => {
     // Phase 3, Lane H: one chain's failure no longer blanks the hero —
     // the loaded chains sum to a partial total and only the failed row
     // is marked. (Lane J: the 'Unavailable' wording used to come from
@@ -1752,15 +1744,9 @@ describe('dashboard screen', () => {
       await clickRefreshPrices(mounted);
       await waitForHeroAmount(mounted, '$62,683.00');
       expect(heroAmount(mounted)).toBe('$62,683.00');
-      expect(hasPartialBadge(mounted)).toBe(true);
-      // Diet: detail behind the chip, incl. the understate warning
-      // and the failed count/name with one Retry.
+      expect(hasPartialBadge(mounted)).toBe(false);
+      expect(mounted.div.textContent).not.toContain('Partial');
       expect(mounted.div.textContent).not.toContain('Failed balances count as 0');
-      await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain('Partial');
-      expect(mounted.div.textContent).not.toContain('Partial total');
-      expect(mounted.div.textContent).toContain('Failed balances count as 0');
-      expect(mounted.div.textContent).toContain("1 balance couldn't be checked. Affected: Ethereum");
       expect(mounted.div.textContent).toContain('Powered by CoinGecko');
       // Only the failed chain is marked; the hero itself is a total.
       expect(mounted.div.textContent).toContain('Unavailable');
@@ -1908,7 +1894,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows a Partial total when one price is expired', async () => {
+  it('shows the loaded total with no Partial chip when one price is expired', async () => {
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '100000000' },
@@ -1929,10 +1915,8 @@ describe('dashboard screen', () => {
       await clickRefreshPrices(mounted);
       await waitForHeroAmount(mounted, '$62,683.00');
       expect(heroAmount(mounted)).toBe('$62,683.00');
-      expect(hasPartialBadge(mounted)).toBe(true);
-      await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain('Partial');
-      expect(mounted.div.textContent).not.toContain('Partial total');
+      expect(hasPartialBadge(mounted)).toBe(false);
+      expect(mounted.div.textContent).not.toContain('Partial');
       expect(mounted.div.textContent).toContain('Powered by CoinGecko');
     } finally {
       vi.unstubAllGlobals();
@@ -2321,7 +2305,7 @@ describe('dashboard screen', () => {
       expect(mounted.div.textContent).toContain('No price');
       await waitForHeroAmount(mounted, '$62,683.00');
       expect(heroAmount(mounted)).toBe('$62,683.00');
-      expect(hasPartialBadge(mounted)).toBe(true);
+      expect(hasPartialBadge(mounted)).toBe(false);
     } finally {
       vi.unstubAllGlobals();
       await mounted.cleanup();
@@ -2506,7 +2490,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows no per-row Retry and no banner; Partial Retry re-fetches (diet)', async () => {
+  it('shows no per-row Retry, no banner and no Partial chip (diet)', async () => {
     // Lane J: the failed ETH row shows "Unavailable" with
     // no Retry button on the row itself. P1 (Lane S4, P0-C follow-up):
     // the retry lives one level up — one line above the list naming
@@ -2532,23 +2516,14 @@ describe('dashboard screen', () => {
           (candidate) => candidate.textContent === 'Retry',
         ),
       ).toHaveLength(0);
-      await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain("1 balance couldn't be checked. Affected: Ethereum");
-      const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
-        (candidate) => candidate.textContent === 'Retry',
-      );
-      expect(retryButtons).toHaveLength(1);
-      await act(async () => {
-        retryButtons[0]?.click();
-      });
-      // Mount tick called it once; the disclosure Retry is the second.
-      expect(mockRefreshBalances).toHaveBeenCalledTimes(2);
+      expect(hasPartialBadge(mounted)).toBe(false);
+      expect(mounted.div.textContent).not.toContain('Partial');
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('names the failing chains in the Partial disclosure (diet)', async () => {
+  it('shows no Partial chip or failing-chain disclosure on the homepage (diet)', async () => {
     // Balance-loading fix (2026-12-08): "1 balance failed" names
     // nothing — a user cannot act on a count with no chain. Two
     // failures name both chains.
@@ -2563,8 +2538,8 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).not.toMatch(/\d+ balances failed/);
-      await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain("2 balances couldn't be checked. Affected: Bitcoin, Ethereum");
+      expect(hasPartialBadge(mounted)).toBe(false);
+      expect(mounted.div.textContent).not.toContain('Partial');
     } finally {
       await mounted.cleanup();
     }

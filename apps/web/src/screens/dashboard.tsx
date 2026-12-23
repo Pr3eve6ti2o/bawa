@@ -1837,16 +1837,10 @@ export function DashboardScreen() {
                   retry: true,
                 }
           : hero.isPartial || hero.partialNote || hero.quietNote
-            ? {
-                label: 'Partial',
-                detail:
-                  hero.updating === true
-                    ? 'Still loading, so this total may rise as balances land.'
-                    : hero.partialNote
-                      ? 'Some balances or prices are missing. Failed balances count as 0, so this total may understate.'
-                      : "Some balances couldn't be checked.",
-                retry: true,
-              }
+            ? // Owner order 2026-12-23: no Partial chip on the
+              // homepage — background token/chain loading stays
+              // behind the scenes, with loading/retry unchanged.
+              null
             : hero.stale === true || hero.updating === true
               ? {
                   label: 'Loading…',
