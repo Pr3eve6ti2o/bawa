@@ -34,7 +34,7 @@ version to upgrade to, and the only audit-suggested fix is a downgrade of
   `dist/index.spec.d.ts`, `dist/index.bench.d.ts`.
 - `package.json`: version `1.1.6` (one patch above the vulnerable range so
   the advisory no longer matches), `bindings` dependency and all
-  build/test scripts removed. No other code changed.
+  build/test scripts removed. No other code changed at the fork. DA-171 (below) changed code later.
 - At the fork, `dist/browser.js` and `dist/index.d.ts` were byte-identical
   to 1.1.5. DA-171 below changed `dist/browser.js` (and `dist/node.js`
   and `src/index.ts`), so only `dist/index.d.ts` still is.
