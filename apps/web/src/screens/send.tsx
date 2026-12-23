@@ -462,8 +462,10 @@ export function SendScreen() {
   // history counterparties — plus Kenning's built-in public labels.
   // A lookalike (same start and end as a known address, different
   // middle) is flagged BEFORE the send, with the full-address diff
-  // and the poisoning-dust check from the loaded history. Exact
-  // matches win over lookalike detection, and an address the user
+  // and the poisoning-dust check from the loaded history. Trusted
+  // exact matches (own/book/public) win over lookalike detection; a
+  // history exact match does not (P1.2 — dust plants it there). An
+  // address the user
   // marked "This is mine" is remembered locally. `history` may be
   // absent in older mocked contexts (send.test.tsx) — the optional
   // chain below keeps those renders working with an empty history.

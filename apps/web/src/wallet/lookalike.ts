@@ -5,7 +5,12 @@
 //   docs/detection-rules.md — the rule specification
 //   crates/kenning-core/src/lookalike.rs — compare() / is_lookalike()
 //   crates/kenning-core/src/diff.rs — spans()
-//   crates/kenning-core/src/classify.rs — precedence (exact > lookalike > seen > new)
+//   crates/kenning-core/src/classify.rs — precedence (exact > lookalike > seen > new),
+//   with one Bawa safety change (P1.2): an exact HISTORY match no longer
+//   silences the lookalike warning. History is attacker-plantable (dust),
+//   so a poisoned address must warn even after it lands in history.
+//   Trusted exact matches (mine/team/contact/public) still win; history
+//   exact is only the 'seen' fallback when nothing resembles it.
 //   crates/kenning-labels/data/*.toml — the built-in public labels
 // Nothing is copied verbatim: the rules are re-implemented in TypeScript
 // against Bawa's own chain and history types. The 17 lookalike test cases
@@ -328,12 +333,14 @@ export const PUBLIC_LABELS: readonly PublicLabel[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Recognition — port of Kenning classify.rs precedence:
+// Recognition — Kenning classify.rs precedence, with the P1.2 change:
 //   1. exact match in a book (mine / team / contact) or a public label —
 //      book entries win over public labels, and an exact book match also
 //      wins over lookalike detection ("This is mine" is remembered forever);
-//   2. lookalike of anything known (book, public label, history);
-//   3. seen before (exact match in history, no label);
+//   2. lookalike of anything known (book, public label, history) —
+//      checked even when the candidate itself is in history, because a
+//      dust-planted poisoned address is in history by design;
+//   3. seen before (exact match in history, resembles nothing known);
 //   4. new.
 // ---------------------------------------------------------------------------
 
@@ -403,15 +410,18 @@ export function recogniseAddress(
   };
   if (!looksLikeAddress(address, family)) return base;
 
-  // 1. Exact match: the best-precedence kind wins (book over public).
-  const exact = known
+  // 1. Trusted exact match: the best-precedence kind wins (book over
+  // public). A history exact match is NOT trusted here (P1.2): it is
+  // remembered for the 'seen' fallback below, but it must not silence
+  // the lookalike check — planting the poisoned address in history
+  // with a dust transfer is the attack itself.
+  const exactMatches = known
     .slice(0, 10_000)
     .filter((entry) => isSameKnownAddress(address, entry.address, family))
-    .sort((a, b) => KIND_PRECEDENCE[a.kind] - KIND_PRECEDENCE[b.kind])[0];
+    .sort((a, b) => KIND_PRECEDENCE[a.kind] - KIND_PRECEDENCE[b.kind]);
+  const exact = exactMatches.find((entry) => entry.kind !== 'history');
+  const seenInHistory = exactMatches.some((entry) => entry.kind === 'history');
   if (exact !== undefined) {
-    if (exact.kind === 'history') {
-      return { ...base, state: 'seen', headline: 'Seen before', detail: 'You have transacted with this address before.' };
-    }
     const state = exact.kind as 'mine' | 'team' | 'contact' | 'public';
     return {
       ...base,
@@ -430,6 +440,7 @@ export function recogniseAddress(
   // 2. Lookalike: best match by total shared characters, then prefix.
   const matches: LookalikeMatch[] = [];
   for (const entry of known.slice(0, 10_000)) {
+    if (isSameKnownAddress(address, entry.address, family)) continue;
     const similarity = compareAddresses(address, entry.address, family);
     if (isLookalike(similarity, entry.kind === 'public')) {
       matches.push({
@@ -456,6 +467,16 @@ export function recogniseAddress(
       moreLookalikes: matches.length - 1,
       headline: `This is not your ${knownLabel}`,
       detail: `Matches ${best.similarity.samePrefix} + ${best.similarity.sameSuffix} characters, ${best.similarity.differing} differ.`,
+    };
+  }
+
+  // 3. Seen fallback: in history and resembles nothing known.
+  if (seenInHistory) {
+    return {
+      ...base,
+      state: 'seen',
+      headline: 'Seen before',
+      detail: 'You have transacted with this address before.',
     };
   }
 
@@ -616,9 +637,9 @@ export function dismissLookalike(
 
 /**
  * The known addresses for one chain, as the Send screen builds them:
- * the user's own wallets first, then the address book, then history
- * counterparties (deduplicated, never the user's own address), then
- * dismissed lookalikes, plus the built-in public labels for the
+ * the user's own wallets first, then the address book, dismissed
+ * lookalikes and the built-in public labels, then history
+ * counterparties last (deduplicated, never the user's own address),
  * chain's family. A dismissed lookalike is added as a 'mine' entry so
  * the exact match wins from then on — and it is added BEFORE the
  * public labels (L-48): a dismissed address that is also a public
@@ -654,12 +675,11 @@ export function buildKnownAddresses(
       label: entry.label.slice(0, 256),
     });
   }
-  for (const address of historyCounterparties.slice(0, 10_000)) {
-    if (address.length > 256) continue;
-    if (key(address) === '' || seen.has(key(address))) continue;
-    seen.add(key(address));
-    known.push({ address: address.trim(), kind: 'history' });
-  }
+  // Dismissed and public labels BEFORE history (P1.2, extending
+  // L-48): a dismissed or public address that also sits in history
+  // (a dust plant, a token contract you received from) must keep its
+  // trusted kind, or the history copy claims it first and the
+  // dismissal / label never applies.
   // Dismissed BEFORE the public labels (L-48): a dismissal is the
   // user saying "this is mine", so it must beat a public label for
   // the same address — otherwise the 'mine' entry is never created
@@ -674,6 +694,12 @@ export function buildKnownAddresses(
     if (label.family !== family || seen.has(key(label.address))) continue;
     seen.add(key(label.address));
     known.push({ address: label.address, kind: 'public', label: label.name });
+  }
+  for (const address of historyCounterparties.slice(0, 10_000)) {
+    if (address.length > 256) continue;
+    if (key(address) === '' || seen.has(key(address))) continue;
+    seen.add(key(address));
+    known.push({ address: address.trim(), kind: 'history' });
   }
   return known;
 }

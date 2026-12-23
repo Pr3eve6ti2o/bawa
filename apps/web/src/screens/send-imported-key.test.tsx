@@ -189,6 +189,24 @@ describe('SendImportedKeyScreen', () => {
     expect(container.textContent).toContain('0xabc');
   });
 
+  // Row 2.18: a lookalike of the imported key's own address warns
+  // and blocks Review until acknowledged.
+  it('lookalike recipient warns and blocks review until checked', async () => {
+    await seedKey();
+    const container = await mount();
+    const recipient = container.querySelector('#pk-recipient') as HTMLInputElement;
+    const amount = container.querySelector('#pk-amount') as HTMLInputElement;
+    const lookalike = `0x7e5f45${'a'.repeat(30)}5bdf`;
+    await act(async () => {
+      setValue(recipient, lookalike);
+      setValue(amount, '0.001');
+    });
+    expect(container.textContent).toContain('lookalike address');
+    expect(buttonByText(container, 'Review send').disabled).toBe(true);
+    await click(buttonByText(container, 'I checked'));
+    expect(buttonByText(container, 'Review send').disabled).toBe(false);
+  });
+
   it('wrong password refuses at review and broadcasts nothing', async () => {
     await seedKey();
     const container = await mount();

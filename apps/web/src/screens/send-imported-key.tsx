@@ -61,6 +61,14 @@ import {
   type SigningIntent,
 } from '../wallet/signing-intent';
 import { DEFAULT_TOKENS, type TokenRecord } from '../wallet/tokens';
+import { readAddressBook } from '../wallet/address-book';
+import {
+  buildKnownAddresses,
+  lookalikeFamily,
+  readDismissedLookalikes,
+  recogniseAddress,
+} from '../wallet/lookalike';
+import { LookalikeWarning } from './lookalike-warning';
 
 type Stage = 'form' | 'review' | 'result';
 
@@ -73,7 +81,7 @@ const SELECT_CLASS =
   'h-12 w-full rounded-flat-sm border border-ink bg-paper px-4 text-base text-ink';
 
 export function SendImportedKeyScreen() {
-  const { devnetEnabled } = useWallet();
+  const { devnetEnabled, vaultAddresses, history } = useWallet();
   const [searchParams] = useSearchParams();
   const [keys] = useState<SealedPrivateKey[]>(() => listImportedPrivateKeys());
   const requestedFromRaw = searchParams.get('from');
@@ -105,6 +113,32 @@ export function SendImportedKeyScreen() {
   const selectedToken: TokenRecord | null =
     chainTokens.find((token) => token.contract === tokenContract) ?? null;
   const [recipient, setRecipient] = useState('');
+  const [lookalikeAcknowledged, setLookalikeAcknowledged] = useState('');
+  // Row 2.18: same lookalike check as Send. Known = the imported
+  // key's own address, vault addresses, address book, history
+  // counterparties, dismissed, public labels. Mocked contexts may
+  // omit vaultAddresses/history — both are optional-chained.
+  const recipientRecognition = recogniseAddress(
+    recipient,
+    buildKnownAddresses(
+      [
+        ...(sealed !== null ? [sealed.address] : []),
+        ...(vaultAddresses?.[effectiveChain] ?? []),
+      ],
+      readAddressBook()
+        .filter((entry) => entry.chain === effectiveChain)
+        .map((entry) => ({ address: entry.address, label: entry.label })),
+      (history?.[effectiveChain]?.txs ?? [])
+        .map((tx) => tx.counterparty)
+        .filter((address): address is string => address !== null),
+      lookalikeFamily(effectiveChain),
+      readDismissedLookalikes(),
+    ),
+    lookalikeFamily(effectiveChain),
+  );
+  const lookalikeBlocked =
+    recipientRecognition.state === 'lookalike' &&
+    lookalikeAcknowledged !== recipient.trim();
   const [amount, setAmount] = useState('');
   const [stage, setStage] = useState<Stage>('form');
   const [busy, setBusy] = useState(false);
@@ -173,6 +207,10 @@ export function SendImportedKeyScreen() {
   const previewOk = preview !== null && preview.ok ? preview : null;
 
   async function handleReview(): Promise<void> {
+    if (lookalikeBlocked) {
+      setError('Check the recipient — lookalike address.');
+      return;
+    }
     if (sealed === null) return;
     setBusy(true);
     setError(null);
@@ -478,6 +516,12 @@ export function SendImportedKeyScreen() {
                   yourself still costs the network fee.
                 </p>
               ) : null}
+              <LookalikeWarning
+                recognition={recipientRecognition}
+                acknowledged={!lookalikeBlocked && recipientRecognition.state === 'lookalike'}
+                onUseKnown={(address) => { setRecipient(address); setError(null); }}
+                onAcknowledge={() => setLookalikeAcknowledged(recipient.trim())}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="pk-amount">Amount ({assetSymbol})</Label>
@@ -498,7 +542,7 @@ export function SendImportedKeyScreen() {
             <Button
               type="button"
               size="lg"
-              disabled={busy || recipient.trim() === '' || amount.trim() === ''}
+              disabled={busy || recipient.trim() === '' || amount.trim() === '' || lookalikeBlocked}
               onClick={() => void handleReview()}
             >
               {busy ? 'Checking…' : 'Review send'}
