@@ -6,7 +6,7 @@ Bawa is an open-source kit for building a self-custodial, multi-chain HD wallet.
 
 It contains a build guide, an example web wallet, an Android starter and scripts that generate a new project from one plain request.
 
-[Try the example web wallet](https://pr3eve6ti2o.github.io/bawa/). It is the latest published build of this branch. You do not need an account, an API key or funds.
+[Try the example web wallet](https://pr3eve6ti2o.github.io/bawa/). It is the published build of the main branch. You do not need an account, an API key or funds.
 
 ![Home screen of the Bawa example web wallet on desktop](docs/preview/home-desktop.png)
 
@@ -28,6 +28,17 @@ It contains a build guide, an example web wallet, an Android starter and scripts
 The web wallet lists 95 chains. What works differs by chain. Check the [capability map](docs/CAPABILITY-MAP.md) before you rely on one.
 
 The Android starter bundles an older chain list from 2026-12-03: 87 chains, 174 RPC endpoints, 4 testnets and 22 default tokens.
+
+What the web wallet does today, in short:
+
+- Create or import a wallet, watch-only wallets, and EVM private-key import.
+- Balances, prices and history from public endpoints. A loading balance never shows a false $0.00.
+- Receive with a QR card. Send with offline signing on 69 chains; sending to the network works on EVM chains only.
+- Swap quotes from LI.FI, Velora and STON.fi, with offline signing. A funded swap is not verified yet.
+- Payment pages on 33 payable chains, with a fresh address per page. The payer needs no wallet.
+- 56 devnet chains for testing.
+
+Details, limits and what is not checked are in the [capability map](docs/CAPABILITY-MAP.md).
 
 ## Quick start
 
