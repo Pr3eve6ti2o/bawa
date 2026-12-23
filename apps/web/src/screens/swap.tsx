@@ -222,6 +222,7 @@ import {
 import { lookupTransaction } from '../wallet/tracker';
 import { getAdapterForMode } from '../wallet/adapters';
 import { getSessionPassphrase, withMnemonicAsync } from '../wallet/vault';
+import { isUnknownBroadcastOutcome } from '../wallet/broadcast-outcome';
 import type { ChainId } from '../engine/boundary';
 import { draftStampMatches } from './draft-stamp';
 
@@ -841,18 +842,8 @@ type RefuelExecuteState =
     }
   | { status: 'error'; reason: string };
 
-/** A broadcast failure whose outcome is unknown (Send's rule, same
-    pattern): a timeout, a dropped connection or an aborted request
-    means the deposit may already be on the network — the
-    acknowledgement was lost, not the transaction refused. Those
-    errors never offer a retry: only an independent network check
-    resolves them. Any other rejection is a clear refusal before
-    landing, so the retry re-runs the whole refuel. */
-function isUnknownBroadcastOutcome(reason: string): boolean {
-  return /timed? ?out|took too long|network error|failed to fetch|fetch failed|abort|econnreset|socket hang up/i.test(
-    reason,
-  );
-}
+/* Broadcast-outcome classification: wallet/broadcast-outcome.ts
+   (shared with Send; unknown = check first, never blind retry). */
 
 // Launch-loop-again iter9: the typed amount survives in-app
 // navigation away and back (sessionStorage only, dies with the
@@ -3484,7 +3475,6 @@ export function SwapScreen() {
     try {
       broadcast = await broadcastSigned(fromChain, signed.signedTxHex);
     } catch (error: unknown) {
-      toastHandle.failed();
       const reason =
         error instanceof Error ? error.message : 'Broadcast failed.';
       if (isUnknownBroadcastOutcome(reason)) {
@@ -3511,6 +3501,7 @@ export function SwapScreen() {
       // A clear refusal before landing: no transaction exists on the
       // network. The swap is rebuilt from a fresh quote when the user
       // starts over — nothing here re-sends the refused payload.
+      toastHandle.failed();
       setExecState({
         status: 'error',
         reason:

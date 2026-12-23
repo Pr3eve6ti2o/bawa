@@ -46,6 +46,7 @@ import {
   readDismissedLookalikes,
   recogniseAddress,
 } from '../wallet/lookalike';
+import { isUnknownBroadcastOutcome } from '../wallet/broadcast-outcome';
 import { SIGNING_CHAINS, isEvmTxChain } from '../engine/watch-only-families';
 import {
   DEVNET_BROADCAST_CHAINS,
@@ -2427,21 +2428,8 @@ export function SendScreen() {
     }
   }
 
-  // Send-fix Lane D: whether a broadcast failure leaves the outcome
-  // unknown. A timeout, a dropped connection or an aborted request
-  // means the transaction may already be on the network — the
-  // acknowledgement was lost, not the transaction refused. Those
-  // errors never offer a retry: only an independent network check
-  // resolves them (see markBroadcastUnknown). Any other rejection —
-  // insufficient funds, a bad nonce, an invalid transaction — is a
-  // clear refusal before landing: nothing was sent, so the retry
-  // re-runs the whole send with live fees instead of replaying the
-  // refused payload, whose fee or amount was wrong.
-  function isUnknownBroadcastOutcome(reason: string): boolean {
-    return /timed? ?out|took too long|network error|failed to fetch|fetch failed|abort|econnreset|socket hang up/i.test(
-      reason,
-    );
-  }
+  // Broadcast-outcome classification: wallet/broadcast-outcome.ts
+  // (shared with Swap; unknown = check first, never blind retry).
 
   // Send-flow fix: the lifecycle toast's dismiss helper — used when
   // the broadcast ends without a submitted hash (an unsupported
