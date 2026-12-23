@@ -4,7 +4,7 @@ This file is the performance attempt ledger and the bundle-size record
 for the web wallet (`apps/web`). It exists so a dead idea is not re-run,
 and so a bundle regression is a number, not an argument.
 
-How to use it: before trying a performance idea, read the [attempt ledger](#attempt-ledger) — if the idea (or a close cousin) is already there with a measurement, the measurement is the answer and the idea does not get re-run. After trying an idea, log it in the ledger with its measurement, whether it landed or was reverted: an attempt with no measurement is not an attempt. The [bundle-size ratchet](#bundle-size-ratchet) below is the enforced record, total JS and largest chunk against the 6,000,000-byte budget, updated at every measured tip. [How the gate is measured](#how-the-gate-is-measured) gives the exact commands to reproduce either number.
+How to use it: before trying a performance idea, read the [attempt ledger](#attempt-ledger) — if the idea (or a close cousin) is already there with a measurement, the measurement is the answer and the idea does not get re-run. After trying an idea, log it in the ledger with its measurement, whether it landed or was reverted: an attempt with no measurement is not an attempt. The [bundle-size ratchet](#bundle-size-ratchet) below is the enforced record, total JS against a 6,000,000-byte budget and the largest chunk against a 3,050,000-byte budget. [How the gate is measured](#how-the-gate-is-measured) gives the exact commands to reproduce either number.
 
 ## Contents
 

@@ -29,6 +29,8 @@ This document is for a reader who needs the engine to reproduce — the same inp
 
 ## 1. Engine decision
 
+**Current pin: 4.11.1 (section 2).** The record below is the earlier 4.9.3 decision.
+
 **DECISION (E02 2026-11-13) — UPGRADE the tool pin to Trust Wallet Core 4.9.3, owner-approved 2026-11-13 (overriding the R08 HOLD).**
 
 This replaces the Phase 4 resolution against **Doc 4, M-21** (stay on 4.8.4) on the strength of the T20 qualification run recorded below. T20 qualification completed on 2026-11-12; R08 qualification of 4.9.3 completed on 2026-11-12 and E02 applied the upgrade on 2026-11-13 on owner approval; 4.9.3 is now the selected tool pin.
@@ -163,7 +165,7 @@ Record this as an unresolved reproducibility gap. **Do not claim CI reproducibil
 - **No JDK is installed on this VM.**
 - The local Android draft’s Gradle execution was blocked by **sandbox loopback interception in its own environment**. This is a recorded result, **not re-tested here**, and is not successful build evidence.
 
-### Binding remains OPEN
+### Binding (OPEN on 2026-11-10, since closed: see the update below)
 
 As of the evidence date, **no wallet-core version ships a downloadable Android AAR**. In particular, neither 4.9.1, 4.9.2 nor 4.9.3 carries one (**Doc 4, M-21**). The verified npm tool pin does not establish an Android binding or native dependency delivery route.
 

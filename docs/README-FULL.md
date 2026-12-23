@@ -65,7 +65,7 @@ Bawa keeps the wallet reference and the project builder together. Sections 2–1
 2. Follow [`WALLET_BUILDER.md`](../WALLET_BUILDER.md) for request classification and routing.
 3. Run `node scripts/build-wallet.mjs "<request>"`. The supporting scripts are `scripts/classify-request.mjs`, `scripts/plan-build.mjs` and `scripts/generate-project.mjs`. (`scripts/setup.mjs`, `scripts/build.mjs` and `scripts/test.mjs` were removed as dead code; the Node-22 guard they used to carry now lives inline in `scripts/quality-gates.mjs`, `scripts/build-wallet.mjs` and `scripts/build-platforms.mjs` — 1E-F19.)
 
-Sample requests are in [`docs/sample-requests.md`](sample-requests.md). The implementation plan is the programme record (removed 2026-12-14).
+Sample requests are in [`docs/sample-requests.md`](sample-requests.md).
 
 [`registry/`](../registry/) contains twelve profiles alongside the capabilities, engines and UI registries. These provide the selection data for the builder rather than leaving the agent to invent a stack.
 
@@ -73,7 +73,7 @@ Two real, buildable starters are checked in:
 
 | Starter | Stack and UI foundation | Mode | Licence |
 | --- | --- | --- | --- |
-| [`apps/web`](../apps/web) | React 19 + Vite + Tailwind; token-ui foundation | Vault + live EVM send (watch-only for non-EVM chains) | MIT |
+| [`apps/web`](../apps/web) | React 19 + Vite + Tailwind; token-ui foundation | Vault + live EVM send (no Send broadcast on non-EVM chains) | MIT |
 | [`apps/android`](../apps/android) | Kotlin + Compose + Material 3; Tether WDK Starter UI layer only | Watch-only | Apache-2.0 |
 
 The Android starter uses the Tether WDK Starter **UI layer only**. That is not a claim of WDK transaction or signing integration.
