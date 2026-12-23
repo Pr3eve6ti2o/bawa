@@ -1,20 +1,10 @@
 # How Bawa works
 
 This page explains, in plain terms, how this repository works, how it
-starts, and what it can do. The same architecture is drawn as
-hand-crafted SVG under "How it works" in the README — those
-diagrams render everywhere, including the GitHub mobile app. This page
-carries the same content as Mermaid text: editable, diffable, and
-rendered by github.com in a browser. The diagrams are kept small on
-purpose: nine nodes at most per diagram, so they stay readable and
-inside GitHub's rendering limits.
-
-> **Known trade-off, stated plainly:** the GitHub **mobile app** shows
-> Mermaid blocks as raw code, not as a rendered diagram. The diagrams
-> render on github.com in a browser (desktop and mobile web). That is
-> why both formats exist: the SVG in the README is what renders
-> everywhere, and the Mermaid here is the editable source of the same
-> architecture. The owner ordered both formats (2026-11-23).
+starts, and what it can do. The diagrams are Mermaid text: editable and
+diffable, and rendered by github.com in a browser. The GitHub mobile app
+shows Mermaid blocks as raw code, not as diagrams. The diagrams are kept
+small on purpose: nine nodes at most per diagram.
 
 Every box in every diagram is traced to a real file in this repository
 in the [accuracy trace](#accuracy-trace--every-box--a-real-file) below.
@@ -25,14 +15,12 @@ belong in the diagram.
 
 This page is for a reader who wants the whole repository in plain terms, how it works, how it starts, and what it can do, before diving into any single guide. After reading it you will be able to explain the repository in one paragraph, read the three diagrams (system map, keys and vault, balances/prices/flows), run the wallet, and trace every box in every diagram to a real file.
 
-**Two formats, one architecture.** The same architecture is drawn as hand-crafted SVG under "How it works" in the README — those diagrams render everywhere, including the GitHub mobile app. This page carries the same content as Mermaid text: editable, diffable, and rendered by github.com in a browser. The diagrams are kept small on purpose: nine nodes at most per diagram, so they stay readable and inside GitHub's rendering limits. Known trade-off, stated plainly: the GitHub mobile app shows Mermaid blocks as raw code, not as a rendered diagram. The diagrams render on github.com in a browser (desktop and mobile web). That is why both formats exist, and the owner ordered both (2026-11-23).
-
 **Scope.** This page is the plain-terms overview. The detail lives in the guides it points to: the sixteen sections in `docs/`, [FREE-PAID-GUIDE.md](FREE-PAID-GUIDE.md) for free versus paid providers and keys, the machine-readable `registry/`, and the example web wallet in `apps/web/`. Nothing here is invented — the accuracy trace below maps every box to a real file, and a box with no file behind it does not belong in a diagram.
 
 ## Terminology
 
-- **Guide (`docs/`):** the sixteen sections plus the machine-readable `registry/` — the instructions that tell a person (or an AI agent) how to build a complete professional wallet from resources that actually exist.
-- **Example web wallet (`apps/web/`):** the working proof of the guide — a fully functional example wallet built using it. It creates a real HD wallet in the browser, derives addresses on 95 chains, reads real balances and prices, and lets you receive, track and add tokens. It sends funds on mainnet on EVM chains only, via the single Send tap; non-EVM chains still cannot broadcast.
+- **Guide (`docs/`):** the sixteen sections plus the machine-readable `registry/` — the instructions that tell a person (or an AI agent) how to build a wallet from resources that exist.
+- **Example web wallet (`apps/web/`):** an example wallet built with the guide. It creates a real HD wallet in the browser, derives addresses on 95 chains, reads real balances and prices, and lets you receive, track and add tokens. It sends funds on mainnet on EVM chains only, via the single Send tap; non-EVM chains still cannot broadcast.
 - **Accuracy trace:** the table below that maps every diagram box to the real file behind it.
 
 
@@ -215,7 +203,7 @@ What each part means, in the wallet's own terms:
  wallet reads its real name, symbol, and balance from the chain, and
  its price where a source has one. Custom tokens are stored in
  `bawa:custom-tokens:v1`.
-- **Networks, connections**, the Networks screen (`/networks`) is the
+- **Networks and connections:** the Networks screen (`/networks`) is the
  one place to see and change how the wallet connects: every chain's
  RPC endpoints, the price sources, and the history source per chain.
  See "Networks: connections, prices and history" below.
@@ -299,12 +287,9 @@ The full step-by-step version, verified from a clean checkout, is
 3. **Build** — `npm run build`. This type-checks, builds with Vite,
  copies the wallet-core WASM file, and checks its SHA-256 against the
  pinned `@trustwallet/wallet-core` 4.11.1 release.
-4. **Run** — `npm run preview` serves the built app at
- `http://localhost:4173` (`npm run dev` instead for hot reload on
- `http://localhost:5173`). Note (2026-11-28): wallet creation under `npm run dev` was broken —
- the wallet-core WASM 404d in dev — and is fixed at token-gaps `ae07a45`
- (2026-11-28); `npm run dev` now serves the WASM under `/bawa/` and wallet
- creation works.
+4. **Run:** `npm run preview` serves the built app at
+ `http://localhost:4173/bawa/`. For hot reload, use `npm run dev`
+ (`http://localhost:5173/bawa/`).
 5. **Welcome screen** — create a wallet, import one, or add a
  watch-only wallet.
 6. **Dashboard** — a fresh wallet opens on 22 native assets plus 22
