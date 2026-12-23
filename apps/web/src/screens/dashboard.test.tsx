@@ -354,7 +354,8 @@ describe('dashboard screen', () => {
       // Owner order 2026-12-14: no '+' suffix on the figure; the
       // Partial total chip carries the lower-bound honesty.
       expect(heroAmount(mounted)).toBe('$0.00');
-      expect(mounted.div.textContent).toContain('Partial total');
+      expect(mounted.div.textContent).toContain('Partial');
+      expect(mounted.div.textContent).not.toContain('Partial total');
       expect(mounted.div.textContent).not.toContain('Nothing here yet');
       // Diet: no collapsed-failure count line on the surface; the
       // detail is behind the Partial chip.
@@ -645,9 +646,9 @@ describe('dashboard screen', () => {
       expect(heroAmount(mounted)).toBe('$62,683.00');
       expect(mounted.div.textContent).toContain('Partial');
       // Diet: still-loading detail behind the chip; no stamps.
-      expect(mounted.div.textContent).not.toContain('Partial total — still loading');
+      expect(mounted.div.textContent).not.toContain('Still loading, so this total may rise');
       await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain('Partial total — still loading');
+      expect(mounted.div.textContent).toContain('Still loading, so this total may rise');
       expect(mounted.div.textContent).not.toContain('Prices updated');
       expect(mounted.div.textContent).not.toContain('Balances updated');
     } finally {
@@ -1756,7 +1757,8 @@ describe('dashboard screen', () => {
       // and the failed count/name with one Retry.
       expect(mounted.div.textContent).not.toContain('Failed balances count as 0');
       await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain('Partial total');
+      expect(mounted.div.textContent).toContain('Partial');
+      expect(mounted.div.textContent).not.toContain('Partial total');
       expect(mounted.div.textContent).toContain('Failed balances count as 0');
       expect(mounted.div.textContent).toContain("1 balance couldn't be checked. Affected: Ethereum");
       expect(mounted.div.textContent).toContain('Powered by CoinGecko');
@@ -1929,7 +1931,8 @@ describe('dashboard screen', () => {
       expect(heroAmount(mounted)).toBe('$62,683.00');
       expect(hasPartialBadge(mounted)).toBe(true);
       await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain('Partial total');
+      expect(mounted.div.textContent).toContain('Partial');
+      expect(mounted.div.textContent).not.toContain('Partial total');
       expect(mounted.div.textContent).toContain('Powered by CoinGecko');
     } finally {
       vi.unstubAllGlobals();

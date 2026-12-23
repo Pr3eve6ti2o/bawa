@@ -1421,7 +1421,7 @@ export function DashboardScreen() {
               // Owner order 2026-12-14: no '+' suffix on the figure
               // (was '$0.00+'). A zero total with failed balances is
               // still a lower bound, not a settled $0.00 — the
-              // Partial total chip beside the figure says so.
+              // Partial chip beside the figure says so.
               text: '$0.00',
               noPriceFeed: false,
               partialNote: false,
@@ -1838,15 +1838,12 @@ export function DashboardScreen() {
                 }
           : hero.isPartial || hero.partialNote || hero.quietNote
             ? {
-                label:
-                  hero.quietNote && hero.text === '$0.00'
-                    ? 'Partial total'
-                    : 'Partial',
+                label: 'Partial',
                 detail:
                   hero.updating === true
-                    ? 'Partial total — still loading, so this total may rise as balances land.'
+                    ? 'Still loading, so this total may rise as balances land.'
                     : hero.partialNote
-                      ? 'Partial total — some balances or prices are missing. Failed balances count as 0, so this total may understate.'
+                      ? 'Some balances or prices are missing. Failed balances count as 0, so this total may understate.'
                       : "Some balances couldn't be checked.",
                 retry: true,
               }
