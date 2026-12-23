@@ -1,4 +1,4 @@
-# Bawa — Shared Design System (Redesign Programme, Lane 0)
+# Bawa design system
 
 **Status:** Lane 0 foundation document, rewritten for style B by Lane
 P3-B (2026-11-28). **Date:** 2026-11-28 (original 2026-11-25).

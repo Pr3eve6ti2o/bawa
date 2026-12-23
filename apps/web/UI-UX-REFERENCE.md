@@ -1,5 +1,7 @@
 # UI/UX Reference — Bawa wallet-panel fix (screen-by-screen spec)
 
+> **Historical record (2026-11-19).** The colour tokens and visual direction in this file are superseded. Do not build new screens from the §1 colour tokens. See "Scope and status" for details.
+
 ## Scope and status
 
 - **Lane:** UI/UX research + spec, `panel-rebuild/fix-perf-ui-b`,

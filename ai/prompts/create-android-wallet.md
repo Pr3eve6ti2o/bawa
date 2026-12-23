@@ -1,6 +1,7 @@
 # ai/prompts/create-android-wallet.md
 
 Request: Create an Android wallet UI following the 14-screen contract.
+Current limit: the Android starter is watch-only. It cannot create wallets on the device.
 Read: `AGENTS.md`.
 Read: `WALLET_BUILDER.md`.
 Profile: `registry/profiles.json` entry `android-wallet` (validated in Phase 3; run `node scripts/validate-registry.mjs` to re-check).

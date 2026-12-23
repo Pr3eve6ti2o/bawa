@@ -91,6 +91,8 @@ BLOCKED ON FUNDING / BLOCKED ON APPROVAL, not executed.
 
 ## 2. Funding requirement (exact)
 
+> **Do not fund these addresses.** They are retired. This section is kept as a record only.
+
 The owner funds each rehearsal address with the rehearsal amount
 **plus a bounded fee cap**. The cap is a procedure-defined maximum,
 not a fee prediction: the actual fee is taken from a live T32
@@ -99,7 +101,7 @@ quoted fee exceeds the cap. Unspent fee allowance stays in the
 rehearsal address and is returned with the change / remainder per §8,
 never spent elsewhere.
 
-| Chain | Rehearsal amount | Fee cap (max) | **Total to fund** | Destination address (fund here) |
+| Chain | Rehearsal amount | Fee cap (max) | **Total to fund** | Destination address (retired, do not fund) |
 | --- | --- | --- | --- | --- |
 | BTC | 0.0002 BTC (20,000 sats) | 0.0001 BTC (10,000 sats) | **0.0003 BTC** | `bc1qj02tuhr9jjagslhc5f3yqprefr8yu2dldekeap` |
 | ETH | 0.001 ETH (10^15 wei) | 0.001 ETH gas cap | **0.002 ETH** | `0x29b13A6a58BCA33a9523210215140464E32d4048` |

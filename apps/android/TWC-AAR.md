@@ -1,6 +1,6 @@
 # Trust Wallet Core 4.8.4 AAR — Android Step 4 (2026-11-28)
 
-Built from the official source, pinned to the 4.8.4 tag. Hands-on, 0 Sol calls.
+Built from the official source, pinned to the 4.8.4 tag.
 No substitute version, library, or route was used.
 
 ## Source
@@ -43,7 +43,7 @@ first-hand 2026-12-02, 1E-F53; the earlier figure of 88 was wrong)
 `HDWallet_getAddressForCoin`. The proto JAR carries 1,975 classes,
 including `wallet.core.jni.proto.Bitcoin`, `Ethereum`, `Tron`.
 
-## Build chain (all on loud-stone)
+## Build chain (one Linux build machine)
 
 1. Gradle 8.10.2 (wrapper download), AGP 8.8.0, Kotlin 2.1.0 — direct
    egress, no proxy needed.

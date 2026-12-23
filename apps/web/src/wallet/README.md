@@ -142,7 +142,7 @@ Two boundaries govern this directory, and both are load-bearing:
  public addresses only. They never see a seed, mnemonic, private key, or
  xpub. The rule is stated in the adapter types and enforced by the
  code: the only fetch call site in the adapters takes an address, and
- the secret grep (see)
+ the secret grep
  is part of the verification record.
 - **The vault never leaves this directory's contract.** Screens ask the
  wallet context for balances, history, and signing; they never touch the

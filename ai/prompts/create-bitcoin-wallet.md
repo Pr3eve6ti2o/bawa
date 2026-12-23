@@ -9,4 +9,4 @@ Profile: `registry/profiles.json` entry `bitcoin-wallet` (validated in Phase 3; 
 - Proposed scope: watch-only with a 6-confirmation policy.
 - Verification required: Phase 3 validation covering the derivation reference, watch-only scope and 6-confirmation policy before promising this profile; exact procedures and passing evidence: OPEN.
 
-Out of scope: non-BTC profile scope and signing/broadcast in the current repo.
+Out of scope: chains other than BTC, and signing or broadcast. This prompt does not build them.
