@@ -78,7 +78,7 @@ Open the installed app from the emulator's launcher.
 
 ## What works
 
-- Import one extended public key (xpub) per supported chain: BTC, ETH and TRX. Keys are validated before being stored in memory.
+- Import one extended public key (xpub) per supported chain: BTC, ETH and TRX. Keys are validated before being saved.
 - Pure-Kotlin validation covers Base58Check decoding and checksum verification, private extended-key rejection, a per-chain version allow-list and secp256k1 point validation. BTC SegWit validation accepts taproot (bc1p, Bech32m) as well as v0 (bc1q, Bech32).
 - On-device address derivation (Step 6): `CoreAddressDeriver` derives the index-0 address from the imported xpub through the Trust Wallet Core 4.8.4 AAR, behind the engine's fixture gate (a passed gate is cached; a failed gate is retried after 60 s). TON has no xpub, so the engine refuses it and the answer is Unavailable, never an invented address.
 - Live balances, prices and transaction history (Steps 5–6) over keyless public sources: EVM `eth_getBalance` and ERC-20 `balanceOf` swept across the chain's registry RPCs with an `eth_chainId` check, Solana `getBalance`, SPL balances via `getAccountInfo` on the pure-PDA derived ATA (`SolanaAddress.kt`, oracle-verified against @solana/spl-token), TRON Trongrid → PublicNode, TON TonCenter → TonAPI, Jetton balances via TonAPI (a missing jetton wallet 404s to an exact zero), BTC/LTC Esplora, DOGE SoChain → BlockCypher. Prices come from CoinGecko (ADR-0007) with CoinLore/Coinbase/DexScreener fallbacks. ETH history reads Routescan; every other EVM chain uses its probed keyless indexer. TON lookup by hash resolves through TonAPI (`/v2/blockchain/transactions/{hash}`); TON watch-only import is unsupported.
@@ -115,7 +115,7 @@ code was not adopted either.
 ## Security notes
 
 - The validator receives public extended-key input only, never secrets. Keep all secret material outside the app.
-- Imported xpubs live in memory only in `ui/WalletViewModel.kt`; they are not persisted. Treat them as privacy-sensitive public data.
+- Imported xpubs are saved unencrypted in app-private SharedPreferences (`data/WalletStore.kt`, `MODE_PRIVATE`) so they survive restart. They are public keys only, but treat them as privacy-sensitive: anyone with the xpub can derive the account's addresses.
 - Lock is a UI state only, not a security boundary.
 - No secrets reach telemetry or any provider: there is no telemetry. Providers are keyless public APIs only (CoinGecko, registry RPCs and indexers); no API key is sent.
 - The app requests `INTERNET` permission (declared in `AndroidManifest.xml` since Step 3, for the Step 5 network stack). The app makes read-only network calls for balances, prices and history; nothing here signs, sends or broadcasts.
@@ -134,7 +134,7 @@ Paths below are relative to `app/src/main/java/com/bawa/wallet/` unless noted.
 
 - `ui/` — vendored WDK UI components, plus `BawaTheme.kt` (Bawa Balanced tokens + theme — direction-04 tokens still in code; style B picked 2026-11-27, §34, not yet applied to the Android theme).
 - `ui/screens/` — 13 screens in `WelcomeScreens.kt`, `PortfolioScreens.kt` and `ManagementScreens.kt`.
-- `ui/WalletViewModel.kt` — in-memory xpub state, UI-only locking, navigation back stack, hide-balance toggle, live-data refresh (balances, prices, history, totals).
+- `ui/WalletViewModel.kt` — xpub state backed by `data/WalletStore.kt` (SharedPreferences), UI-only locking, navigation back stack, hide-balance toggle, live-data refresh (balances, prices, history, totals).
 - `ui/LiveDataFormatting.kt` — pure display formatting for live data (amounts, USD values, totals).
 - `ui/scanner/QrCodeScanner.kt` — camera scanner with permission handling.
 - `ui/scanner/PaymentUri.kt` — payment-URI parsing (BIP-21 / EIP-681 / Solana Pay / TON), ported from the web parser.

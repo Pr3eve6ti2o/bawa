@@ -1,10 +1,11 @@
 # Bawa capability map
 
 > **Current state (2026-12-16):** 95 chains supported, 94 balance-verified,
-> 34 history-verified, 33 payable, 69 offline-signing chains, EVM-only
-> broadcast, 56 devnet chains, registry export 95 chains / 191 RPC
-> endpoints / 56 testnets / 23 tokens, capability table 220/220 runtime
-> cells, pre-send simulation verified 17/22. The root README states the
+> 34 history-verified, 33 payable, 69 offline-signing chains, EVM Send
+> broadcast plus STON.fi TON swap broadcast, 56 devnet chains, registry
+> export 95 chains / 191 RPC endpoints / 56 testnets / 23 tokens,
+> pre-send simulation verified 17/22. Counts are as declared in the
+> registry/code, not live-verified per chain. The root README states the
 > same counts; the tables below are the per-chain, per-operation record
 > behind them. Dated measurement snapshots that used to stack at the top
 > of this file were removed on 2026-12-16 so stale figures are not read
@@ -92,7 +93,7 @@ Next: the mainnet transaction tooling.
 
 In this section you will learn the capability of the mainnet transaction tooling: unsigned construction, signing, guards and fees.
 
-**Broadcast and funded execution now exist for EVM only.** The first live mainnet send succeeded 2026-11-29 (OP Mainnet, 0.000048964274351392 ETH, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 — see `docs/DECISIONS.md` §73). Broadcast is implemented for EVM via the single Send tap; non-EVM chains still cannot broadcast, and nothing auto-sends. The `tools/mainnet-*` helpers below remain unsigned/local-signing only.
+**Send broadcast and funded execution now exist for EVM; swap execution also broadcasts signed STON.fi orders to TON mainnet.** The first live mainnet send succeeded 2026-11-29 (OP Mainnet, 0.000048964274351392 ETH, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 — see `docs/DECISIONS.md` §73). Send broadcast is implemented for EVM via the single Send tap; the non-EVM Send adapters still cannot broadcast, STON.fi swap orders broadcast to TON mainnet, and nothing auto-sends. The `tools/mainnet-*` helpers below remain unsigned/local-signing only.
 
 **Test provenance:** The 37 `tests/*.mjs` files are **run by CI** (the `root-tests` job runs `node --test tests/*.test.mjs`, added Phase 4 Lane 4D). (Correction 2026-12-01, Phase 4 Lane 4E: count only — 32 files at p1-merged; the 'not run by CI' half still holds on this branch. Merge update 2026-12-01: 34 files; `root-tests` runs them. Merge update 2026-12-02, fix-audit-2 Lane A: 36 files, counted first-hand at main `0a1963f2`. Merge update 2026-12-02, fix-audit-3 Lane B: 37 files, counted first-hand at the fix-audit-3-b tip.) The named suites are `tests/mainnet-unsigned-tx.test.mjs`, `tests/mainnet-signing.test.mjs`, `tests/mainnet-guards.test.mjs` and `tests/mainnet-fees.test.mjs` (verified first-hand from the `tests/` listing); their counts are counted `test()` declarations, not executed results. The H9 baseline was 130 checks, 0 fail at `0b2aa295`; that is historical evidence, and its “no transaction construction/signing” statement predates the T33/T35 modules. The current engine suite is 455 checks, 0 fail (427 smoke + 28 register-links, re-run 2026-12-02 at the fix-audit-3-b tip, fix-audit-3 Lane B; was 440 at `2675504a`, README proof strip, verified 2026-11-24).
 
@@ -152,7 +153,7 @@ Next: the Android starter.
 
 In this section you will learn the capability of the Android starter.
 
-- **IMPLEMENTED_AND_VERIFIED — watch-only starter scope only.** `apps/android` contains **14 watch-only Compose screens**, a watch-only ViewModel with **xpubs in memory only**, a lock that is **UI state only**, a pure-Kotlin extended-key validator and derivation-policy constants.
+- **IMPLEMENTED_AND_VERIFIED — watch-only starter scope only.** `apps/android` contains **14 watch-only Compose screens**, a watch-only ViewModel with **xpubs saved unencrypted in app-private SharedPreferences**, a lock that is **UI state only**, a pure-Kotlin extended-key validator and derivation-policy constants.
 - Stack: Kotlin **1.9.22**, JVM **17**, Gradle wrapper **8.7**, AGP **8.2.2**, Compose BOM **2024.02.00**; compile/min/target SDK **35/33/35**; ZXing **3.5.3**, **QR display only**. Package `com.bawa.wallet`, version **0.1.0**.
 - **Recorded verification:** `templates/android/UPSTREAM.md`: `./gradlew testDebugUnitTest` **17/17**; `./gradlew assembleDebug` exit 0, producing `app-debug.apk` (**52,456,212 bytes**). Emulator evidence exists in `docs/android-evidence.md`. **Not re-run here; this is not complete-wallet verification.**
 
@@ -296,8 +297,8 @@ Labels are scoped to the capability named, not to the wallet as a whole.
 
 | Capability | Label | One-line reason |
 |---|---|---|
-| Send / payment execution | IMPLEMENTED_AND_VERIFIED (EVM scope) | Offline signing exists for BTC/ETH/TRX/TON plus the generalised EVM signer; broadcast is implemented for EVM via the single Send tap (§73), and the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…a682a05`, block 160,185,250). Non-EVM chains still cannot broadcast. |
-| Broadcast | IMPLEMENTED_AND_VERIFIED (EVM scope) | Mainnet broadcast is implemented for EVM via `broadcastSigned` behind the single Send tap (§73); the first live mainnet send succeeded 2026-11-29. Non-EVM chains still cannot broadcast. A devnet-only broadcast path also exists behind gates (exception E1, `CONSTRAINTS.md`, owner order 2026-11-22, expires 2027-02-20); devnet TON test sends have run on it. |
+| Send / payment execution | IMPLEMENTED_AND_VERIFIED (EVM scope) | Offline signing exists for BTC/ETH/TRX/TON plus the generalised EVM signer; Send broadcast is implemented for EVM via the single Send tap (§73), and the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b…a682a05`, block 160,185,250). The non-EVM Send adapters still cannot broadcast; STON.fi swap orders broadcast to TON mainnet. |
+| Broadcast | IMPLEMENTED_AND_VERIFIED (EVM scope) | Mainnet Send broadcast is implemented for EVM via `broadcastSigned` behind the single Send tap (§73); the first live mainnet send succeeded 2026-11-29. The non-EVM Send adapters still cannot broadcast; STON.fi swap orders broadcast to TON mainnet. A devnet-only broadcast path also exists behind gates (exception E1, `CONSTRAINTS.md`, owner order 2026-11-22, expires 2027-02-20); devnet TON test sends have run on it. |
 | Funded mainnet execution / M-35 | IMPLEMENTED_AND_VERIFIED (one live send) | M-35 as a rehearsal remains unexecuted (funding was declined 2026-11-13), but a funded mainnet send has since run: the first live mainnet send succeeded 2026-11-29 (OP Mainnet, 0.000048964274351392 ETH, tx `0x51fb1b…a682a05`, block 160,185,250). |
 | Balances and history | IMPLEMENTED_AND_VERIFIED | Read-only mainnet adapters implement getBalance and getHistory. The `web-wallet` profile in `registry/profiles.json` lists "read-only mainnet balances and transaction history via per-chain adapters, verified against a second source" as implemented. |
 | Prices | IMPLEMENTED_AND_VERIFIED | CoinGecko price feed with CoinLore / Coinbase / DexScreener / TonAPI / DefiLlama fallbacks (`apps/web/src/wallet/prices.ts`, `price-fallbacks.ts`); 95 of 95 chains have a second price source — DefiLlama covers 14 (9 CoinGecko+DefiLlama-only: fraxtal, velas, telos, songbird, rootstock, pulsechain, xdc, stable, provenance) (price-fix, 2026-12-08; see ADR-0007). |
@@ -314,7 +315,7 @@ Labels are scoped to the capability named, not to the wallet as a whole.
 | Generic EVM beyond ETH | IMPLEMENTED_AND_VERIFIED (signing scope) | The generalised offline EVM signer covers all 65 EVM-transaction chains (BSC send fix, `31012a6`); broadcast is implemented for EVM via the single Send tap (§73). |
 | TON send | UNVERIFIED | TON offline signing is implemented; TON broadcast is not implemented in-app (receive-only on mainnet), and no live TON send has been executed. |
 | TON xpub | — | No TON xpub capability is evidenced; `derive-ton.js` does not establish it. |
-| Chains beyond BTC/ETH/TRX/TON in code | IMPLEMENTED_AND_VERIFIED (wiring scope) | The example wallet wires 95 chains (22 curated + 73 expansion); network operations are verified for btc, eth, trx, ton only. |
+| Chains beyond BTC/ETH/TRX/TON in code | IMPLEMENTED_AND_VERIFIED (wiring scope) | The example wallet wires 95 chains (22 curated + 73 expansion); network operations are verified per operation, not per chain family: 94 chains balance-verified, 34 history-verified, 33 payable, as declared in the registry/code (see the header counts and registry/capabilities.json), not live-verified per chain. |
 
 Next: how to read this map.
 

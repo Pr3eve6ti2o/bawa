@@ -22,6 +22,38 @@ Changes made: token values adapted to Bawa's surfaces; the
 expressive motion scheme is not used; monetary digits are never
 animated; reduced-motion preferences are respected.
 
-No other third-party material covered by this file is included.
-In particular, no Astryx, Hairline or 21st.dev code, figures or
-assets are included in Bawa.
+No Astryx, Hairline or 21st.dev code, figures or assets are
+included in Bawa.
+
+Other third-party material in this repository
+---------------------------------------------
+This file is not a complete licence inventory of every dependency;
+package licences live with their packages. The material below is
+vendored or bundled in this tree and is named here so the MIT
+licence at the root is not read as covering it:
+
+- captcha/ — third-party code under GPL-3.0 and AGPL-3.0; licence
+  texts in captcha/licenses/. The MIT licence does not cover it.
+- token-ui components vendored into apps/web/src/ui/ — MIT;
+  provenance in apps/web/src/ui/NOTICE.md, licence text in
+  apps/web/src/ui/LICENSE-token-ui.
+- Trust Wallet Core — web wallet-core 4.11.1 (npm package) and the
+  Android wallet-core 4.8.4 AAR/proto in apps/android/core/libs/;
+  upstream repository licence Apache-2.0, npm package licence MIT.
+  No licence file sits beside the Android AAR in this tree yet.
+- Tether WDK starter UI components vendored under apps/android —
+  Apache-2.0 material; no licence/NOTICE file sits beside it in
+  this tree yet (see templates/android/UPSTREAM.md).
+- Fontsource fonts bundled into the web build (@fontsource/inter,
+  @fontsource/jetbrains-mono, @fontsource/noto-sans-sc,
+  @fontsource-variable/baloo-2, @fontsource-variable/noto-sans) —
+  SIL Open Font License 1.1; licence texts ship in the Fontsource
+  packages, not in the published site tree.
+- Chain/token logos and trademarks remain their owners'; a logo's
+  presence implies no endorsement. Provenance per source is in
+  docs/CREDITS.md.
+
+Attribution completion (licence files beside the Android AAR and
+WDK material, font notices in the published tree, logo provenance
+audit) is still open; until it lands, do not describe licensing
+as fully handled.

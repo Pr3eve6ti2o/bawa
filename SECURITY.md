@@ -18,7 +18,7 @@ Bawa is a reference implementation and a builder for self-custodial wallets, not
 The two properties this policy exists to protect are:
 
 - **Recovery material stays local.** A mnemonic, seed, private key or vault key is generated and held on the user's own machine. It is never sent to a server, never written to a log, and never stored in plaintext. The vault is password-protected; the raw derived key is never stored. See [docs/SECURITY.md](docs/SECURITY.md) for the trust boundary that enforces this.
-- **Nothing moves without an explicit tap.** Broadcast is implemented for EVM chains only, behind the user's explicit Send tap, and nothing auto-sends. No new broadcast path may be built or enabled without the owner's explicit approval. See [CONSTRAINTS.md](CONSTRAINTS.md) for the enforced rule and its single temporary devnet exception.
+- **Nothing moves without an explicit tap.** Send broadcast is implemented for EVM chains only, behind the user's explicit Send tap, and nothing auto-sends. Swap execution also broadcasts signed STON.fi orders to TON mainnet; the BTC, TRX, TON and SOL Send adapters do not broadcast. No new broadcast path may be built or enabled without the owner's explicit approval. See [CONSTRAINTS.md](CONSTRAINTS.md) for the enforced rule and its single temporary devnet exception.
 
 Auto-lock is implemented (owner order 2026-11-20): an optional setting on the `/security` page, off by default — a toggle plus a duration (Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day). When enabled, the vault locks after the chosen period and the raw derived key is NOT stored (`apps/web/src/wallet/auto-lock.ts`); see [docs/SECURITY.md](docs/SECURITY.md). If auto-lock is off, the vault stays open until the user locks it — that is the default, and changing the default is a policy change, not a drive-by edit.
 
@@ -50,9 +50,9 @@ The reason is the same for every item: each one recreates access to a wallet or 
 
 ## How to report a vulnerability
 
-A disclosure procedure is documented in [`docs/SECURITY.md`](docs/SECURITY.md#vulnerability-disclosure-procedure), with private reporting through GitHub's private vulnerability reporting for this repository. No private email contact is published. Do not post exploit details publicly.
+A disclosure procedure is documented in [`docs/SECURITY.md`](docs/SECURITY.md#vulnerability-disclosure-procedure). GitHub private vulnerability reporting is not currently enabled for this repository and no private email contact is published, so there is no private reporting channel yet — enabling one is a pending maintainer action. Do not post exploit details publicly.
 
-To report, open a private vulnerability report on GitHub, describe what you found, which branch and commit you tested, and what an attacker would need to exploit it. Include reproduction steps where you can, and say plainly what you could and could not verify. Do not include a mnemonic, private key or other recovery material in the report — a report that contains one has to be handled as a live secret first and a vulnerability second.
+To report, until a private channel exists, open a public issue saying only that you have a security report, with no details, so a private route can be arranged; then describe what you found, which branch and commit you tested, and what an attacker would need to exploit it, with reproduction steps where you can and a plain statement of what you could and could not verify. Do not include a mnemonic, private key or other recovery material in any report — a report that contains one has to be handled as a live secret first and a vulnerability second.
 
 ## What happens after you report
 

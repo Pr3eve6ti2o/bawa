@@ -84,7 +84,7 @@ Never silently change these settings or boundaries:
 - **Secrets:** Never use real user mnemonics or private keys as test fixtures. Redact secrets everywhere, including prompts, logs and reports.
 - **Network direction:** Mainnet is the **PRIMARY** target; testnet is secondary/testing. Do not delete testnet code or restrictions. Mainnet work remains subject to real-funds gates and separate approval wherever required.
 - **Model policy:** hands-on Muse only for this repository's work (SUPERSEDED (owner, 2026-12-01): the earlier external-model routing rule no longer applies; external review is text-only and only when the owner authorises it for a named task).
-- **Transaction safety:** Never sign or broadcast during verification on any network. Any future transaction functionality requires a documented preflight/dry-run. Broadcast is enabled for EVM chains only, behind the user's explicit Send tap (§73); nothing auto-sends, and no new broadcast path may be built or enabled without the owner's explicit approval.
+- **Transaction safety:** Never sign or broadcast during verification on any network. Any future transaction functionality requires a documented preflight/dry-run. Send broadcast is enabled for EVM chains only, behind the user's explicit Send tap (§73); swap execution also broadcasts signed STON.fi orders to TON mainnet, and the non-EVM Send adapters do not broadcast; nothing auto-sends, and no new broadcast path may be built or enabled without the owner's explicit approval.
 
 ## 5. Evidence vocabulary
 

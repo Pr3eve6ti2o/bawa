@@ -155,9 +155,9 @@ The 1,000-digit input cap for `formatFeePreview` is in this tree (`apps/web/src/
 
 ## Vulnerability disclosure procedure
 
-1. Report security issues privately. Never post exploit details, proof-of-concept code, mnemonics, private keys or recovery material in a public issue, discussion, pull request or chat.
+1. Report security issues without posting details publicly (see step 3: no private channel is enabled yet). Never post exploit details, proof-of-concept code, mnemonics, private keys or recovery material in a public issue, discussion, pull request or chat.
 2. Include the affected component and the repository commit where you found the issue; a plain description of the issue; steps to reproduce it; the impact (what an attacker could do and what they could not); and whether the issue is already publicly known.
-3. Submit the report privately through GitHub's private vulnerability reporting for the `Pr3eve6ti2o/bawa` repository. If that channel is unavailable, contact the maintainer privately and do not post details publicly.
+3. GitHub private vulnerability reporting is not currently enabled for the `Pr3eve6ti2o/bawa` repository and no private email contact is published, so there is no private reporting channel yet — enabling one is a pending maintainer action. Until it exists, open a public issue saying only that you have a security report, with no details, so a private route can be arranged. Do not post details publicly.
 4. The maintainer confirms receipt, assesses the report, prepares a fix, and coordinates disclosure of the fix.
 5. No private email contact is published in this procedure; publishing one remains an open maintainer action. This procedure does not authorise testing against any live service or funded wallet, and it does not change the real-funds gates.
 
