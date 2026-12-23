@@ -60,7 +60,7 @@ This guide is for a reader who builds the Bawa Android wallet. Read it from top 
 
 ## Terminology
 
-After this section you will know the five terms this guide uses in a fixed sense.
+After this section you will know the terms this guide uses in a fixed sense.
 
 - **Watch-only:** the shipped app. It derives and shows addresses and balances, but it cannot create a wallet on-device, hold a vault, or send.
 - **AAR:** Android archive. The Trust Wallet Core library built from source. The shipped AAR is version 4.8.4, built in Step 4 (`f9f312b`).
@@ -105,7 +105,7 @@ After this section you will have the full map of the guide.
 
 After this section you will know which repository and sample applications this guide builds on, and which pin they are checked against.
 
-Use Kotlin for the Android route. (Update 2026-11-28, docs-audit-b: complete sample applications now exist to link. The web starter is in `apps/web` (Vite 8, 25 routes in `apps/web/src/app/app.tsx` at main `0a1963f2`, 23 leaf screen routes plus the layout parent and the catch-all; `apps/web/src/screens/` holds 36 non-test `.tsx` files). The Android starter is in `apps/android` (Gradle build plus debug APK; Step 4 APK 133,308,894 bytes, `f9f312b`). Wallet creation, restore and testnet spend in them still have not been exercised end to end (open item OI-031).) (Count corrected 2026-12-02, fix-audit-2 Lane B: the count was "19 screens"; the route count is the definition used here.)
+Use Kotlin for the Android route. (Update 2026-11-28, docs-audit-b: starter applications now exist to link. The web starter is in `apps/web` (Vite 8, 25 routes in `apps/web/src/app/app.tsx` at main `0a1963f2`, 23 leaf screen routes plus the layout parent and the catch-all; `apps/web/src/screens/` holds 36 non-test `.tsx` files). The Android starter is in `apps/android` (Gradle build plus debug APK; Step 4 APK 133,308,894 bytes, `f9f312b`). Wallet creation, restore and testnet spend in them still have not been exercised end to end (open item OI-031).) (Count corrected 2026-12-02, fix-audit-2 Lane B: the count was "19 screens"; the route count is the definition used here.)
 
 - Use the Bawa repository `Pr3eve6ti2o/bawa`, pinned at `75429bb9b7ce3875904e94e24547d7f987b9334e`, as the engine reference. (Pin updated 2026-11-29, bughunt fix-phase Lane D (docs). The previous pin was `0b787f8af5807fc44fe401cf61edd59db921ba15`, the 2026-11-29 polish-programme tip; the 2026-11-08 validation pin was `e3b65fb832db287fdc8d54794980dd0b3456cc12`.)
 - The validation draft is a local-only, unpushed Android project that has never produced a Gradle build, an APK or a device run.

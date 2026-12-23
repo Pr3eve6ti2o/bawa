@@ -25,9 +25,9 @@ configured; funded swap/Send/Buy verification still needs funds or
 provider keys. Dated records below are preserved as written and
 are superseded by this paragraph where they disagree.
 
-**Free or Paid — read this first if you have no money, or if you have money.**
-[Free or Paid](FREE-PAID-GUIDE.md) is the guide's Free/Paid companion to this
-spec: every step written twice, once for someone broke and once for someone who
+**Free or Paid.**
+[Free or Paid](FREE-PAID-GUIDE.md) is the companion to this spec. It writes
+every step twice, once for readers with no budget and once for readers who
 can pay, with a decision table per chain and per service for the 33 payable
 chains, copy-pasteable setup, and the BSC/Base lesson (what is free on one
 chain is paid on another). This spec states what the wallet does; the Free/Paid

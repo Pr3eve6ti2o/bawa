@@ -80,7 +80,7 @@ Correction 2026-12-01 (Lane C docs refresh): the 8 November record's remaining l
 
 For the documented watch-only import workflow, see `docs/05-watch-only` and the `apps/web` import-wallet screen (xpub import for BTC/ETH/TRX; public-address import for TON).
 
-Vault locking IS provided: auto-lock is implemented (see the policy below). Any optional restoration must follow this policy.
+Vault locking is provided. Auto-lock is implemented (see the policy below). Any optional restoration must follow this policy.
 
 The vault unlocks by password only, and the password itself is optional (owner order 2026-11-28, `a606beb`): a password vault boots locked and unlocks with the password; a passwordless vault derives its envelope key from the empty password, so it is effectively unprotected and the UI says so plainly. Auto-lock is an optional setting on the /security page: a toggle plus a duration — Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day. When enabled on a password vault, the vault locks after the chosen period and unlocking needs the password; on a passwordless vault auto-lock is inert — there is nothing to lock. Key-storage invariant: the derived key is never stored — no `bawa-vault-key`, no `autoUnlock()`; any legacy entry is deleted on boot, never read (`removeLegacyStoredKey()`, `vault.ts:374`). The derived key lives in memory only while the vault is open.
 

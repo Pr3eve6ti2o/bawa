@@ -68,7 +68,7 @@ Keep the empty BIP-39 passphrase and the 24-word mnemonic: both are fixed policy
 
 ## 2. Install pointer
 
-Follow the root README Quickstart (§2) as the single canonical installation procedure.
+Follow the root README Quick start as the single canonical installation procedure.
 
 You need:
 

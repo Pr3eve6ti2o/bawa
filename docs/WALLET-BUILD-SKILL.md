@@ -235,13 +235,15 @@ rules stay as the record of what was decided then.
 - docs/wallet-build-skill/chains-providers.md — chains, registry, derivation, engine, WASM, providers, broadcast and tokens.
 - docs/wallet-build-skill/status.md — what is done and settled versus what is still open and needs the owner's word.
 - Start-here doc set: AGENTS.md, then llms.txt (generated, never hand-edited), then docs/index.md, then CREATE-THIS-SPEC.md. Docs are organised by Diátaxis; docs/index.md is the map, files are NOT moved into quadrant directories. (docs/index.md:21-23)
-- The canonical spec is docs/CREATE-THIS-SPEC.md (§0–§33). Decisions live in docs/DECISIONS.md (sections 1 to 109) as dated sections; a new note never claims a section number (the coordinator assigns numbers at merge). Evidence labels are exact: DOCUMENTED_NOT_TESTED and IMPLEMENTED_AND_VERIFIED (plus the other labels in process.md); never soften one into another. The phase-to-skill routing table lives in AGENTS.md §7: read it before starting any phase. docs/README-FULL.md is a verbatim historical snapshot: do not edit it. Diagram rules: at most 9 nodes, both SVG and Mermaid formats by owner order 2026-11-23, every box traced to a real file. (docs/index.md:9-11, docs/review-rules.md:121-123, docs/DOCUMENTATION.md, chat 2026-11-21/22, owner)
+- The canonical spec is docs/CREATE-THIS-SPEC.md (§0–§33). Decisions live in docs/DECISIONS.md as dated sections; a new note never claims a section number (the coordinator assigns numbers at merge). Evidence labels are exact: DOCUMENTED_NOT_TESTED and IMPLEMENTED_AND_VERIFIED (plus the other labels in process.md); never soften one into another. The phase-to-skill routing table lives in AGENTS.md §7: read it before starting any phase. docs/README-FULL.md is a verbatim historical snapshot: do not edit it. Diagram rules: at most 9 nodes, both SVG and Mermaid formats by owner order 2026-11-23, every box traced to a real file. (docs/index.md:9-11, docs/review-rules.md:121-123, docs/DOCUMENTATION.md, chat 2026-11-21/22, owner)
 - docs/DESIGN-SYSTEM.md and docs/STYLE-GUIDE.md carry tokens, radii, semantic colour and contrast values. docs/TESTING.md and docs/SECURITY.md carry the test gates and the security posture.
 - docs/DEFILLAMA.md, docs/FREE-INFRASTRUCTURE.md and docs/FREE-PAID-GUIDE.md carry free and paid provider guidance. docs/WALLET-UI-TEMPLATES.md and docs/WALLET-UI-TEMPLATES-ANDROID.md carry the template rules for web and Android.
-- docs/inventory.md is the doc register. Every doc in the repo is listed here with its count. README.md is the root README. Professional, diagrams as static SVGs with .mmd sources kept.
+- docs/inventory.md is the doc register. Every doc in the repo is listed here with its count. README.md is the root README. Keep it professional.
 - apps/web is the wallet app. apps/android is the Android template.
 
 ## Available connectors
+
+These connectors and paths belong to the original agent environment. They are not part of this repository. Use your own equivalents.
 
 - GitHub — `/opt/hatch/connectors/github/CONNECTOR.md` — for repo work, branches, pushes and verification against the remote.
 - Firecrawl — `~/workspace/custom-connectors/custom.firecrawl/CONNECTOR.md` — for wallet UI research and web research through its API.

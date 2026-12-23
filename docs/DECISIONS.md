@@ -103,7 +103,7 @@
 
 **You will learn:**
 
-- Which decisions this record covers, from section 1 through section 83 plus the unnumbered lanes filed between section 70 and section 71.
+- Which decisions this record covers, from section 1 onward, plus the unnumbered lanes filed between section 70 and section 71.
 - How to find any decision by number and state what was decided and why.
 - How the programme ran, from the layout-makeover branch through the merge into main.
 

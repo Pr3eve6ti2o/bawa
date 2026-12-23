@@ -74,7 +74,6 @@ idempotent finalisation
 application/database
 ```
 
-The terms "payment matcher", "reconciler" and "price-feed subsystem" are application-design labels coined by this guide, not Bawa components.
 
 Run the watcher as a 60-second background loop. Keep separate error boundaries within each cycle, including around individual deposit checks, so a failure while checking one deposit does not terminate the whole watcher.
 

@@ -57,7 +57,7 @@ This chapter is for a reader who operates Bawa — installing it from a clean ma
 
 ## Verified position
 
-Treat `e3b65fb832db287fdc8d54794980dd0b3456cc12` as the reference code baseline. This guide was published at commit `754721cd`, whose changes are documentation-only; its code is identical to `e3b65fb832db287fdc8d54794980dd0b3456cc12`. Use `754721cd` to retain this guide. Checking out `e3b65fb832db287fdc8d54794980dd0b3456cc12` instead restores the pre-rewrite documentation.: the syntax check passes, and `npm test` passes 28/28. Do not present a differential-test pass alone as a CI pass.
+Treat `e3b65fb832db287fdc8d54794980dd0b3456cc12` as the reference code baseline. This guide was published at commit `754721cd`, whose changes are documentation-only; its code is identical to `e3b65fb832db287fdc8d54794980dd0b3456cc12`. Use `754721cd` to retain this guide. Checking out `e3b65fb832db287fdc8d54794980dd0b3456cc12` instead restores the pre-rewrite documentation. At the reference baseline, the syntax check passes and `npm test` passes 28/28 (recorded 2026-11-08). Do not present a differential-test pass alone as a CI pass.
 
 > **Expected result:**
 >

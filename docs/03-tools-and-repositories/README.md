@@ -38,7 +38,6 @@ This document is for a reader who needs to pick the right repository or tool for
 
 Choose one owner per job. “Recommended” means a sensible place to start for this specific job, not the only valid choice.
 
-Use this document to select repositories and tools, with their responsibilities and limits. Use `docs/12` for the registry, `docs/11` for Wallet Core and `docs/02` for chain guidance.
 
 
 ## 2. Choose by job
