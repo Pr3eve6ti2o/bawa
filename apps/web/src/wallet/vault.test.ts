@@ -28,6 +28,7 @@ import {
   readVaultAccounts,
   removeAccountName,
   removeLegacyStoredKey,
+  replaceVault,
   renameAccountName,
   restoreVaultFromBackup,
   safeVaultProfiles,
@@ -1261,5 +1262,43 @@ describe('stored raw-size caps (Iter50)', () => {
     expect(readVaultAccounts()).toEqual([]);
     localStorage.setItem('bawa-vault-account-names:v1', 'x'.repeat(70_000));
     expect(readVaultAccountNames()).toEqual({});
+  });
+});
+
+
+describe('delete clears imported keys, payment pages, address book (P1.3)', () => {
+  const KEYS = [
+    'bawa-imported-keys:v1',
+    'bawa-payment-pages:v1',
+    'bawa:address-book:v1',
+  ];
+
+  it('deleteVault removes all three stores', async () => {
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
+    for (const key of KEYS) localStorage.setItem(key, 'sentinel');
+    deleteVault();
+    for (const key of KEYS) expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it('lock does not remove them', async () => {
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
+    for (const key of KEYS) localStorage.setItem(key, 'sentinel');
+    lock();
+    for (const key of KEYS) expect(localStorage.getItem(key)).toBe('sentinel');
+  });
+});
+
+
+describe('replace preserves delete-only stores (P1.3 boundary)', () => {
+  it('replaceVault keeps imported keys, payment pages, address book', async () => {
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
+    const keys = [
+      'bawa-imported-keys:v1',
+      'bawa-payment-pages:v1',
+      'bawa:address-book:v1',
+    ];
+    for (const key of keys) localStorage.setItem(key, 'sentinel');
+    await replaceVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
+    for (const key of keys) expect(localStorage.getItem(key)).toBe('sentinel');
   });
 });

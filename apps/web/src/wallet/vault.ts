@@ -998,6 +998,36 @@ function clearWalletScopedStorage(): void {
   }
 }
 
+// P1.3 (owner decision D10): deleting the wallet also deletes the
+// imported private keys, the saved payment pages and the address
+// book. These three are cleared ONLY by deleteVault(), not by
+// clearWalletScopedStorage(): that helper's other call site is
+// replaceVault() (import a different phrase), where silently
+// destroying separately-imported keys and the user's contacts
+// would go beyond what replace promises. Call-site proof, checked
+// 2026-12-24: clearWalletScopedStorage has exactly two callers —
+// replaceVault and deleteVault; neither lock() nor account switch
+// calls it. Keys are literals (owners would create import cycles);
+// note the address-book key uses a colon after "bawa"
+// (wallet/address-book.ts ADDRESS_BOOK_KEY) — the supplied patch's
+// "bawa-address-book:v1" would have cleared nothing.
+const DELETE_ONLY_STORAGE_KEYS = [
+  'bawa-imported-keys:v1',
+  'bawa-payment-pages:v1',
+  'bawa:address-book:v1',
+] as const;
+
+function clearDeleteOnlyStorage(): void {
+  try {
+    const storage = getStorage();
+    for (const key of DELETE_ONLY_STORAGE_KEYS) {
+      storage.removeItem(key);
+    }
+  } catch {
+    // Best-effort cleanup; the vault envelope removal is the delete.
+  }
+}
+
 function broadcastVaultChangeToTabs(): void {
   try {
     if (typeof window !== 'undefined') {
@@ -1023,6 +1053,8 @@ export function deleteVault(): void {
   // fresh vault never inherits a previous wallet's "Backed up".
   clearBackupDone();
   clearWalletScopedStorage();
+  // P1.3/D10: imported keys, payment pages and address book go too.
+  clearDeleteOnlyStorage();
   setUnlockedKey(null);
   unlockedMnemonic = null;
   unlockedPassphrase = null;
