@@ -236,7 +236,7 @@ and where it goes, is an owner decision — for BSC and Base the env vars
 exist (`VITE_NODEREAL_API_KEY`, `VITE_ANKR_API_KEY`; see above), while
 for the five still-blocked chains there is no env var or config file to
 drop a key into today, and no key value should be invented. **What the app shows without a key:** balances
-load; history for these seven chains stays blocked with the honest
+load; history for the five still-blocked chains stays blocked with the honest
 blocked state. (Full "I have a key" section: CREATE-THIS-SPEC §20.1.)
 
 ### The Track screen — how to look up a hash or an address
@@ -253,7 +253,7 @@ guide on the page explains what to paste and what each result row
 means. The failure mode is a value no indexer answers: the screen
 says the lookup found nothing and why, rather than inventing a
 result. History only exists where the chain's history capability is
-verified (30 chains); for the other 57 the lookup is honestly empty,
+verified; for every other chain the lookup is honestly empty,
 never invented.
 
 ### The History and detail screens — what the user sees
