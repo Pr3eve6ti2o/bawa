@@ -134,8 +134,11 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  through TonCenter. Velora's router/approval spender is pinned in the
  library to the AugustusSwapper verified from live fixtures on its 7
  offered chains (Fantom is no longer offered — the live Velora API
- refuses network 250); LI.FI's router is provider-named, cannot be
- pinned to one published address, and the review screen says so.
+ refuses network 250); LI.FI's router and approval spender are
+ pinned in the library to the published LiFiDiamond for the
+ source chain (44 chains, `wallet/lifi-diamond.ts`, verified
+ against live quotes 2026-12-24) and a quote naming any other
+ router is display-only. Calldata is still not decoded.
  STON.fi signing requires the reviewed amount bound, intent and
  mainnet signer address in the library, and its broadcast refuses
  test-provenance accounts and devnet mode there too; gas.zip refuel is now a real deposit transaction,

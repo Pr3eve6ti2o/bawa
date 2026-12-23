@@ -4790,14 +4790,16 @@ export function SwapScreen() {
               </QuoteRow>
               <QuoteRow label="Router">
                 <span className="break-all">{execState.exec.to}</span>
-                {/* Lane P2 honest disclosure: Velora's router/spender
-                    is pinned to the live-fixture AugustusSwapper;
-                    LI.FI's is provider-named and cannot be pinned to
-                    one published address, so say so plainly. */}
+                {/* Lane P2/P2.5 honest disclosure: both routers are
+                    pinned — Velora to the live-fixture
+                    AugustusSwapper, LI.FI to the published
+                    LiFiDiamond for the source chain
+                    (wallet/lifi-diamond.ts). Calldata itself is
+                    still not decoded; that disclosure stays. */}
                 <span className="block text-xs text-muted-foreground">
                   {execState.provider === 'velora'
                     ? 'Pinned Velora router — Bawa refuses any other router or approval spender.'
-                    : 'LI.FI names this router; Bawa cannot pin it to a published address. Check it before approving.'}
+                    : 'Pinned LI.FI diamond for this network — Bawa refuses any other router or approval spender.'}
                 </span>
               </QuoteRow>
               <QuoteRow label="Sends to">
