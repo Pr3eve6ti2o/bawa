@@ -50,9 +50,9 @@ The reason is the same for every item: each one recreates access to a wallet or 
 
 ## How to report a vulnerability
 
-A disclosure procedure is documented in [`docs/SECURITY.md`](docs/SECURITY.md#vulnerability-disclosure-procedure). GitHub private vulnerability reporting is not currently enabled for this repository and no private email contact is published, so there is no private reporting channel yet — enabling one is a pending maintainer action. Do not post exploit details publicly.
+A disclosure procedure is documented in [`docs/SECURITY.md`](docs/SECURITY.md#vulnerability-disclosure-procedure), with private reporting through GitHub's private vulnerability reporting for this repository. No private email contact is published. Do not post exploit details publicly.
 
-To report, until a private channel exists, open a public issue saying only that you have a security report, with no details, so a private route can be arranged; then describe what you found, which branch and commit you tested, and what an attacker would need to exploit it, with reproduction steps where you can and a plain statement of what you could and could not verify. Do not include a mnemonic, private key or other recovery material in any report — a report that contains one has to be handled as a live secret first and a vulnerability second.
+To report, open a private vulnerability report on GitHub, describe what you found, which branch and commit you tested, and what an attacker would need to exploit it. Include reproduction steps where you can, and say plainly what you could and could not verify. Do not include a mnemonic, private key or other recovery material in the report — a report that contains one has to be handled as a live secret first and a vulnerability second.
 
 ## What happens after you report
 

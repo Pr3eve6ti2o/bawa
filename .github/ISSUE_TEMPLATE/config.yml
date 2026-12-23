@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
     url: https://github.com/Pr3eve6ti2o/bawa/security/advisories/new
-    about: Private vulnerability reporting is not enabled yet; open an issue saying only that you have a security report, with no details. Never include a recovery phrase, private key, password or API key.
+    about: Report vulnerabilities privately. Never include a recovery phrase, private key, password or API key.
   - name: Code of Conduct
     url: https://github.com/Pr3eve6ti2o/bawa/blob/main/CODE_OF_CONDUCT.md
     about: Read the participation and reporting rules before opening an issue.
