@@ -198,13 +198,12 @@ Republish after every merged wallet fix; docs-only merges need no republish. Thi
    for k in VITE_ANKR_API_KEY VITE_NODEREAL_API_KEY VITE_COINGECKO_DEMO_KEY \
             VITE_RAMP_HOST_API_KEY VITE_MOONPAY_API_KEY VITE_ONRAMPER_API_KEY \
             VITE_BANXA_PARTNER_REF VITE_MERCURYO_WIDGET_ID \
-            VITE_COINBASE_ONRAMP_APP_ID VITE_RELAY_PROXY_URL \
-            VITE_WALLETCONNECT_PROJECT_ID; do
+            VITE_COINBASE_ONRAMP_APP_ID VITE_RELAY_PROXY_URL; do
      eval "test -n \"\$$k\"" && echo "$k set" || echo "$k MISSING"
    done
    ```
 
-   If the file is missing, or any of `VITE_ANKR_API_KEY` (Base history), `VITE_NODEREAL_API_KEY` (BNB Smart Chain history) or `VITE_COINGECKO_DEMO_KEY` (prices) is missing, stop. A build without them silently drops the keyed history and price paths — that exact failure has happened in this repo (the BSC key once dropped from every republish because the key file stored the name without the `VITE_` prefix the app reads), and a check that names only two keys can drop the Ankr key the same way. The remaining eight are Buy-provider, Relay-proxy and WalletConnect keys: missing is their current honest state (Buy shows its not-set-up panel), so record which are set and which are missing in the republish report — never print a value.
+   If the file is missing, or any of `VITE_ANKR_API_KEY` (Base history), `VITE_NODEREAL_API_KEY` (BNB Smart Chain history) or `VITE_COINGECKO_DEMO_KEY` (prices) is missing, stop. A build without them silently drops the keyed history and price paths — that exact failure has happened in this repo (the BSC key once dropped from every republish because the key file stored the name without the `VITE_` prefix the app reads), and a check that names only two keys can drop the Ankr key the same way. The remaining seven are Buy-provider and Relay-proxy keys: missing is their current honest state (Buy shows its not-set-up panel), so record which are set and which are missing in the republish report — never print a value.
 4. Build in `apps/web` with the payer-key guard in strict mode (`BAWA_REQUIRE_PAYER_KEYS=1 npm run build`). The build runs `apps/web/scripts/check-payer-keys.mjs` first: strict mode fails the build when `VITE_ANKR_API_KEY` or `VITE_NODEREAL_API_KEY` is missing, and always reports Buy/Relay and price-feed configuration presence by name only. Keyless development and CI builds omit the variable and only warn. The explicit copy-wasm step runs inside the same build script.
 5. Verify the keys are baked into the bundle by count only: grep the built assets for each key's presence and record the count of files containing it. Never print a key value, in a log, a report or a commit.
 6. Create the `gh-pages` worktree if it does not exist (`git worktree add <gh-pages-worktree> gh-pages`, fetching first so the branch is current), then rsync the built `dist/` into it, in this form:

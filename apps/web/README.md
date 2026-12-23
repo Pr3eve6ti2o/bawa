@@ -156,8 +156,10 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  its client modules and the `@walletconnect/*` dependencies were removed
  rather than shipped dead. No keys or funds are affected. To bring it
  back later: create a free account at <https://cloud.reown.com>, create a
- project, copy the project ID into `VITE_WALLETCONNECT_PROJECT_ID`, and
- restore the WalletConnect files from git history. The Security screen
+ project, restore the WalletConnect files from git history, and
+ re-add the `VITE_WALLETCONNECT_PROJECT_ID` variable those files read
+ (it was removed from `.env.example` with the feature, so setting it
+ in the current build has no effect). The Security screen
  carries the same note in the app.
 - **Buying with fiat (Coinbase Onramp, Lane D 2026-11-25):** the dashboard
  Buy tile and the Receive Buy panel (`/receive?buy=1`, the
