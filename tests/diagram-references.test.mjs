@@ -44,7 +44,7 @@ const IN_REPO = [
   "apps/web/src/engine/boundary.ts",
   "apps/web/src/screens/send.tsx",
   "apps/web/src/screens/network-selection.tsx",
-  "apps/android/app/src/main/java/com/bawa/wallet/ui/screens/ManagementScreens.kt",
+  "apps/android/app/src/main/java/com/bawa/wallet/ui/screens/Portfolio.kt",
 ];
 
 // Validation-draft paths the diagram marks NOT IN REPO (local-only drafts,
@@ -386,16 +386,18 @@ test("Web Send signs offline and broadcasts in one tap, and ChainId includes TON
       `ChainId must not omit ${chain} (the 87-chain registry keeps the four core chains)`,
     );
   }
-  const android = fs.readFileSync(
-    path.join(
-      ROOT,
-      "apps/android/app/src/main/java/com/bawa/wallet/ui/screens/ManagementScreens.kt",
-    ),
+  // Android merge (owner order 2026-12-24): apps/android is the full
+  // Bawa wallet, not the watch-only starter — send/broadcast exist
+  // behind in-app user confirmation, with stated limits that must
+  // stay documented honestly.
+  const androidReadme = fs.readFileSync(
+    path.join(ROOT, "apps/android/README.md"),
     "utf8",
   );
   assert.ok(
-    android.includes("The engine can sign a frozen payload, but no send flow calls it and there is no broadcast."),
-    "ManagementScreens.kt must retain its no-send disclaimer (signing exists in the engine but no send flow calls it; no broadcast)",
+    androidReadme.includes("ZEC receive-only") &&
+      androidReadme.includes("broadcast unproven"),
+    "apps/android/README.md must retain the honest Android limits (ZEC receive-only, BTC broadcast unproven)",
   );
 });
 
@@ -463,6 +465,12 @@ test("mainnet broadcast exists only via the approved EVM path behind explicit ta
     for (const file of walk(root, [])) {
       if (!/\.(js|mjs|ts|tsx|kt|py)$/.test(file)) continue;
       if (file.includes(`${path.sep}node_modules${path.sep}`)) continue;
+      // Android merge (owner order 2026-12-24): apps/android is the
+      // full self-custodial Bawa wallet; its send/swap broadcast
+      // paths are the product, gated by in-app user confirmation and
+      // its own verify.sh gate. This scan pins the web/tools
+      // broadcast boundary, which is unchanged.
+      if (file.includes(`${path.sep}apps${path.sep}android${path.sep}`)) continue;
       const text = fs.readFileSync(file, "utf8");
       const code = codeOnly(text);
       const repoPath = path.relative(ROOT, file).split(path.sep).join("/");
