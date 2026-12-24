@@ -63,7 +63,7 @@ class BrandMotionPolicyTest {
     @Test
     fun wordSplitKeepsTheShippedStringsWhole() {
         assertEquals(
-            listOf("Bawa", "Wallet"),
+            listOf("Bawa", "wallet"),
             WordStaggerPolicy.wordsOf("Bawa wallet"),
         )
         assertEquals(14, WordStaggerPolicy.wordsOf(

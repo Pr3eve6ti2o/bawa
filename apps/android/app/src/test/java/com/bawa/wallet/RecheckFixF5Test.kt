@@ -497,8 +497,7 @@ class RecheckFixF5Test {
             "config/detekt/detekt.yml",
             "Dockerfile",
             "fastlane/metadata/android/en-US/title.txt",
-            ".github/workflows/verify.yml",
-            ".github/workflows/codeql.yml",
+            "../../.github/workflows/ci.yml",
         )
         val missing = expected.filter { !File(root, it).isFile }
         if (missing.isNotEmpty()) fail("missing F5 artefacts: $missing")

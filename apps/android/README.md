@@ -77,7 +77,7 @@ only; certificate SHA-256 pinned in `app/build.gradle.kts` and
 the release keystore is owner-held and never part of this tree.
 
 `compose_compiler_config.conf` (repo of this app root) is the Compose
-compiler stability configuration; it declares no extra stable types.
+compiler stability configuration (AssetRow + FiatDisplay stable types).
 
 ## Security shape
 

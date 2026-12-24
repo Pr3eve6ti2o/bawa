@@ -673,7 +673,7 @@ class I18nSliceTest {
             "Use Connect in the site",
             "Those connect links can\\'t open here. Use the " +
                 "site\\'s own Connect button and choose Bawa " +
-                "Wallet — every request needs your approval.",
+                "wallet — every request needs your approval.",
             "Couldn\\'t load %1\$s. Check your connection and try again.",
             "Couldn\\'t load %1\$s securely, so it wasn\\'t opened.",
             "This link isn\\'t a secure web address.",

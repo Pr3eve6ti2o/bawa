@@ -1,0 +1,38 @@
+# Detekt configuration for the Bawa Android wallet.
+# Supplied 2026-12-24 during the Bawa repo merge (the F5 practice
+# artefacts test expects this file in-tree). Detekt is not wired into
+# the Gradle gate yet — lint + unit + verify.sh are the gate; this
+# config is the recorded starting point when it is wired, so the
+# first run starts from explicit rules, not defaults nobody chose.
+build:
+  maxIssues: 0
+  excludeCorrectable: false
+config:
+  validation: true
+  warningsAsErrors: false
+complexity:
+  active: true
+  LongMethod:
+    active: true
+    threshold: 120
+  LongParameterList:
+    active: true
+    functionThreshold: 8
+    constructorThreshold: 10
+  TooManyFunctions:
+    active: true
+    thresholdInClasses: 40
+style:
+  active: true
+  MagicNumber:
+    active: false
+  WildcardImport:
+    active: true
+potential-bugs:
+  active: true
+exceptions:
+  active: true
+  TooGenericExceptionCaught:
+    active: true
+  SwallowedException:
+    active: true

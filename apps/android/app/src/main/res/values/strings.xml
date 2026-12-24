@@ -1671,7 +1671,7 @@
     <string name="stepup_use_fingerprint">Use fingerprint</string>
     <string name="stepup_fingerprint_incomplete">Fingerprint check didn\'t complete.</string>
     <string name="stepup_cancel">Cancel</string>
-    <string name="widgets_wallet_logo">Bawa wallet wallet logo</string>
+    <string name="widgets_wallet_logo">Bawa wallet logo</string>
     <string name="allowlist_first_payment">First payment to this address</string>
     <string name="allowlist_unchecked">Your contacts and past payments couldn\'t be read, so this address couldn\'t be checked against them.</string>
     <string name="allowlist_first_on_chain">This address is not in your contacts, isn\'t one of your accounts, and you haven\'t confirmed a payment to it on %1$s before.</string>
