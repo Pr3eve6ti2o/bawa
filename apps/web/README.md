@@ -131,8 +131,29 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  §74): LI.FI cross-chain + same-chain quotes and Velora same-chain EVM
  quotes, exact-amount ERC-20 approval, offline signing, broadcast →
  submitted → confirmed with an explorer link, and STON.fi TON broadcast
- through TonCenter; gas.zip refuel is now a real deposit transaction,
- not quotes-only; Swap recognises watch-only wallets for quoting
+ through TonCenter. Velora's router/approval spender is pinned in the
+ library to the AugustusSwapper verified from live fixtures on its 7
+ offered chains (Fantom is no longer offered — the live Velora API
+ refuses network 250); LI.FI's router and approval spender are
+ pinned in the library to the published LiFiDiamond for the
+ source chain (44 chains, `wallet/lifi-diamond.ts`, verified
+ against live quotes 2026-12-24) and a quote naming any other
+ router is display-only. Calldata is still not decoded.
+ STON.fi signing requires the reviewed amount bound, intent and
+ mainnet signer address in the library, and its broadcast refuses
+ test-provenance accounts and devnet mode there too; gas.zip refuel is now a real deposit transaction,
+ not quotes-only. **Default-off unverified paths (P2.4):**
+ gas.zip and STON.fi name their counterparty (deposit address,
+ TON message target) in the provider response and cannot be
+ pinned, and TON devnet signing is unverified, so those paths
+ are switched off at the library level in a default build —
+ quotes, deposit building, signing and broadcast all refuse
+ before any network call or key use — and only run when the
+ build sets `VITE_ENABLE_UNVERIFIED_PATHS=1`. TON devnet also
+ derives from a separate devnet key (S4), so a devnet signature
+ cannot replay on the mainnet wallet. The pinned Velora route,
+ LI.FI (router pinning is a separate step) and quote-only Relay
+ are not gated. Swap recognises watch-only wallets for quoting
  (execution stays vault-only) and refreshes the token balance on Swap.
  The Add Token flow is a two-step add with a pre-add preview (name, icon,
  ticker, verification state, chain, full contract, live price, real

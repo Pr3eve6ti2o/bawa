@@ -7,7 +7,18 @@
 // is invented here. The live proof (real SDK, real WebSocket, both
 // settlement branches) is recorded in the comment above the
 // fetchStonfiQuote suite below.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// P2.4: this file's subject is an unverified path, off by default
+// in shipped builds. Opt in per test here — never via the Vitest
+// config — and prove the default-off gate in
+// unverified-paths.test.ts.
+beforeEach(() => {
+  vi.stubEnv('VITE_ENABLE_UNVERIFIED_PATHS', '1');
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 import {
   STONFI_ASSETS,
   STONFI_QUOTE_TIMEOUT_MS,

@@ -29,6 +29,24 @@ import {
 
 export const DEVNET_ENABLED_KEY = 'bawa-devnet-enabled';
 
+/**
+ * S4 (P2.4): TON devnet derives from a SEPARATE key, never the
+ * mainnet TON key. The old devnet form re-encoded the mainnet
+ * address with the testnet flag and signed with the mainnet key,
+ * so a devnet-signed BoC was mainnet-valid whenever seqno and
+ * funds lined up. The devnet path uses testnet coin type 1
+ * (the BIP-44 testnet coin, as BTC devnet uses m/84'/1'/...)
+ * under purpose 44, which no mainnet path in this wallet uses:
+ * a devnet signature now belongs to a different wallet account
+ * and cannot replay on the user's mainnet TON wallet.
+ */
+export function tonDevnetDerivationPath(
+  account: number,
+  index: number,
+): string {
+  return `m/44'/1'/${account}'/${index}'`;
+}
+
 export function readDevnetEnabled(): boolean {
   try {
     return (
@@ -273,4 +291,33 @@ export function isValidTestnetTonAddress(address: string): boolean {
   if (tag !== 0x91 && tag !== 0xd1) return false;
   if (workchain !== 0x00 && workchain !== 0xff) return false;
   return tonChecksumValid(bytes);
+}
+
+/** True for mainnet-flagged TON addresses (UQ non-bounceable, EQ bounceable). */
+export function isValidMainnetTonAddress(address: string): boolean {
+  const bytes = decodeTonFriendly(address.trim());
+  if (bytes === null) return false;
+  const { tag, workchain } = tonTagAndWorkchain(bytes);
+  if (tag !== 0x51 && tag !== 0x11) return false;
+  if (workchain !== 0x00 && workchain !== 0xff) return false;
+  return tonChecksumValid(bytes);
+}
+
+/**
+ * Network-independent TON account identity: workchain byte + 32-byte
+ * account hash as hex, or null for a malformed/bad-checksum address.
+ * Bounceable, non-bounceable, mainnet-flagged and testnet-flagged
+ * forms of one account share this identity — which is exactly why a
+ * mainnet signer must check the FLAG separately (Lane P2): identity
+ * equality alone would let a devnet (testnet-flagged) address pass
+ * as the mainnet signer.
+ */
+export function tonAccountIdentity(address: string): string | null {
+  const bytes = decodeTonFriendly(address.trim());
+  if (bytes === null || !tonChecksumValid(bytes)) return null;
+  const { workchain } = tonTagAndWorkchain(bytes);
+  if (workchain !== 0x00 && workchain !== 0xff) return null;
+  return Array.from(bytes.subarray(1, 34), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
 }

@@ -1,7 +1,18 @@
 // Tests for the provider-aware swap comparison (Lane C): coverage
 // labelling from the four provider clients, and route selection
 // (cheapest live quote wins, Relay > STON.fi > Velora > LI.FI on ties).
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// P2.4: this file's subject is an unverified path, off by default
+// in shipped builds. Opt in per test here — never via the Vitest
+// config — and prove the default-off gate in
+// unverified-paths.test.ts.
+beforeEach(() => {
+  vi.stubEnv('VITE_ENABLE_UNVERIFIED_PATHS', '1');
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 import {
   COMPARE_CHAINS,
   PROVIDER_INFO,

@@ -728,16 +728,19 @@ describe('deriveDevnetAddressesAt (temporary devnet mode)', () => {
     expect(decoded?.program).toEqual(expectedProgram);
   });
 
-  it('reuses the mainnet address for ETH and TRX, and re-encodes TON with the testnet flag', async () => {
+  it('reuses the mainnet address for ETH and TRX, and derives TON from its separate devnet key (S4)', async () => {
     const mainnet = await deriveAddresses(TEST_VECTOR_MNEMONIC);
     const devnet = await deriveDevnetAddressesAt(TEST_VECTOR_MNEMONIC, '', 0, 0);
     expect(devnet.eth).toBe(mainnet.eth);
     expect(devnet.eth).toBe('0x9858EfFD232B4033E47d90003D41EC34EcaEda94');
     expect(devnet.trx).toBe(mainnet.trx);
     expect(devnet.trx).toBe('TUEZSdKsoDHQMeZwihtdoBiN46zxhGWYdH');
-    // Same account hash as the mainnet UQ address, testnet-flagged (0Q).
+    // S4: a separate devnet key (m/44'/1'/0'/0'), testnet-flagged
+    // (0Q) — a different account hash from the mainnet UQ address,
+    // so a devnet signature cannot replay on the mainnet wallet.
     expect(devnet.ton.startsWith('0Q')).toBe(true);
-    expect(devnet.ton).toBe('0QAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-akS');
+    expect(devnet.ton).toBe('0QAtgnVBVhhR69tcJE1MiFHEzZrM2JomYIbPrXJ3tMSz3gNM');
+    expect(devnet.ton).not.toBe('0QAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-akS');
     // The other nine chains stay mainnet-only.
     expect(devnet.sol).toBe(mainnet.sol);
     expect(devnet.bsc).toBe(mainnet.bsc);

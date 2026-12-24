@@ -60,6 +60,16 @@ import {
   assertIntentMatchesTransaction,
   type SigningIntent,
 } from './signing-intent';
+import {
+  isValidMainnetTonAddress,
+  readDevnetEnabled,
+  tonAccountIdentity,
+} from './devnet';
+import { isTestVault } from './vault';
+import {
+  unverifiedPathDisabledReason,
+  unverifiedPathsEnabled,
+} from './unverified-paths';
 import type { SendFailure } from './send';
 
 /** V4R2 wallet limit: at most 4 outbound messages per external message. */
@@ -189,14 +199,18 @@ function isValidOrderMessage(value: unknown): value is {
  * the SDK built it (tonBuildSwap / tonBuildEscrowTransfer) plus the
  * wallet seqno; validUntil defaults to now + 600s. No broadcast, no
  * send, no registration — execution is a separate, owner-authorised
- * step.
+ * step. Lane P2 library gating: the attached-TON bound, the review
+ * intent and the expected mainnet signer are REQUIRED (type- and
+ * runtime-enforced), and signing refuses outright in devnet mode —
+ * an unbound or devnet-identity order can no longer be signed by
+ * calling this library directly, bypassing the screen.
  */
 export async function signStonfiOrderTonOffline(
   mnemonic: string,
   passphrase: string,
   orderTx: TonTransaction,
   seqno: number,
-  options?: {
+  options: {
     /** Vault account to sign from (default 0). Key and from address follow it. */
     account?: number;
     /** Unix timestamp (seconds) the transaction expires at. Must be in the future. */
@@ -217,7 +231,7 @@ export async function signStonfiOrderTonOffline(
      * pins the target the order was built with, so a swapped order
      * refuses, but the built target itself is still provider-chosen.
      */
-    maxTotalSendNano?: string;
+    maxTotalSendNano: string;
     /**
      * C-M04: the intent created at review time (swap.tsx
      * handleSignStonfiOrder): `to` = the first message's target,
@@ -226,20 +240,76 @@ export async function signStonfiOrderTonOffline(
      * recipient the user reviewed. Asserted before any key is used;
      * a mismatch refuses with `intent-mismatch`.
      */
-    intent?: SigningIntent;
+    intent: SigningIntent;
     /**
      * C-M04: the destination recipient the user reviewed, carried
      * into the intent as its `recipient` field.
      */
     recipient?: string;
+    /**
+     * Lane P2 (TON devnet identity): the mainnet TON address the
+     * user reviewed as the signer. Required — the derived signer
+     * must be this exact account, and a testnet-flagged (devnet)
+     * form refuses even though its account hash is identical,
+     * because this order signs and broadcasts on mainnet only.
+     */
+    expectedFromAddress: string;
   },
 ): Promise<StonfiTonSignedOrder> {
+  // P2.4: the order's message target is provider-chosen and
+  // cannot be pinned yet (9B-1b), so STON.fi signing is an
+  // unverified path: off by default at the library level, before
+  // any key material is touched.
+  if (!unverifiedPathsEnabled()) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: unverifiedPathDisabledReason('STON.fi swaps'),
+    };
+  }
   const walletVersion = options?.walletVersion ?? 'v4r2';
   if (walletVersion !== 'v4r2') {
     return {
       ok: false,
       code: 'unsupported-version',
       reason: `Unsupported TON wallet version "${walletVersion}": address derivation supports v4r2 only.`,
+    };
+  }
+  // Lane P2: runtime mirror of the required options — a plain-JS
+  // caller omitting the bound, intent or expected signer refuses
+  // here, before any key material is touched.
+  if (
+    !options ||
+    typeof options.maxTotalSendNano !== 'string' ||
+    !options.intent ||
+    typeof options.expectedFromAddress !== 'string' ||
+    options.expectedFromAddress === ''
+  ) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'Invalid STON.fi order: signing requires the reviewed amount bound, intent and signer address.',
+    };
+  }
+  // Lane P2 (TON devnet identity): this is a mainnet order. In
+  // devnet mode the screen's TON address/seqno are testnet ones
+  // while this signer derives the mainnet account — refuse rather
+  // than sign a mainnet order under a devnet identity.
+  if (readDevnetEnabled()) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'STON.fi orders are mainnet only. Switch off devnet test mode to sign this order.',
+    };
+  }
+  if (!isValidMainnetTonAddress(options.expectedFromAddress)) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'Invalid STON.fi order: the signer address is not a mainnet TON address.',
     };
   }
   const messages = (orderTx as TonTransaction | null)?.messages;
@@ -269,69 +339,10 @@ export async function signStonfiOrderTonOffline(
         'address, a decimal nanotons amount, and a hex-encoded payload BoC.',
     };
   }
-  // Phase 9 (9B-1): bind the built order to the reviewed swap. Every
-  // sendAmount is a validated decimal string by this point, so the
-  // sum cannot throw.
-  let totalSendNano = 0n;
-  for (const message of messages) {
-    totalSendNano += BigInt(message.sendAmount);
-  }
-  if (options?.maxTotalSendNano !== undefined) {
-    if (!/^[0-9]+$/.test(options.maxTotalSendNano)) {
-      return {
-        ok: false,
-        code: 'invalid-input',
-        reason: 'Invalid STON.fi order: bad expected attached-amount bound.',
-      };
-    }
-    if (totalSendNano > BigInt(options.maxTotalSendNano)) {
-      return {
-        ok: false,
-        code: 'invalid-input',
-        reason:
-          'Invalid STON.fi order: the order attaches more TON than the reviewed swap.',
-      };
-    }
-  }
-  // C-M04: bind the signed order to the reviewed swap — the first
-  // message's target, the total attached TON, the seqno and the
-  // destination recipient the user reviewed. A swapped orderTx
-  // between build and sign, or a tampered recipient, refuses here
-  // before any key is used. (The target pinned here is the one the
-  // order was built with; pinning it to a known-good STON.fi address
-  // is the open 9B-1b item — STON.fi has not published stable
-  // router/escrow addresses.)
-  if (options?.intent !== undefined) {
-    // The empty-messages case refused above, so a first message
-    // exists; the guard is for the type checker, not a new path.
-    const firstMessage = messages[0];
-    if (firstMessage === undefined) {
-      return {
-        ok: false,
-        code: 'invalid-input',
-        reason: 'Invalid STON.fi order: no messages to sign.',
-      };
-    }
-    try {
-      assertIntentMatchesTransaction(options.intent, {
-        chain: 'ton',
-        to: firstMessage.targetAddress,
-        amountBaseUnits: totalSendNano.toString(),
-        sequence: String(seqno),
-        recipient: options.recipient,
-      });
-    } catch {
-      return {
-        ok: false,
-        code: 'intent-mismatch',
-        reason: 'Transaction does not match the approved intent.',
-      };
-    }
-  }
   if (!Number.isSafeInteger(seqno) || seqno < 0) {
     return { ok: false, code: 'invalid-input', reason: 'Invalid TON signing seqno.' };
   }
-  const account = options?.account ?? 0;
+  const account = options.account ?? 0;
   if (!Number.isSafeInteger(account) || account < 0) {
     return {
       ok: false,
@@ -341,12 +352,67 @@ export async function signStonfiOrderTonOffline(
   }
   const nowSeconds = Math.floor(Date.now() / 1000);
   const validUntil =
-    options?.validUntil ?? nowSeconds + STONFI_TON_DEFAULT_VALIDITY_SECONDS;
+    options.validUntil ?? nowSeconds + STONFI_TON_DEFAULT_VALIDITY_SECONDS;
   if (!Number.isSafeInteger(validUntil) || validUntil <= nowSeconds) {
     return {
       ok: false,
       code: 'invalid-input',
       reason: 'Invalid TON signing validUntil: it must be in the future.',
+    };
+  }
+  // Phase 9 (9B-1): bind the built order to the reviewed swap. Every
+  // sendAmount is a validated decimal string by this point, so the
+  // sum cannot throw.
+  let totalSendNano = 0n;
+  for (const message of messages) {
+    totalSendNano += BigInt(message.sendAmount);
+  }
+  if (!/^[0-9]+$/.test(options.maxTotalSendNano)) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid STON.fi order: bad expected attached-amount bound.',
+    };
+  }
+  if (totalSendNano > BigInt(options.maxTotalSendNano)) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'Invalid STON.fi order: the order attaches more TON than the reviewed swap.',
+    };
+  }
+  // C-M04: bind the signed order to the reviewed swap — the first
+  // message's target, the total attached TON, the seqno and the
+  // destination recipient the user reviewed. A swapped orderTx
+  // between build and sign, or a tampered recipient, refuses here
+  // before any key is used. (The target pinned here is the one the
+  // order was built with; pinning it to a known-good STON.fi address
+  // is the open 9B-1b item — STON.fi has not published stable
+  // router/escrow addresses.)
+  // The empty-messages case refused above, so a first message
+  // exists; the guard is for the type checker, not a new path.
+  const firstMessage = messages[0];
+  if (firstMessage === undefined) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Invalid STON.fi order: no messages to sign.',
+    };
+  }
+  try {
+    assertIntentMatchesTransaction(options.intent, {
+      chain: 'ton',
+      to: firstMessage.targetAddress,
+      amountBaseUnits: totalSendNano.toString(),
+      sequence: String(seqno),
+      recipient: options.recipient,
+    });
+  } catch {
+    return {
+      ok: false,
+      code: 'intent-mismatch',
+      reason: 'Transaction does not match the approved intent.',
     };
   }
   // Wallet Core signs the first transaction (seqno 0 — the wallet
@@ -370,6 +436,21 @@ export async function signStonfiOrderTonOffline(
         error instanceof Error && error.message === 'Invalid mnemonic.'
           ? 'Invalid mnemonic.'
           : 'Failed to sign STON.fi order offline.',
+    };
+  }
+  // Lane P2: the derived signer must be the reviewed mainnet
+  // account (bounceable/non-bounceable forms of it are the same
+  // identity; a different account refuses before signing).
+  if (
+    tonAccountIdentity(from) === null ||
+    tonAccountIdentity(from) !==
+      tonAccountIdentity(options.expectedFromAddress)
+  ) {
+    return {
+      ok: false,
+      code: 'intent-mismatch',
+      reason:
+        'The signing account does not match the reviewed TON address.',
     };
   }
 
@@ -499,6 +580,37 @@ export async function broadcastStonfiOrderTon(
   signedBocBase64: string,
   deps: StonfiTonBroadcastDeps = {},
 ): Promise<StonfiTonBroadcastResult> {
+  // P2.4: broadcast is gated with signing — a BoC signed while
+  // the flag was on must not broadcast after it is turned off.
+  if (!unverifiedPathsEnabled()) {
+    return {
+      status: 'error',
+      reason: unverifiedPathDisabledReason('STON.fi swaps'),
+    };
+  }
+  // Lane P2 library gating, mirroring broadcastSigned in send.ts:
+  // a test-provenance account never broadcasts on mainnet, and a
+  // devnet-mode session never broadcasts this mainnet order —
+  // enforced here, not only by the screen hiding the button.
+  let testing = false;
+  try {
+    testing = isTestVault();
+  } catch {
+    testing = false;
+  }
+  if (testing) {
+    return {
+      status: 'error',
+      reason: 'Broadcast blocked: account has test provenance.',
+    };
+  }
+  if (readDevnetEnabled()) {
+    return {
+      status: 'error',
+      reason:
+        'STON.fi orders are mainnet only. Switch off devnet test mode to broadcast this order.',
+    };
+  }
   if (
     typeof signedBocBase64 !== 'string' ||
     signedBocBase64.length === 0 ||

@@ -56,6 +56,10 @@
 // authorisation as the Send screen's one-tap send.
 import { chainConfig, SUPPORTED_CHAINS } from './chains';
 import { isRecord, ownValue, readBoundedBodyJson } from './guards';
+import {
+  unverifiedPathDisabledReason,
+  unverifiedPathsEnabled,
+} from './unverified-paths';
 import type { ChainId } from '../engine/boundary';
 
 /** gas.zip public API base. Keyless; see the module note. */
@@ -108,6 +112,16 @@ export function buildGasZipDepositTx(
   quote: GasZipQuote,
   fromAmountBaseUnits: string,
 ): { ok: true; tx: GasZipDepositTx } | { ok: false; reason: string } {
+  // P2.4: the deposit address is provider-named per quote and
+  // cannot be pinned, so building the deposit transaction is an
+  // unverified path: off by default, even for a quote fetched
+  // before the flag was turned off.
+  if (!unverifiedPathsEnabled()) {
+    return {
+      ok: false,
+      reason: unverifiedPathDisabledReason('gas.zip refuel'),
+    };
+  }
   if (!/^0x[0-9a-fA-F]{40}$/.test(quote.depositTo)) {
     return { ok: false, reason: 'The refuel quote has no valid deposit address.' };
   }
@@ -320,6 +334,14 @@ function parseChain(raw: unknown): GasZipChain | null {
 export async function fetchGasZipChains(
   deps: GasZipDeps = {},
 ): Promise<GasZipChainsResult> {
+  // P2.4: gas.zip is an unverified path (provider-named deposit
+  // address); off by default before any network call.
+  if (!unverifiedPathsEnabled()) {
+    return {
+      status: 'unavailable',
+      reason: unverifiedPathDisabledReason('gas.zip refuel'),
+    };
+  }
   const fetchFn = deps.fetchFn ?? (typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   let response: Response;
   try {
@@ -469,6 +491,13 @@ export async function fetchGasZipQuote(
   input: GasZipQuoteInput,
   deps: GasZipDeps = {},
 ): Promise<GasZipQuoteResult> {
+  // P2.4: see fetchGasZipChains — off by default, no network call.
+  if (!unverifiedPathsEnabled()) {
+    return {
+      status: 'unavailable',
+      reason: unverifiedPathDisabledReason('gas.zip refuel'),
+    };
+  }
   const fromChainId = gasZipChainIdFor(input.fromChain);
   const toChainId = gasZipChainIdFor(input.toChain);
   if (fromChainId === null || toChainId === null) {

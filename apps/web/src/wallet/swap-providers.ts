@@ -11,7 +11,7 @@
 // relayCurrencyAddress (live /chains, verified 2026-11-26, re-checked
 // 2026-12-02 — 58 chains, LTC/DOGE absent, XRP present), STON.fi via
 // stonfiCoversPair (stablecoins only, TON corridor), Velora via
-// veloraChainIdFor (same-chain EVM only, 8 chains — see
+// veloraChainIdFor (same-chain EVM only, 7 pinned-router chains — see
 // wallet/velora-quotes.ts). A chain is offered in the pickers when
 // at least one provider covers it; the rest are listed as
 // uncovered with the reason.
@@ -37,6 +37,10 @@ import type { SwapTokenChoice } from './swap-quotes';
 import { relayChainIdFor, relayCurrencyAddress } from './relay-quotes';
 import { STONFI_ASSETS, stonfiCoversPair } from './stonfi-quotes';
 import { veloraChainIdFor } from './velora-quotes';
+import {
+  unverifiedPathDisabledReason,
+  unverifiedPathsEnabled,
+} from './unverified-paths';
 
 export type SwapProviderId = 'lifi' | 'relay' | 'stonfi' | 'velora';
 
@@ -68,7 +72,7 @@ const PROVIDER_PREFERENCE: readonly SwapProviderId[] = [
  * are the chains the Swap pickers offer. (LI.FI covers every EVM
  * chain + Solana; Relay adds BTC, TRX, TON and XRP; STON.fi adds
  * nothing new to the chain set — its value is the TON corridor;
- * Velora adds nothing new either — its 8 chains are all LI.FI
+ * Velora adds nothing new either — its 7 chains are all LI.FI
  * chains — its value is the no-key second opinion on LI.FI's route.)
  */
 export const COMPARE_CHAINS: readonly ChainId[] = SUPPORTED_CHAINS.filter(
@@ -95,6 +99,12 @@ export function providersForPair(
   toChain: ChainId,
   toToken: SwapTokenChoice,
 ): ProviderPairStatus[] {
+  // P2.4: STON.fi is an unverified path (provider-chosen message
+  // target, no pin) and is off by default at the library level;
+  // coverage wording mirrors the gate so the screen shows the
+  // honest reason before any quote is built. LI.FI router pinning
+  // is P2.5, not this gate; Velora is pinned and Relay quote-only.
+  const unverifiedOn = unverifiedPathsEnabled();
   const lifi: ProviderPairStatus =
     lifiChainIdFor(fromChain) !== null && lifiChainIdFor(toChain) !== null
       ? { provider: 'lifi', status: 'covered' }
@@ -115,13 +125,19 @@ export function providersForPair(
           reason: 'Relay does not cover this pair.',
         };
   const stonfiCoverage = stonfiCoversPair(fromChain, fromToken, toChain, toToken);
-  const stonfi: ProviderPairStatus = stonfiCoverage.covered
-    ? { provider: 'stonfi', status: 'covered' }
-    : {
+  const stonfi: ProviderPairStatus = !unverifiedOn
+    ? {
         provider: 'stonfi',
         status: 'not-covered',
-        reason: stonfiCoverage.reason,
-      };
+        reason: unverifiedPathDisabledReason('STON.fi swaps'),
+      }
+    : stonfiCoverage.covered
+      ? { provider: 'stonfi', status: 'covered' }
+      : {
+          provider: 'stonfi',
+          status: 'not-covered',
+          reason: stonfiCoverage.reason,
+        };
   // Velora swaps stay on one network (its API prices one chain's
   // DEXs); a cross-chain pair is not a Velora pair at all.
   const velora: ProviderPairStatus =

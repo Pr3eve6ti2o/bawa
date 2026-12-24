@@ -73,7 +73,8 @@ describe('veloraChainIdFor', () => {
     expect(veloraChainIdFor('arb')).toBe(42161);
     expect(veloraChainIdFor('op')).toBe(10);
     expect(veloraChainIdFor('base')).toBe(8453);
-    expect(veloraChainIdFor('fantom')).toBe(250);
+    // Lane P2: live API refuses network 250 (Fantom) — not offered.
+    expect(veloraChainIdFor('fantom')).toBeNull();
     expect(veloraChainIdFor('gnosis')).toBeNull();
     expect(veloraChainIdFor('sol')).toBeNull();
     expect(veloraChainIdFor('btc')).toBeNull();

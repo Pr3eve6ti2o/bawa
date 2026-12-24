@@ -18,10 +18,29 @@
 // swap-execution.ts (raw calldata, repo style), and signing stays
 // with the vault key (wallet/send.ts `signEvmCalldataOffline`).
 //
-// Scope: same-chain EVM swaps on Velora's 8 chains (Ethereum,
-// Polygon, BSC, Avalanche, Arbitrum, Optimism, Base, Fantom).
+// Scope: same-chain EVM swaps on Velora's 7 chains (Ethereum,
+// Polygon, BSC, Avalanche, Arbitrum, Optimism, Base). Fantom was
+// dropped 2026-12-24: a live api.velora.xyz probe answered
+// "Invalid network. Supported chains: 1, 10, 56, 100, 130, 137,
+// 146, 999, 4663, 8453, 42161, 43114" for network 250, so offering
+// Fantom as a Velora pair was a dead, unverified path.
 // Cross-chain pairs are not Velora's — they return `no-route`
 // without touching the network, and the comparison says so.
+//
+// Router/spender pinning (Lane P2, 2026-12-24): the AugustusSwapper
+// below is pinned from REAL live fixtures, not provider trust —
+// getRate native->stable on all 7 chains plus an ERC-20-source
+// quote (100 USDC -> ETH, block 26695927) each returned
+// tokenTransferProxy 0x6a000f20005980200259b80c5102003040001068
+// (blocks: eth 26695926, matic 99571844, bsc 141101131, avax
+// 103922345, arb 536099188, op 161232259, base 74364608). A quote
+// naming any other proxy, or a buildTx calling any other contract,
+// is refused in this library — so the ERC-20 approval spender
+// (the built transaction's `to`) is the pinned router, never a
+// provider-named address. buildTx itself could not be re-fixtured
+// live that day (it balance-checks the sender; the fixture address
+// is unfunded) — the 2026-11-29 buildTx fixture above already
+// shows `to` = this same address on Ethereum.
 // Slippage is 1% (100 bps) by default, the same as LI.FI's
 // LIFI_SLIPPAGE — the caller may pass its own tolerance instead.
 import {
@@ -43,12 +62,31 @@ const VELORA_TIMEOUT_MS = 15_000;
 /** Native-token placeholder Velora expects on EVM chains. */
 const VELORA_NATIVE_EVM_ADDRESS =
   '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
+/**
+ * The pinned Velora router (AugustusSwapper) on every chain this
+ * wallet offers Velora on — see the fixture evidence in the module
+ * note. The quote's tokenTransferProxy, the built transaction's
+ * `to`, and therefore the ERC-20 approval spender must all be this
+ * address; anything else is refused before any key is used.
+ */
+export const VELORA_ROUTER_ADDRESS =
+  '0x6a000f20005980200259b80c5102003040001068';
+
+/** True only for the pinned Velora address — the router the swap
+ * calls and, separately checked, the approval spender allowed to
+ * spend the token; the fixtures show both roles at this address. */
+export function isPinnedVeloraRouter(address: unknown): address is string {
+  return (
+    typeof address === 'string' &&
+    address.toLowerCase() === VELORA_ROUTER_ADDRESS
+  );
+}
 
 /**
  * Velora chain id for a Bawa chain, or null when Velora does not
- * serve it. Explicit allowlist — Velora serves 8 EVM chains, and
- * the other EVM chains in this wallet must never be offered as
- * Velora pairs (the API would only fail them anyway).
+ * serve it. Explicit allowlist — only the 7 chains with a live
+ * pinned-router fixture (module note) are offered; Fantom (250)
+ * is refused by the live API and must not be offered.
  */
 export function veloraChainIdFor(chain: ChainId): number | null {
   switch (chain) {
@@ -66,8 +104,6 @@ export function veloraChainIdFor(chain: ChainId): number | null {
       return 10;
     case 'base':
       return 8453;
-    case 'fantom':
-      return 250;
     default:
       return null;
   }
@@ -178,7 +214,10 @@ function parseVeloraQuote(
   if (!isRecord(raw)) return null;
   const destAmount = asBaseUnits(ownValue(raw, 'destAmount'));
   const proxy = ownValue(raw, 'tokenTransferProxy');
-  if (destAmount === null || !isEvmAddress(proxy)) return null;
+  // Lane P2: the proxy is the approval spender — it must be the
+  // pinned AugustusSwapper from the live fixtures, not merely a
+  // well-formed provider-named address.
+  if (destAmount === null || !isPinnedVeloraRouter(proxy)) return null;
   // L-25 (minimum): the provider returns NO minimum to read — the
   // SDK's OptimalRate (@paraswap/core, via @velora-dex/sdk 11.0.2)
   // carries destAmount / destAmountAfterFee / destUSD and no minimum
@@ -460,6 +499,12 @@ export async function buildVeloraSwapTx(
   if (chainId === null) {
     return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
   }
+  // Lane P2: a quote object handed in by any caller (not only one
+  // fetchVeloraQuote parsed) must name the pinned router before the
+  // network is touched — library-level gating, not screen trust.
+  if (!isPinnedVeloraRouter(input.quote.tokenTransferProxy)) {
+    return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
+  }
   const timeoutMs = deps.timeoutMs ?? VELORA_TIMEOUT_MS;
   const fetcher = deps.fetcher ?? constructFetchFetcher(typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   const { buildTx } = constructBuildTx({
@@ -508,7 +553,10 @@ export async function buildVeloraSwapTx(
   if (
     execution.chainId !== chainId ||
     execution.from.toLowerCase() !== input.fromAddress.toLowerCase() ||
-    execution.to.toLowerCase() !== input.quote.tokenTransferProxy.toLowerCase()
+    execution.to.toLowerCase() !== input.quote.tokenTransferProxy.toLowerCase() ||
+    // Lane P2: and that router is the pinned AugustusSwapper — the
+    // approval spender can never be a provider-substituted address.
+    !isPinnedVeloraRouter(execution.to)
   ) {
     return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
   }

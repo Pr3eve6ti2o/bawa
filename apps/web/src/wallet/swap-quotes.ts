@@ -28,7 +28,10 @@
 // execution is unavailable for that quote instead of guessing a
 // transaction. Nothing here signs or broadcasts: this module only
 // carries the provider's own payload through, validated field by
-// field, so a malformed payload can never reach the signer.
+// field, so a malformed payload can never reach the signer. Since
+// P2.5 (2026-12-24) the router is pinned: `to` (and the approval
+// spender, when named) must equal the LiFiDiamond published for the
+// source chain (wallet/lifi-diamond.ts) or execution is refused.
 //
 // What LI.FI cannot quote: chains it does not support (BTC, TRX, TON
 // and the non-EVM expansion chains have no LI.FI chain id here), and
@@ -37,6 +40,7 @@
 // human sentence; the raw provider error is never rendered.
 import { chainConfig } from './chains';
 import { isRecord, ownValue, readBoundedBodyJson } from './guards';
+import { isPinnedLifiDiamond } from './lifi-diamond';
 import type { ChainId } from '../engine/boundary';
 
 /** LI.FI public routing API base. Keyless; see the module note. */
@@ -216,12 +220,32 @@ function isEvmAddress(value: unknown): value is string {
  * signer; the quote itself still parses for display, with
  * `execution: null`). Hex quantities become decimal strings, the
  * same units the signer takes.
+ *
+ * Router pinning (P2.5, 2026-12-24): `to` must equal the pinned
+ * LiFiDiamond for the source chain (wallet/lifi-diamond.ts), and
+ * `estimate.approvalAddress`, when the response carries one, must
+ * equal it too — the approval spender is the diamond, so a quote
+ * naming any other spender is refused execution. A source chain
+ * with no pinned diamond (including Solana) fails closed.
  */
-function parseExecutionRequest(raw: unknown): SwapExecutionRequest | null {
+function parseExecutionRequest(
+  raw: unknown,
+  fromChainId: number,
+  approvalAddress: unknown,
+): SwapExecutionRequest | null {
   if (!isRecord(raw)) return null;
   const to = ownValue(raw, 'to');
   const data = ownValue(raw, 'data');
   if (!isEvmAddress(to) || !isHexData(data)) return null;
+  if (!isPinnedLifiDiamond(fromChainId, to)) return null;
+  if (
+    approvalAddress !== undefined &&
+    approvalAddress !== null &&
+    (!isEvmAddress(approvalAddress) ||
+      !isPinnedLifiDiamond(fromChainId, approvalAddress))
+  ) {
+    return null;
+  }
   const value = asHexQuantity(ownValue(raw, 'value'));
   if (value === null) return null;
   const gasLimitRaw = ownValue(raw, 'gasLimit');
@@ -242,6 +266,14 @@ function parseExecutionRequest(raw: unknown): SwapExecutionRequest | null {
   }
   const from = ownValue(raw, 'from');
   const chainId = ownValue(raw, 'chainId');
+  // A transaction priced for another chain must never be signed here.
+  if (
+    chainId !== undefined &&
+    chainId !== null &&
+    chainId !== fromChainId
+  ) {
+    return null;
+  }
   return {
     to,
     valueBaseUnits: value,
@@ -301,7 +333,7 @@ function sumUsdCosts(costs: unknown): string | null {
   return seen ? microUnitsToUsd(total) : null;
 }
 
-function parseQuote(raw: unknown): SwapQuote | null {
+function parseQuote(raw: unknown, fromChainId: number): SwapQuote | null {
   if (!isRecord(raw)) return null;
   const estimate = ownValue(raw, 'estimate');
   if (!isRecord(estimate)) return null;
@@ -330,7 +362,11 @@ function parseQuote(raw: unknown): SwapQuote | null {
         ? Math.round(duration)
         : null,
     fetchedAtMs: Date.now(),
-    execution: parseExecutionRequest(ownValue(raw, 'transactionRequest')),
+    execution: parseExecutionRequest(
+      ownValue(raw, 'transactionRequest'),
+      fromChainId,
+      ownValue(estimate, 'approvalAddress'),
+    ),
   };
 }
 
@@ -400,7 +436,7 @@ export async function fetchSwapQuote(
     if (message.length <= 512 && /no route/i.test(message)) return { status: 'no-route' };
     return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
   }
-  const quote = parseQuote(raw);
+  const quote = parseQuote(raw, fromChainId);
   // A 200 whose body does not parse is a provider hiccup, not proof
   // that no route exists — Relay maps the same case to unavailable,
   // and so must LI.FI (A-6).
