@@ -21,7 +21,7 @@
 // Iter77: the pending clear lives in copy-text.ts, the one copy
 // path, so a newer copy through any button — not only a
 // CopyButton — supersedes it instead of being wiped by it.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from './button';
 import { copyTextToClipboard } from './copy-text';
 
@@ -32,6 +32,7 @@ export function CopyButton({
   value,
   label,
   copyLabel = 'Copy',
+  copiedLabel: copiedLabelProp,
   flat = false,
   className,
   sensitive = false,
@@ -41,6 +42,14 @@ export function CopyButton({
   label: string;
   /** Visible idle label. Default "Copy". */
   copyLabel?: string;
+  /**
+   * Iter56: visible copied label override for small pills that
+   * sit beside their value (transaction hash, record address).
+   * The default "<Item> copied" widened those pills until the
+   * row wrapped and the pill dropped below it; beside the
+   * value itself a bare "Copied" needs no mapping back.
+   */
+  copiedLabel?: string;
   /** Flat Button shape (P3-A). */
   flat?: boolean;
   className?: string;
@@ -54,7 +63,26 @@ export function CopyButton({
   clearAfterMs?: number;
 }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  // Iter40: only the latest copy confirms. Amount + address + link
+  // used to read "copied" at once for ~4 s, so the payer could not
+  // tell which value the clipboard actually held (it holds the
+  // last one). A copy anywhere resets every other button.
+  const instanceId = useId();
+  useEffect(() => {
+    const onOtherCopy = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== instanceId) {
+        setStatus('idle');
+      }
+    };
+    window.addEventListener('bawa-copy-feedback', onOtherCopy);
+    return () => window.removeEventListener('bawa-copy-feedback', onOtherCopy);
+  }, [instanceId]);
   const resetTimerRef = useRef<number | null>(null);
+  // Iter5: clipboard exactness — if the value changes while a copy
+  // is in flight (partial payment lands, remaining drops), the
+  // clipboard holds the old value; never confirm the new one.
+  const valueRef = useRef(value);
+  valueRef.current = value;
 
   // A new value is a new thing to copy: drop a stale "Copied". The
   // pending sensitive clear for the old value still stands
@@ -68,7 +96,9 @@ export function CopyButton({
   // value changed. The timer is cleared on unmount / value change.
   useEffect(() => {
     if (status === 'idle') return;
-    resetTimerRef.current = window.setTimeout(() => setStatus('idle'), 2000);
+    // B-17: hold the confirmation ~4 s — a glance at the wallet
+    // app and back used to miss the 2 s confirmation entirely.
+    resetTimerRef.current = window.setTimeout(() => setStatus('idle'), 4000);
     return () => {
       if (resetTimerRef.current !== null) {
         window.clearTimeout(resetTimerRef.current);
@@ -86,9 +116,14 @@ export function CopyButton({
     // the async clipboard rejects. Iter77: the helper owns the
     // pending sensitive clear — a sensitive copy schedules it,
     // any other copy supersedes the one that was pending.
+    const copiedValue = value;
     const copied = await copyTextToClipboard(
-      value,
+      copiedValue,
       sensitive ? { sensitiveClearMs: clearAfterMs } : undefined,
+    );
+    if (valueRef.current !== copiedValue) return;
+    window.dispatchEvent(
+      new CustomEvent('bawa-copy-feedback', { detail: instanceId }),
     );
     setStatus(copied ? 'copied' : 'failed');
   }
@@ -96,13 +131,27 @@ export function CopyButton({
   // DA-124: a sensitive copy says how long it lingers.
   // Iter61: a malformed clearAfterMs rendered "clears in
   // NaN s" or a negative; only a real delay names seconds.
+  // B-17: confirm with the item — "Amount copied", not a bare
+  // "Copied" the payer must map back to a button. The item is
+  // the label minus its leading Copy, capitalised.
+  const item = label.replace(/^copy\s+/i, '').trim();
+  const itemCopied =
+    item === '' || item.toLowerCase() === 'copy'
+      ? 'Copied'
+      : `${item.charAt(0).toUpperCase()}${item.slice(1)} copied`;
   const copiedLabel = sensitive
     ? Number.isFinite(clearAfterMs) && clearAfterMs > 0
-      ? `Copied — clears in ${Math.max(1, Math.round(clearAfterMs / 1000))} s`
-      : 'Copied — clears automatically'
-    : 'Copied';
+      ? `${itemCopied} — clears in ${Math.max(1, Math.round(clearAfterMs / 1000))} s`
+      : `${itemCopied} — clears automatically`
+    : (copiedLabelProp ?? itemCopied);
 
   return (
+    <>
+    {/* Item 25: the label change alone is not announced; a polite
+        live region speaks the copy result. */}
+    <span aria-live="polite" className="sr-only">
+      {status === 'copied' ? copiedLabel : status === 'failed' ? 'Copy failed' : ''}
+    </span>
     <Button
       type="button"
       variant="secondary"
@@ -118,7 +167,11 @@ export function CopyButton({
       }
       flat={flat}
       onClick={() => void copy()}
-      className={className}
+      // Iter44: copied/failed feedback must not depend on hover —
+      // the quiet payment-link button read as a grey pill under a
+      // mouse and plain text on a phone. The class lets the
+      // pay-page quiet style hold the pill while feedback shows.
+      className={`${className ?? ''} ${status !== 'idle' ? 'pay-copy-done' : ''}`}
     >
       {status === 'copied'
         ? copiedLabel
@@ -126,5 +179,15 @@ export function CopyButton({
           ? 'Copy failed'
           : copyLabel}
     </Button>
+    {/* B-17: a clipboard failure (in-app webview) offers the
+        manual path — the full value, selectable. Never for a
+        sensitive value: the caller already shows that behind
+        its own reveal. */}
+    {status === 'failed' && !sensitive && (
+      <span className="mt-1 block select-all break-all text-sm text-muted-foreground">
+        Copy it manually: {value}
+      </span>
+    )}
+    </>
   );
 }

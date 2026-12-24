@@ -24,6 +24,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHAINS, SUPPORTED_CHAINS, type ChainId } from './chains';
 import { DEFAULT_TOKENS } from './tokens';
+import { payablePaymentChains } from './payment-chains';
+import { CHAIN_DECIMALS } from './chain-amount-format';
 import { encodeBase58 } from '../engine/address-codecs';
 import { encodeBtcBech32 } from './devnet';
 import {
@@ -31,6 +33,9 @@ import {
   buildBawaSendLink,
   buildPaymentUri,
   clearPendingSendLink,
+  isPaymentAmountTooLarge,
+  machineAmountText,
+  maxPaymentBaseUnits,
   parseBawaSendLink,
   parsePaymentUri,
   qrCardToPngBlob,
@@ -1826,5 +1831,421 @@ describe('iter51 raw entry bounds', () => {
     expect(readPendingSendLinkSearch()).toBeNull();
     sessionStorage.setItem('bawa-pending-send-link', 'x'.repeat(5_000));
     expect(readPendingSendLinkSearch()).toBeNull();
+  });
+});
+
+describe('iter8 A1 grouped amounts + A12 bounds', () => {
+  const sol = 'DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK';
+  const doge = 'DU5VEHzdNfQWUnonpHkXVchYqi1mqC3S8K';
+
+  it('BIP-21 amount is ungrouped even when handed the display form', () => {
+    expect(
+      buildPaymentUri({ chain: 'doge', address: doge, amount: '1,000.5' }),
+    ).toEqual({ ok: true, uri: `dogecoin:${doge}?amount=1000.5` });
+  });
+
+  it('Solana Pay amount is ungrouped', () => {
+    expect(
+      buildPaymentUri({ chain: 'sol', address: sol, amount: '1,000.5' }),
+    ).toEqual({ ok: true, uri: `solana:${sol}?amount=1000.5` });
+  });
+
+  it('send-link fallback keeps a grouped amount, canonicalised (TRON/Starknet QR)', () => {
+    const link = buildBawaSendLink('https://example.invalid', {
+      chain: 'trx',
+      to: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
+      amount: '1,000.5',
+    });
+    expect(link).toContain('amount=1000.5');
+    expect(parseBawaSendLink(new URL(link).search)?.amount).toBe('1000.5');
+  });
+
+  it('machineAmountText canonicalises and refuses non-decimals', () => {
+    expect(machineAmountText('1,000.500')).toBe('1000.5');
+    expect(machineAmountText('00012.0')).toBe('12');
+    expect(machineAmountText('abc')).toBeNull();
+  });
+
+  it('refuses amounts past the chain bound, accepts the boundary', () => {
+    // BTC supply boundary
+    const btc = 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el';
+    expect(buildPaymentUri({ chain: 'btc', address: btc, amount: '21000000' }).ok).toBe(true);
+    const over = buildPaymentUri({ chain: 'btc', address: btc, amount: '21000001' });
+    expect(over.ok).toBe(false);
+    if (!over.ok) expect(over.reason).toContain('too large');
+    // EVM uint256: 2^256 wei is one past the word
+    const eth = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+    const maxEth = ((1n << 256n) - 1n).toString();
+    const maxEthDecimal = `${maxEth.slice(0, -18)}.${maxEth.slice(-18)}`;
+    expect(buildPaymentUri({ chain: 'eth', address: eth, amount: maxEthDecimal }).ok).toBe(true);
+    const overEthDecimal = `${(1n << 256n).toString().slice(0, -18)}.${(1n << 256n).toString().slice(-18)}`;
+    expect(buildPaymentUri({ chain: 'eth', address: eth, amount: overEthDecimal }).ok).toBe(false);
+    // SOL u64 lamports
+    expect(isPaymentAmountTooLarge('sol', ((1n << 64n) - 1n).toString())).toBe(false);
+    expect(isPaymentAmountTooLarge('sol', (1n << 64n).toString())).toBe(true);
+    expect(maxPaymentBaseUnits('btc')).toBe(21_000_000n * 100_000_000n);
+  });
+});
+
+describe('iter12 A35 label/reference in wallet URIs', () => {
+  it('Solana Pay carries label and memo reference, encoded', () => {
+    const result = buildPaymentUri({
+      chain: 'sol',
+      address: '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM',
+      amount: '1.5',
+      label: 'Sample mug',
+      reference: 'ORD-42',
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.uri).toContain('label=Sample+mug');
+      expect(result.uri).toContain('memo=ORD-42');
+    }
+  });
+
+  it('TON carries label + reference as the text comment', () => {
+    const result = buildPaymentUri({
+      chain: 'ton',
+      address: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',
+      amount: '2.5',
+      label: 'Sample mug',
+      reference: 'ORD-42',
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(decodeURIComponent(result.uri.replaceAll('+', ' '))).toContain('text=Sample mug');
+      expect(decodeURIComponent(result.uri.replaceAll('+', ' '))).toContain('ORD-42');
+    }
+  });
+
+  it('BIP-21 reference rides as message; EVM invents no parameter', () => {
+    const btc = buildPaymentUri({
+      chain: 'btc',
+      address: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el',
+      amount: '0.01',
+      label: 'Sample mug',
+      reference: 'ORD-42',
+    });
+    expect(btc.ok).toBe(true);
+    if (btc.ok) expect(btc.uri).toContain('message=ORD-42');
+    const eth = buildPaymentUri({
+      chain: 'eth',
+      address: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+      amount: '0.01',
+      label: 'Sample mug',
+      reference: 'ORD-42',
+    });
+    expect(eth.ok).toBe(true);
+    if (eth.ok) {
+      expect(eth.uri).not.toContain('ORD-42');
+      expect(eth.uri).not.toContain('label');
+    }
+  });
+});
+
+// Iteration 16: chain-family matrix over EVERY payable chain.
+// For each payable chain: native build -> QR/Open URI (or the
+// honest Bawa Send fallback where no URI standard exists) ->
+// parse round-trip with exact chain/address/amount, token build
+// where the family takes tokens, invalid address/contract
+// rejection at build and parse, and decimals extremes (smallest
+// unit, past-bound). A payable chain with no fixture fails by
+// name, so a registry addition cannot silently skip the matrix.
+describe('chain-family matrix — every payable chain (iter16)', () => {
+  const EVM_TO = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+  const EVM_TOKEN = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+  const FIXTURES: Partial<Record<ChainId, string>> = {
+    btc: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el',
+    ltc: 'ltc1qjmxnz78nmc8nq77wuxh25n2es7rzm5c2rkk4wh',
+    doge: 'DU5VEHzdNfQWUnonpHkXVchYqi1mqC3S8K',
+    sol: '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM',
+    ton: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c',
+    trx: 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c',
+    aptos: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
+    sui: '0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
+    starknet: '0x5dd3d2f4429af886cd1a3b08289dbcea99a294197e9eb43b0e0325b4b',
+    provenance: 'pb1k3u8zz47dha90uhws7e5jz72unp6jxauz35xgr',
+    // Ronin's derived form is ronin:<40 hex>, not 0x — the payer
+    // page hands exactly this to the URI builder.
+    ronin: 'ronin:3235dfd858C9F699C0E875FFdc96660459050E7B',
+  };
+  const TOKEN_FIXTURES: Partial<
+    Record<ChainId, { contract: string; decimals: number }>
+  > = {
+    sol: { contract: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', decimals: 6 },
+    ton: { contract: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs', decimals: 6 },
+    trx: { contract: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', decimals: 6 },
+    starknet: {
+      contract: '0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7',
+      decimals: 18,
+    },
+  };
+  // Families with a real payment-request URI standard; every
+  // other payable chain must refuse honestly and fall back to a
+  // Bawa Send link that itself parses back exactly.
+  const URI_FAMILIES = new Set(['btc', 'ltc', 'doge', 'sol', 'ton']);
+  const addressFor = (chain: ChainId): string =>
+    FIXTURES[chain] ??
+    (CHAINS[chain].evmChainId !== null ? EVM_TO : `MISSING-FIXTURE-${chain}`);
+  const smallestUnit = (decimals: number): string =>
+    decimals === 0 ? '1' : `0.${'0'.repeat(decimals - 1)}1`;
+  const payable = payablePaymentChains(false);
+
+  it('covers every payable chain with a named fixture', () => {
+    expect(payable.length).toBe(33);
+    for (const chain of payable) {
+      expect(addressFor(chain), `fixture for ${chain}`).not.toContain('MISSING');
+    }
+  });
+
+  it('native: build -> URI/fallback -> parse round-trip is exact on all 33', () => {
+    for (const chain of payable) {
+      const address = addressFor(chain);
+      const amount = smallestUnit(CHAIN_DECIMALS[chain]);
+      const built = buildPaymentUri({ chain, address, amount });
+      if (CHAINS[chain].evmChainId !== null || URI_FAMILIES.has(chain)) {
+        expect(built.ok, `${chain} native URI`).toBe(true);
+        if (!built.ok) continue;
+        // QR payload and Open-in-wallet href are this URI verbatim
+        // on the payer page; it must name chain, address, amount.
+        const parsed = parsePaymentUri(built.uri);
+        expect(parsed.ok, `${chain} parse ${built.uri}`).toBe(true);
+        if (parsed.ok) {
+          expect(parsed.request.chain, chain).toBe(chain);
+          expect(parsed.request.amount, chain).toBe(amount);
+          const want =
+            chain === 'ronin' ? `0x${address.slice('ronin:'.length)}` : address;
+          expect(parsed.request.address.toLowerCase(), chain).toBe(
+            want.toLowerCase(),
+          );
+        }
+      } else {
+        expect(built.ok, `${chain} must refuse, not invent a URI`).toBe(false);
+        if (!built.ok) {
+          // The refusal names THIS chain, never another family.
+          expect(built.reason, chain).toContain(CHAINS[chain].displayName);
+        }
+        const link = buildBawaSendLink('https://example.test', {
+          chain,
+          to: address,
+          amount,
+        });
+        expect(
+          parseBawaSendLink(link.slice(link.indexOf('?'))),
+          `${chain} fallback round-trip`,
+        ).toEqual({ chain, to: address, amount });
+      }
+    }
+  });
+
+  it('token: build -> parse round-trip exact where the family takes tokens', () => {
+    let covered = 0;
+    for (const chain of payable) {
+      const token =
+        TOKEN_FIXTURES[chain] ??
+        (CHAINS[chain].evmChainId !== null
+          ? { contract: EVM_TOKEN, decimals: 6 }
+          : undefined);
+      if (token === undefined) continue; // native-only family
+      covered += 1;
+      const address = addressFor(chain);
+      const amount = smallestUnit(token.decimals);
+      const built = buildPaymentUri({
+        chain,
+        address,
+        amount,
+        tokenContract: token.contract,
+        tokenDecimals: token.decimals,
+      });
+      if (CHAINS[chain].evmChainId !== null || URI_FAMILIES.has(chain)) {
+        expect(built.ok, `${chain} token URI`).toBe(true);
+        if (!built.ok) continue;
+        const known = [
+          ...DEFAULT_TOKENS,
+          {
+            chain,
+            contract: token.contract,
+            name: 'Matrix',
+            symbol: 'MTX',
+            decimals: token.decimals,
+            coingeckoId: null,
+            addedAtMs: 0,
+          },
+        ];
+        const parsed = parsePaymentUri(built.uri, known);
+        expect(parsed.ok, `${chain} token parse ${built.uri}`).toBe(true);
+        if (parsed.ok) {
+          expect(parsed.request.chain, chain).toBe(chain);
+          expect(parsed.request.amount, chain).toBe(amount);
+          expect(parsed.request.tokenContract?.toLowerCase(), chain).toBe(
+            token.contract.toLowerCase(),
+          );
+          const want =
+            chain === 'ronin' ? `0x${address.slice('ronin:'.length)}` : address;
+          expect(parsed.request.address.toLowerCase(), chain).toBe(
+            want.toLowerCase(),
+          );
+        }
+      } else {
+        expect(built.ok, `${chain} token must refuse`).toBe(false);
+        const link = buildBawaSendLink('https://example.test', {
+          chain,
+          to: address,
+          amount,
+          token: token.contract,
+        });
+        expect(
+          parseBawaSendLink(link.slice(link.indexOf('?'))),
+          `${chain} token fallback`,
+        ).toEqual({ chain, to: address, amount, token: token.contract });
+      }
+    }
+    // 21 EVM + sol/ton/trx/starknet token families at minimum.
+    expect(covered).toBeGreaterThanOrEqual(25);
+  });
+
+  it('invalid address and contract are refused at build and at parse', () => {
+    for (const chain of payable) {
+      const address = addressFor(chain);
+      const bad = `${address.slice(0, -1)}${address.endsWith('1') ? '2' : '1'}`;
+      // A mutated last character breaks every checksum/shape here;
+      // where it does not (hex families), garbage must still fail.
+      const garbage = 'not-an-address!!';
+      const builtBad = buildPaymentUri({ chain, address: garbage, amount: '1' });
+      expect(builtBad.ok, `${chain} garbage address build`).toBe(false);
+      const link = `?chain=${chain}&to=${encodeURIComponent(garbage)}&amount=1`;
+      expect(parseBawaSendLink(link), `${chain} garbage send link`).toBeNull();
+      void bad;
+      const token =
+        TOKEN_FIXTURES[chain] ??
+        (CHAINS[chain].evmChainId !== null
+          ? { contract: EVM_TOKEN, decimals: 6 }
+          : undefined);
+      if (token !== undefined) {
+        const builtToken = buildPaymentUri({
+          chain,
+          address,
+          amount: '1',
+          tokenContract: garbage,
+          tokenDecimals: token.decimals,
+        });
+        expect(builtToken.ok, `${chain} garbage contract build`).toBe(false);
+      }
+    }
+    // Checksum mutation on the checksum families, parse side:
+    expect(
+      parsePaymentUri('bitcoin:bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6e1?amount=0.5').ok,
+    ).toBe(false);
+    expect(parsePaymentUri('solana:not-base58!!?amount=1').ok).toBe(false);
+    expect(
+      parsePaymentUri('ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9d?amount=1').ok,
+    ).toBe(false);
+    expect(parsePaymentUri('ethereum:0x1234@1?value=1').ok).toBe(false);
+    expect(
+      parsePaymentUri(
+        `ethereum:${EVM_TOKEN}@1/transfer?address=0x1234&uint256=1`,
+      ).ok,
+    ).toBe(false);
+    expect(parsePaymentUri('litecoin:ltc1qgarbage?amount=1').ok).toBe(false);
+    expect(parsePaymentUri('dogecoin:Dgarbage?amount=1').ok).toBe(false);
+  });
+
+  it('zero and past-bound amounts are refused at parse, every scheme', () => {
+    expect(parsePaymentUri(`ethereum:${EVM_TO}@1?value=0`).ok).toBe(false);
+    expect(
+      parsePaymentUri(
+        `ethereum:${EVM_TOKEN}@1/transfer?address=${EVM_TO}&uint256=0`,
+      ).ok,
+    ).toBe(false);
+    expect(
+      parsePaymentUri('ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c?amount=0').ok,
+    ).toBe(false);
+    expect(
+      parsePaymentUri(
+        'ton://transfer/EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c?jetton=EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs&amount=0',
+      ).ok,
+    ).toBe(false);
+    expect(parsePaymentUri('bitcoin:bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el?amount=0').ok).toBe(false);
+    expect(
+      parsePaymentUri('solana:4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM?amount=0').ok,
+    ).toBe(false);
+    // Past the chain bound (A12) at parse: BTC supply + 1 sat,
+    // EVM uint256 + 1 wei, SOL u64 + 1 lamport in decimal form.
+    expect(
+      parsePaymentUri('bitcoin:bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el?amount=21000000.00000001').ok,
+    ).toBe(false);
+    const tooBigWei = ((1n << 256n)).toString();
+    expect(parsePaymentUri(`ethereum:${EVM_TO}@1?value=${tooBigWei}`).ok).toBe(false);
+    expect(
+      parsePaymentUri('solana:4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM?amount=18446744073.709551616').ok,
+    ).toBe(false);
+    // Unknown SPL mint: amount is still validated as a decimal.
+    expect(
+      parsePaymentUri(
+        'solana:4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM?amount=abc&spl-token=Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+        [],
+      ).ok,
+    ).toBe(false);
+    expect(
+      parsePaymentUri(
+        'solana:4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM?amount=0&spl-token=Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+        [],
+      ).ok,
+    ).toBe(false);
+  });
+
+  it('decimals extremes: 0 and 36 build exact; nonsense decimals refuse', () => {
+    const zero = buildPaymentUri({
+      chain: 'eth',
+      address: EVM_TO,
+      amount: '7',
+      tokenContract: EVM_TOKEN,
+      tokenDecimals: 0,
+    });
+    expect(zero).toEqual({
+      ok: true,
+      uri: `ethereum:${EVM_TOKEN}@1/transfer?address=${EVM_TO}&uint256=7`,
+    });
+    const fine = buildPaymentUri({
+      chain: 'eth',
+      address: EVM_TO,
+      amount: smallestUnit(36),
+      tokenContract: EVM_TOKEN,
+      tokenDecimals: 36,
+    });
+    expect(fine.ok).toBe(true);
+    if (fine.ok) expect(fine.uri).toContain('uint256=1');
+    for (const decimals of [-1, 1.5, Number.NaN, 256, 10_000]) {
+      expect(
+        buildPaymentUri({
+          chain: 'eth',
+          address: EVM_TO,
+          amount: '1.5',
+          tokenContract: EVM_TOKEN,
+          tokenDecimals: decimals,
+        }).ok,
+        `decimals ${decimals}`,
+      ).toBe(false);
+      expect(
+        buildPaymentUri({
+          chain: 'sol',
+          address: FIXTURES.sol as string,
+          amount: '1.5',
+          tokenContract: TOKEN_FIXTURES.sol?.contract,
+          tokenDecimals: decimals,
+        }).ok,
+        `sol decimals ${decimals}`,
+      ).toBe(false);
+    }
+    // Below-unit amount at the finest link decimals refuses.
+    expect(
+      buildPaymentUri({
+        chain: 'eth',
+        address: EVM_TO,
+        amount: smallestUnit(37),
+        tokenContract: EVM_TOKEN,
+        tokenDecimals: 36,
+      }).ok,
+    ).toBe(false);
   });
 });

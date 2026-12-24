@@ -167,3 +167,32 @@ describe('copyTextToClipboard sensitive clear (iter77)', () => {
     expect(writeText).toHaveBeenCalledWith('');
   });
 });
+
+describe('copyTextToClipboard sequencing (A29)', () => {
+  it('last tap wins even when the first write is slow', async () => {
+    const writes: string[] = [];
+    let releaseFirst: (() => void) | null = null;
+    const writeText = vi.fn((value: string) => {
+      writes.push(value);
+      if (value === 'stale-amount') {
+        return new Promise<void>((resolve) => {
+          releaseFirst = resolve;
+        });
+      }
+      return Promise.resolve();
+    });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    const first = copyTextToClipboard('stale-amount');
+    const second = copyTextToClipboard('fresh-address');
+    // The second write must not start (and land) before the first.
+    await Promise.resolve();
+    expect(writes).toEqual(['stale-amount']);
+    (releaseFirst as unknown as () => void)();
+    expect(await first).toBe(true);
+    expect(await second).toBe(true);
+    expect(writes).toEqual(['stale-amount', 'fresh-address']);
+  });
+});

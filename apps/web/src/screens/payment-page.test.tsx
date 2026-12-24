@@ -251,15 +251,16 @@ describe('payer page', () => {
     try {
       expect(document.body.textContent).toContain('Test payment');
       expect(document.body.textContent).toContain('0.01 BTC');
-      expect(document.body.textContent).toContain('Waiting for payment');
+      expect(document.body.textContent).toContain('Waiting');
       expect(document.body.textContent).toContain('Expires in');
       expect(document.body.textContent).toContain('Bawa never holds funds');
-      expect(document.body.textContent).toContain('Bitcoin only');
+      expect(document.querySelector('.pay-warning')).toBeNull(); // print sheet text stays, screen box gone
       expect(document.body.textContent).toContain('Copy');
       expect(
-        document.querySelector('button[aria-label="Copy address"]'),
+        document.querySelector('button[aria-label^="Copy address"]'),
       ).not.toBeNull();
-      expect(document.body.textContent).toContain('Check again');
+      // Simplify: no Check again button on the happy path.
+      expect(document.body.textContent).not.toContain('Check again');
       expect(document.querySelector('svg')).not.toBeNull();
       // While the payment is still wanted, the QR + address are shown.
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
@@ -269,19 +270,53 @@ describe('payer page', () => {
     }
   });
 
+  it('P3 clean UI: unknown-age link shows no warning box while waiting (logic behind scenes)', async () => {
+    // btcLink carries no iat: unknown-age legacy link, 0 received.
+    const { cleanup } = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain('Waiting');
+      expect(document.body.textContent).not.toContain('Older link');
+      expect(document.querySelector('.pay-warning')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('P3 clean UI: known-age link shows no warning box while waiting', async () => {
+    const iat = Math.floor(Date.now() / 1000);
+    const { cleanup } = await mount(`${btcLink()}&iat=${iat}`);
+    try {
+      expect(document.body.textContent).toContain('Waiting');
+      expect(document.body.textContent).not.toContain('Older link');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('P3 clean UI: unknown-age expired link shows no warning box', async () => {
+    const { cleanup } = await mount(btcLink(-60));
+    try {
+      expect(document.body.textContent).toContain('Link expired');
+      expect(document.body.textContent).not.toContain('Older link');
+      expect(document.querySelector('.pay-warning')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('shows completed with confirmations once the exact payment confirms', async () => {
     vi.mocked(getRecentActivity).mockResolvedValue(okHistory([historyTx()]) as never);
     const { cleanup } = await mount(btcLink());
     try {
-      expect(document.body.textContent).toContain('Payment received');
+      expect(document.body.textContent).toContain('Paid');
       expect(document.body.textContent).toContain('6 confirmations');
-      expect(document.body.textContent).toContain('Block');
+      expect(document.body.textContent).toContain('Confirmed on-chain');
       // Final state: the QR + address come down, with "do not send more".
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
       expect(document.body.textContent).toContain('Do not send more to this address');
-      // The explorer link for the completing transaction is a 44px target.
-      const explorerLink = document.querySelector('a[href="https://example.invalid/tx/abc"]');
-      expect(explorerLink?.classList.contains('min-h-11')).toBe(true);
+      // Simplify paid: Copy invoice/transaction only; explorer
+      // URL remains in the invoice record.
+      expect(document.body.textContent).toContain('https://example.invalid/tx/abc');
       expect(vi.mocked(lookupTransaction)).toHaveBeenCalled();
     } finally {
       await cleanup();
@@ -294,9 +329,15 @@ describe('payer page', () => {
     );
     const { cleanup } = await mount(btcLink());
     try {
-      expect(document.body.textContent).toContain('Partial payment');
-      expect(document.body.textContent).toContain('Send remaining');
-      expect(document.body.textContent).toContain('0.006 BTC (600000)');
+      expect(document.body.textContent).toContain('Partially paid');
+      expect(document.body.textContent).toContain('Still to send');
+      // Iter80 preview: human amount in the body; the remaining
+      // amount here is already exact, so technical details do
+      // not repeat it as "Remaining (exact)"; base units nowhere.
+      expect(document.body.textContent).toContain('Remaining0.006 BTC');
+      expect(document.body.textContent).toContain('Remaining0.006 BTC');
+      expect(document.body.textContent).not.toContain('Remaining (exact)');
+      expect(document.body.textContent).not.toContain('(600000)');
       // Partial still wants the rest: the QR + address stay up.
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
     } finally {
@@ -305,6 +346,13 @@ describe('payer page', () => {
   });
 
   it('shows settling while the exact payment is unconfirmed', async () => {
+    // A6: verdicts now fetch for settling too; an unconfirmed
+    // payment's verdict is included/not-eligible, not the default
+    // confirmed mock.
+    vi.mocked(assessPaymentTx).mockReturnValue({
+      state: 'included', settlementEligible: false,
+      confirmations: 1, reason: 'test: included',
+    } as never);
     vi.mocked(getRecentActivity).mockResolvedValue(
       okHistory([historyTx({ status: 'pending' })]) as never,
     );
@@ -347,7 +395,7 @@ describe('payer page', () => {
       expect(document.body.textContent).toContain(
         'Fuse: 3 of 12 confirmations, no finalised source',
       );
-      expect(document.body.textContent).not.toContain('Payment received');
+      expect(document.body.textContent).not.toContain('StatusPaid');
     } finally {
       await cleanup();
     }
@@ -357,7 +405,7 @@ describe('payer page', () => {
     const { cleanup } = await mount(btcLink(-60));
     try {
       expect(document.body.textContent).toContain('Expired');
-      expect(document.body.textContent).toContain('Ask the merchant for a new link');
+      expect(document.body.textContent).toContain('ask the merchant for a new link');
       // Expired: no scannable QR above "do not send more".
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
     } finally {
@@ -386,7 +434,7 @@ describe('payer page', () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(61_000);
       });
-      expect(document.body.textContent).toContain('· Paused');
+      expect(document.body.textContent).toContain('Auto-checking paused — use Check again');
       const callsBefore = vi.mocked(getRecentActivity).mock.calls.length;
       const checkAgain = Array.from(document.querySelectorAll('button')).find(
         (button) => button.textContent === 'Check again',
@@ -413,7 +461,7 @@ describe('payer page', () => {
     );
     const { cleanup } = await mount(link);
     try {
-      expect(document.body.textContent).toContain('Payment received');
+      expect(document.body.textContent).toContain('Paid');
       expect(vi.mocked(getRecentTokenActivity)).toHaveBeenCalledWith(
         'eth',
         USDC_ETH,
@@ -447,7 +495,7 @@ describe('payer page', () => {
     } as never);
     const { cleanup } = await mount(link);
     try {
-      expect(document.body.textContent).toContain('Payment received');
+      expect(document.body.textContent).toContain('Paid');
       // Balance-watched completion is final too: no QR, no second payment.
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
       expect(vi.mocked(fetchTokenBalance)).toHaveBeenCalledWith({
@@ -483,7 +531,7 @@ describe('payer page', () => {
     } as never);
     const { cleanup } = await mount(link);
     try {
-      expect(document.body.textContent).toContain('Payment received');
+      expect(document.body.textContent).toContain('Paid');
       // The balance watch has no transaction hash, so there is no
       // transaction link — the address itself must link out.
       const explorerLink = document.body.querySelector(
@@ -506,7 +554,7 @@ describe('payer page', () => {
       expect(document.body.textContent).toContain("Couldn't check right now");
       // The page still shows the payment itself.
       expect(document.body.textContent).toContain('0.01 BTC');
-      expect(document.body.textContent).toContain('Waiting for payment');
+      expect(document.body.textContent).toContain('Waiting');
     } finally {
       await cleanup();
     }
@@ -535,15 +583,15 @@ describe('payer page', () => {
   it('polls quietly, then shows a duration once paused, never a clock time (S6-04)', async () => {
     const { cleanup } = await mount(btcLink());
     try {
-      // Batch 13: while auto-checking, no checking/last-checked line.
-      expect(document.body.textContent).not.toContain('Checked just now');
+      // B-16: last-checked is always shown (never a clock time).
+      expect(document.body.textContent).toContain('Checked just now');
       expect(document.body.textContent).not.toMatch(/Last checked \d{2}:\d{2}/);
       // The 60 s budget pauses the poller; the clock keeps ticking,
       // so the last successful check ages in seconds, then minutes.
       await act(async () => {
         await vi.advanceTimersByTimeAsync(61_000);
       });
-      expect(document.body.textContent).toContain('· Paused');
+      expect(document.body.textContent).toContain('Auto-checking paused — use Check again');
       await act(async () => {
         await vi.advanceTimersByTimeAsync(30_000);
       });
@@ -600,7 +648,7 @@ describe('payer page', () => {
       `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&id=test-eth-1`,
     );
     try {
-      expect(document.body.textContent).toContain('Payment received');
+      expect(document.body.textContent).toContain('Paid');
       expect(document.body.textContent).toContain('1 confirmation');
       expect(document.body.textContent).not.toContain('1 confirmations');
     } finally {
@@ -645,20 +693,19 @@ describe('payer page', () => {
     );
     const { cleanup } = await mount(btcLink());
     try {
-      const checkAgain = Array.from(document.querySelectorAll('button')).find(
-        (button) => button.textContent === 'Checking…',
-      );
-      expect(checkAgain).not.toBeUndefined();
-      expect((checkAgain as HTMLButtonElement).disabled).toBe(true);
+      // Simplify: no Check again button on the happy path; the
+      // checking state is announced, never a fake enabled button.
+      expect(document.body.textContent).toContain('Checking');
+      expect(
+        Array.from(document.querySelectorAll('button')).find(
+          (button) => button.textContent === 'Check again',
+        ),
+      ).toBeUndefined();
       await act(async () => {
         resolveCheck(okHistory([]));
         await vi.advanceTimersByTimeAsync(100);
       });
-      const enabled = Array.from(document.querySelectorAll('button')).find(
-        (button) => button.textContent === 'Check again',
-      );
-      expect(enabled).not.toBeUndefined();
-      expect((enabled as HTMLButtonElement).disabled).toBe(false);
+      expect(document.body.textContent).toContain('Checked just now');
     } finally {
       await cleanup();
     }
@@ -685,7 +732,7 @@ describe('payer page', () => {
       `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&id=test-eth-sandbox-2&sandbox=confirmed`,
     );
     try {
-      expect(document.body.textContent).toContain('Payment received');
+      expect(document.body.textContent).toContain('Paid');
       expect(document.body.textContent).toContain('Confirmed on-chain. Do not send more');
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
       expect(vi.mocked(getRecentActivity)).not.toHaveBeenCalled();
@@ -704,14 +751,17 @@ describe('payer page', () => {
     );
     try {
       const addressButton = [...document.querySelectorAll('button')].find((button) =>
-        button.textContent?.includes('0x742d…f44e'),
+        button.textContent?.includes('0x742d35…38f44e'),
       );
       expect(addressButton).not.toBeUndefined();
       expect(addressButton?.textContent).not.toContain(ETH_ADDRESS);
       await act(async () => {
         addressButton?.click();
       });
-      expect(addressButton?.textContent).toContain(ETH_ADDRESS);
+      // Simplify: pill copies the full address; full value stays
+      // in the invoice / accessibility tree, not expanded inline.
+      expect(addressButton?.getAttribute('aria-label')).toMatch(/Copy address|Copied|Copy failed/);
+      expect(document.body.textContent).toContain(ETH_ADDRESS);
     } finally {
       await cleanup();
     }
@@ -739,6 +789,13 @@ describe('payer page', () => {
   });
 
   it('B2: the deep scan finds a payment the 10-row shallow poll misses, once per run', async () => {
+    // A6: verdicts now fetch for settling too; an unconfirmed
+    // payment's verdict is included/not-eligible, not the default
+    // confirmed mock.
+    vi.mocked(assessPaymentTx).mockReturnValue({
+      state: 'included', settlementEligible: false,
+      confirmations: 1, reason: 'test: included',
+    } as never);
     // The shallow poll sees nothing (busy address, payment below the
     // window); the deep scan returns the covering transfer, still
     // unconfirmed so the page keeps polling instead of going terminal.
@@ -770,6 +827,13 @@ describe('payer page', () => {
   });
 
   it('B2: Check again re-runs the deep scan', async () => {
+    // A6: verdicts now fetch for settling too; an unconfirmed
+    // payment's verdict is included/not-eligible, not the default
+    // confirmed mock.
+    vi.mocked(assessPaymentTx).mockReturnValue({
+      state: 'included', settlementEligible: false,
+      confirmations: 1, reason: 'test: included',
+    } as never);
     // A pending (unconfirmed) deep-found transfer keeps the page
     // non-terminal, so Check again stays available.
     vi.mocked(getPaymentHistory).mockResolvedValue(
@@ -807,12 +871,718 @@ describe('payer page', () => {
     const { cleanup } = await mount(btcLink());
     try {
       expect(document.body.textContent).toContain('Detected — confirming');
-      expect(document.body.textContent).not.toContain('Payment received');
+      expect(document.body.textContent).not.toContain('StatusPaid');
       const callsAfterDemotion = vi.mocked(getRecentActivity).mock.calls.length;
       await act(async () => {
         await vi.advanceTimersByTimeAsync(3_000);
       });
       expect(vi.mocked(getRecentActivity).mock.calls.length).toBeGreaterThan(callsAfterDemotion);
+    } finally {
+      await cleanup();
+    }
+  });
+});
+
+describe('P1 payer layout (iter2)', () => {
+  it('Total wording, status once, clean UI no warning box, copy labels visible', async () => {
+    const { cleanup } = await mount(btcLink());
+    try {
+      const text = document.body.textContent ?? '';
+      expect(text).toContain('Total');
+      expect(text).not.toContain('Amount due');
+      expect(text).toContain('Payment summary');
+      // Simplify: address pill + amount copy icon, no copy row,
+      // no Download (.txt) button.
+      expect(document.querySelector('button[aria-label^="Copy address"]')).not.toBeNull();
+      expect(document.querySelector('button[aria-label="Copy amount"]')).not.toBeNull();
+      expect(text).not.toContain('Download (.txt)');
+      expect(text).toContain('Invoice');
+      // Status pill once in the summary area: invoice card carries
+      // no Status row and no second pill.
+      expect(text).not.toContain('StatusWaiting');
+      const qr = document.querySelector('[aria-label="Payment QR code"]');
+      expect(document.querySelector('.pay-warning')).toBeNull();
+      expect(qr?.textContent).toContain('BTC on Bitcoin');
+    } finally {
+      await cleanup();
+    }
+  });
+});
+
+describe('P2 QR update, reopen, expired-late (iter3, items 21-22)', () => {
+  function qrAmountLabel(): string {
+    return document.querySelector('[aria-label^="QR code to pay"]')?.getAttribute('aria-label') ?? '';
+  }
+  function walletHref(): string {
+    const link = Array.from(document.querySelectorAll('a')).find(
+      (a) => a.textContent === 'Open in wallet',
+    );
+    return link?.getAttribute('href') ?? '';
+  }
+
+  it('QR and Open-in-wallet amount drop after every partial, then QR comes down when paid', async () => {
+    let txs: Record<string, unknown>[] = [];
+    vi.mocked(getRecentActivity).mockImplementation(async () => okHistory(txs) as never);
+    const { cleanup } = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain('Waiting');
+      expect(qrAmountLabel()).toContain('0.01 BTC');
+      expect(walletHref()).toContain('0.01');
+
+      txs = [historyTx({ hash: 'p2-a', amountBaseUnits: '400000' })];
+      await act(async () => { await vi.advanceTimersByTimeAsync(3_100); });
+      expect(document.body.textContent).toContain('Partially paid');
+      expect(document.body.textContent).toContain('Still to send');
+      expect(qrAmountLabel()).toContain('0.006 BTC');
+      expect(qrAmountLabel()).not.toContain('0.01 BTC');
+      expect(walletHref()).toContain('0.006');
+      expect(walletHref()).not.toContain('amount=0.01');
+
+      txs = [
+        historyTx({ hash: 'p2-a', amountBaseUnits: '400000' }),
+        historyTx({ hash: 'p2-b', amountBaseUnits: '400000', timestamp: Date.now() - 30_000 }),
+      ];
+      await act(async () => { await vi.advanceTimersByTimeAsync(3_100); });
+      expect(qrAmountLabel()).toContain('0.002 BTC');
+      expect(walletHref()).toContain('0.002');
+
+      txs = [
+        historyTx({ hash: 'p2-a', amountBaseUnits: '400000' }),
+        historyTx({ hash: 'p2-b', amountBaseUnits: '400000', timestamp: Date.now() - 30_000 }),
+        historyTx({ hash: 'p2-c', amountBaseUnits: '200000', timestamp: Date.now() - 10_000 }),
+      ];
+      await act(async () => { await vi.advanceTimersByTimeAsync(3_100); });
+      expect(document.body.textContent).toContain('Paid');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('payment received while the page was closed shows Paid on reopen, no QR', async () => {
+    const first = await mount(btcLink());
+    expect(document.body.textContent).toContain('Waiting');
+    await first.cleanup();
+    vi.mocked(getRecentActivity).mockResolvedValue(okHistory([historyTx()]) as never);
+    const second = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain('Paid');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+    } finally {
+      await second.cleanup();
+    }
+  });
+
+  it('reopening mid-partial restores Partially paid with the remainder QR', async () => {
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([historyTx({ hash: 'p2-d', amountBaseUnits: '400000' })]) as never,
+    );
+    const first = await mount(btcLink());
+    expect(document.body.textContent).toContain('Partially paid');
+    await first.cleanup();
+    const second = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain('Partially paid');
+      expect(qrAmountLabel()).toContain('0.006 BTC');
+      expect(walletHref()).toContain('0.006');
+    } finally {
+      await second.cleanup();
+    }
+  });
+
+  it('expired link paid in full late reads Paid (after expiry), merchant must confirm', async () => {
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([historyTx({ hash: 'p2-e', timestamp: Date.now() })]) as never,
+    );
+    const { cleanup } = await mount(btcLink(-60));
+    try {
+      expect(document.body.textContent).toContain('Paid (after expiry)');
+      expect(document.body.textContent).toContain('merchant must confirm');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('expired link part-paid late says including after expiry, no QR', async () => {
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([historyTx({ hash: 'p2-f', amountBaseUnits: '400000', timestamp: Date.now() })]) as never,
+    );
+    const { cleanup } = await mount(btcLink(-60));
+    try {
+      expect(document.body.textContent).toContain('Expired');
+      expect(document.body.textContent).toContain('including after expiry');
+      expect(document.body.textContent).not.toContain('arrived before expiry');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+});
+
+describe('P2 long strings, extreme amounts, a11y (iter4, items 23-25)', () => {
+  function ethLink(extra: string): string {
+    const exp = Math.floor(Date.now() / 1000) + 1800;
+    return `/pay?chain=eth&to=${ETH_ADDRESS}&exp=${exp}&id=iter4-page&${extra}`;
+  }
+
+  it('long merchant, label and reference render in full; reference chip wraps', async () => {
+    const name = 'The Very Long Named Merchant Trading Company Limited 42';
+    const ref = 'R'.repeat(64);
+    const label = 'L'.repeat(80);
+    const { cleanup } = await mount(
+      ethLink(
+        `amount=0.01&label=${label}&name=${encodeURIComponent(name)}&ref=${ref}`,
+      ),
+    );
+    try {
+      const text = document.body.textContent ?? '';
+      expect(text).toContain(name);
+      expect(text).toContain(ref);
+      expect(text).toContain(label);
+      const chip = Array.from(document.querySelectorAll('span')).find(
+        (span) => span.textContent === `Ref ${ref}`,
+      );
+      expect(chip?.className).toContain('[overflow-wrap:anywhere]');
+      expect(chip?.className).toContain('max-w-[220px]');
+      // One live region: pill announces, summary heading does not repeat.
+      expect(
+        document.querySelector('[aria-live="polite"]')?.textContent,
+      ).toContain('Waiting');
+      expect(
+        document
+          .querySelector('#pay-status-heading')
+          ?.getAttribute('aria-live'),
+      ).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('very large amount: headline grouped, QR label exact', async () => {
+    const { cleanup } = await mount(
+      ethLink('amount=123456789.123456789123456789&label=Huge'),
+    );
+    try {
+      const text = document.body.textContent ?? '';
+      expect(text).toContain('123,456,789');
+      const qr = document.querySelector('[aria-label^="QR code to pay"]');
+      expect(qr?.getAttribute('aria-label')).toContain(
+        '123,456,789.123456789123456789 ETH',
+      );
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('1 wei amount reads exact in headline and QR label', async () => {
+    const { cleanup } = await mount(
+      ethLink('amount=0.000000000000000001&label=Tiny'),
+    );
+    try {
+      const text = document.body.textContent ?? '';
+      expect(text).toContain('0.000000000000000001 ETH');
+      const qr = document.querySelector('[aria-label^="QR code to pay"]');
+      expect(qr?.getAttribute('aria-label')).toContain(
+        '0.000000000000000001 ETH',
+      );
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('tiny partial: progressbar speaks less than 1%, amounts exact', async () => {
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([historyTx({ hash: 'iter4-tiny', amountBaseUnits: '1' })]) as never,
+    );
+    const { cleanup } = await mount(btcLink());
+    try {
+      const text = document.body.textContent ?? '';
+      expect(text).toContain('Partially paid');
+      expect(text).toContain('0.00000001 BTC of 0.01 BTC received');
+      expect(text).toContain('0.00000001 BTC');
+      expect(text).toContain('0.00999999 BTC');
+      const bar = document.querySelector('[role="progressbar"]');
+      expect(bar?.getAttribute('aria-valuetext')).toBe('<0.1% received');
+      expect(bar?.getAttribute('aria-valuenow')).toBe('0');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('failed payment alert uses AA error text, not coral destructive', async () => {
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([
+        historyTx({ hash: 'iter4-failed', status: 'failed' }),
+      ]) as never,
+    );
+    const { cleanup } = await mount(btcLink());
+    try {
+      const alert = Array.from(document.querySelectorAll('[role="alert"]')).find(
+        (node) => node.textContent?.includes('payment attempt'),
+      );
+      expect(alert).toBeDefined();
+      expect(alert?.className).toContain('text-error-text');
+      expect(alert?.className).not.toContain('text-destructive');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('expired part-paid copy invoice states Paid, Remaining and Expired', async () => {
+    const writeText = vi.fn(async (_text: string) => undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([
+        historyTx({
+          hash: 'iter4-expired-partial',
+          amountBaseUnits: '400000',
+          timestamp: Date.now(),
+        }),
+      ]) as never,
+    );
+    const { cleanup } = await mount(btcLink(-60));
+    try {
+      expect(document.body.textContent).toContain('Expired');
+      const copy = Array.from(document.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Copy invoice',
+      );
+      await act(async () => {
+        copy?.click();
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      expect(writeText).toHaveBeenCalledTimes(1);
+      const copied = writeText.mock.calls[0]?.[0] ?? '';
+      expect(copied).toContain('Status: Expired');
+      expect(copied).toContain('Paid: 0.004 BTC');
+      expect(copied).toContain('Remaining: 0.006 BTC');
+      expect(copied).toContain('Total: 0.01 BTC');
+      // Print portal agrees with the copied text.
+      const printed =
+        document.body.querySelector('.bawa-print-invoice')?.textContent ?? '';
+      expect(printed).toContain('Expired');
+      expect(printed).toContain('Remaining');
+      expect(printed).toContain('0.006 BTC');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('address toggle and technical summary are keyboard focusable', async () => {
+    const { cleanup } = await mount(btcLink());
+    try {
+      const toggle = document.querySelector<HTMLButtonElement>(
+        'button[aria-expanded]',
+      );
+      expect(toggle).not.toBeNull();
+      toggle?.focus();
+      expect(document.activeElement).toBe(toggle);
+      // B-15/B-22: payer invoice starts collapsed behind a
+      // focusable Show toggle; no permanent Technical details
+      // disclosure duplicating the address.
+      expect(document.body.textContent).not.toContain('Technical details');
+      const showInvoice = Array.from(document.querySelectorAll('button')).find(
+        (button) => button.getAttribute('aria-label') === 'Show invoice details',
+      );
+      expect(showInvoice).toBeDefined();
+      showInvoice?.focus();
+      expect(document.activeElement).toBe(showInvoice);
+    } finally {
+      await cleanup();
+    }
+  });
+});
+
+describe('A2/B-01 watcher integrity (iter7)', () => {
+  it('B-01: no QR before the first check settles, checking state instead', async () => {
+    let resolveCheck: (value: unknown) => void = () => undefined;
+    vi.mocked(getRecentActivity).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCheck = resolve as (value: unknown) => void;
+        }) as never,
+    );
+    const { cleanup } = await mount(btcLink());
+    try {
+      // First check still in flight: no scannable code, no
+      // open-in-wallet, an honest checking state.
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+      expect(document.body.textContent).toContain('Checking payment status');
+      expect(document.body.textContent).toContain("don't pay again");
+      await act(async () => {
+        resolveCheck(okHistory([]));
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
+      expect(document.body.textContent).toContain('Scan to pay');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('iter17: a hung first check settles at the deadline, QR + last-known, late success clears', async () => {
+    let resolveCheck: (value: unknown) => void = () => undefined;
+    vi.mocked(getRecentActivity).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCheck = resolve as (value: unknown) => void;
+        }) as never,
+    );
+    const { cleanup } = await mount(btcLink());
+    try {
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_000);
+      });
+      // Deadline: gate settles as a failed check, not a blank wait.
+      expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
+      expect(document.body.textContent).toContain("Couldn't check");
+      expect(document.body.textContent).toContain('last known');
+      await act(async () => {
+        resolveCheck(okHistory([]));
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(document.body.textContent).not.toContain("Couldn't check");
+      expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('A2: a transient watch error keeps a partial payment and its remainder QR', async () => {
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([historyTx({ amountBaseUnits: '665600' })]) as never,
+    );
+    const { cleanup } = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain('Partially paid');
+      expect(document.body.textContent).toContain('Remaining0.003344 BTC');
+      // Next poll fails (429): the known partial must not blank
+      // back to Waiting with the full-amount QR.
+      vi.mocked(getRecentActivity).mockResolvedValue({
+        status: 'unavailable',
+        reason: 'HTTP 429',
+      } as never);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_000);
+      });
+      expect(document.body.textContent).toContain('Partially paid');
+      expect(document.body.textContent).toContain('Remaining0.003344 BTC');
+      expect(document.body.textContent).toContain("Couldn't check");
+      expect(document.body.textContent).toContain('last known');
+      const qr = document.querySelector('[aria-label^="QR code to pay"]');
+      expect(qr?.getAttribute('aria-label')).toContain('0.003344 BTC');
+      // Recovery: the next good read clears the error, same state.
+      vi.mocked(getRecentActivity).mockResolvedValue(
+        okHistory([historyTx({ amountBaseUnits: '665600' })]) as never,
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_000);
+      });
+      expect(document.body.textContent).toContain('Partially paid');
+      expect(document.body.textContent).not.toContain("Couldn't check");
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('A2: a transient error keeps a detected payment detected, no QR', async () => {
+    // A6: verdicts now fetch for settling too; an unconfirmed
+    // payment's verdict is included/not-eligible, not the default
+    // confirmed mock.
+    vi.mocked(assessPaymentTx).mockReturnValue({
+      state: 'included', settlementEligible: false,
+      confirmations: 1, reason: 'test: included',
+    } as never);
+    // Completed is terminal (polling stops, no Check again), so the
+    // reachable demotion is settling -> error -> Waiting + QR.
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([historyTx({ status: 'pending' })]) as never,
+    );
+    const { cleanup } = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain('Detected — confirming');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+      vi.mocked(getRecentActivity).mockResolvedValue({
+        status: 'unavailable',
+        reason: 'HTTP 429',
+      } as never);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_000);
+      });
+      expect(document.body.textContent).toContain('Detected — confirming');
+      expect(document.body.textContent).toContain("don't resend");
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+});
+
+describe('iter8 A1/A6/B-02/B-03/B-05', () => {
+  function link(chain: string, to: string, amount: string): string {
+    const exp = Math.floor(Date.now() / 1000) + 1800;
+    return `/pay?chain=${chain}&to=${to}&amount=${amount}&label=Test&exp=${exp}&id=iter8-page`;
+  }
+  function mockClipboard() {
+    const writeText = vi.fn(async (_text: string) => undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText }, configurable: true,
+    });
+    return writeText;
+  }
+  async function clickCopyAmount() {
+    const copy = Array.from(document.querySelectorAll('button')).find(
+      (button) => button.getAttribute('aria-label') === 'Copy amount',
+    );
+    await act(async () => {
+      copy?.click();
+      await vi.advanceTimersByTimeAsync(10);
+    });
+  }
+
+  it('A1: >=1000 amount — headline grouped, Copy amount and Open URI ungrouped', async () => {
+    const writeText = mockClipboard();
+    const { cleanup } = await mount(link('eth', ETH_ADDRESS, '1000.5'));
+    try {
+      expect(document.body.textContent).toContain('1,000.5');
+      const open = Array.from(document.querySelectorAll('a')).find(
+        (a) => a.textContent === 'Open in wallet',
+      );
+      expect(open?.getAttribute('href')).toContain('value=1000500000000000000000');
+      await clickCopyAmount();
+      expect(writeText.mock.calls[0]?.[0]).toBe('1000.5');
+    } finally { await cleanup(); }
+  });
+
+  it('A1: DOGE BIP-21 URI amount ungrouped; TRX copy amount ungrouped', async () => {
+    const writeText = mockClipboard();
+    const doge = await mount(link('doge', 'DU5VEHzdNfQWUnonpHkXVchYqi1mqC3S8K', '1000.5'));
+    try {
+      const open = Array.from(document.querySelectorAll('a')).find(
+        (a) => a.textContent === 'Open in wallet',
+      );
+      expect(open?.getAttribute('href')).toContain('amount=1000.5');
+      expect(open?.getAttribute('href')).not.toContain('1%2C000');
+    } finally { await doge.cleanup(); }
+    const trx = await mount(link('trx', 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', '1000.5'));
+    try {
+      await clickCopyAmount();
+      expect(writeText.mock.calls.at(-1)?.[0]).toBe('1000.5');
+    } finally { await trx.cleanup(); }
+  });
+
+  it('A6: verdict is fetched for a partial; a reverted partial is uncredited', async () => {
+    vi.mocked(assessPaymentTx).mockReturnValue({
+      state: 'reverted', settlementEligible: false,
+      confirmations: 0, reason: 'test: reverted',
+    } as never);
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([historyTx({ amountBaseUnits: '665600' })]) as never,
+    );
+    const { cleanup } = await mount(btcLink());
+    try {
+      expect(vi.mocked(fetchPaymentChainView)).toHaveBeenCalled();
+      const text = document.body.textContent ?? '';
+      expect(text).not.toContain('Partially paid');
+      expect(text).toContain('1 payment attempt failed');
+      expect(text).toContain('network fee may still have');
+    } finally { await cleanup(); }
+  });
+
+  it('A6: pending partial names that Remaining assumes confirmation', async () => {
+    vi.mocked(assessPaymentTx).mockReturnValue({
+      state: 'included', settlementEligible: false,
+      confirmations: 1, reason: 'test: included',
+    } as never);
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([historyTx({ amountBaseUnits: '665600', status: 'pending' })]) as never,
+    );
+    const { cleanup } = await mount(btcLink());
+    try {
+      const text = document.body.textContent ?? '';
+      expect(text).toContain('Partially paid');
+      expect(text).toContain('still confirming');
+    } finally { await cleanup(); }
+  });
+
+  it('B-05: address pill copies; no Show/Hide toggle (simplify)', async () => {
+    const { cleanup } = await mount(btcLink());
+    try {
+      const pill = document.querySelector('button[aria-label^="Copy address"]');
+      expect(pill).not.toBeNull();
+      expect(document.body.textContent).not.toContain('Show');
+      expect(document.body.textContent).toContain(BTC_GENESIS);
+    } finally { await cleanup(); }
+  });
+
+  it('B-03: focus moves to the summary heading when the QR card unmounts', async () => {
+    // A6: verdicts now fetch for settling too; an unconfirmed
+    // payment's verdict is included/not-eligible, not the default
+    // confirmed mock.
+    vi.mocked(assessPaymentTx).mockReturnValue({
+      state: 'included', settlementEligible: false,
+      confirmations: 1, reason: 'test: included',
+    } as never);
+    const { cleanup } = await mount(btcLink());
+    try {
+      const open = Array.from(document.querySelectorAll('a')).find(
+        (a) => a.textContent === 'Open in wallet',
+      ) as HTMLAnchorElement | undefined;
+      open?.focus();
+      expect(document.activeElement).toBe(open);
+      vi.mocked(getRecentActivity).mockResolvedValue(
+        okHistory([historyTx({ status: 'pending' })]) as never,
+      );
+      await act(async () => { await vi.advanceTimersByTimeAsync(3_000); });
+      expect(document.body.textContent).toContain('Detected — confirming');
+      expect(document.activeElement?.id).toBe('pay-status-heading');
+    } finally { await cleanup(); }
+  });
+
+  it('B-03: loading into a partial does not grab focus', async () => {
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([historyTx({ amountBaseUnits: '665600' })]) as never,
+    );
+    const { cleanup } = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain('Partially paid');
+      expect(document.activeElement).toBe(document.body);
+    } finally { await cleanup(); }
+  });
+
+  it('B-02: waiting pauses at 60s with a plain sentence, not "updates itself"', async () => {
+    const { cleanup } = await mount(btcLink());
+    try {
+      await act(async () => { await vi.advanceTimersByTimeAsync(63_000); });
+      const text = document.body.textContent ?? '';
+      expect(text).toContain('Auto-checking paused — use Check again');
+      expect(text).not.toContain('updates itself');
+    } finally { await cleanup(); }
+  });
+
+  it('B-02: part-paid keeps auto-checking past 60s', async () => {
+    vi.mocked(getRecentActivity).mockResolvedValue(
+      okHistory([historyTx({ amountBaseUnits: '665600' })]) as never,
+    );
+    const { cleanup } = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain('Partially paid');
+      await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
+      const text = document.body.textContent ?? '';
+      expect(text).toContain('Partially paid');
+      expect(text).not.toContain('Auto-checking paused');
+    } finally { await cleanup(); }
+  });
+});
+
+describe('iter9 A5/B-04 (preview)', () => {
+  const solBalance = (valueBaseUnits: string) => ({
+    status: 'ok',
+    data: {
+      chain: 'sol', address: SOL_ADDRESS, networkId: 'test',
+      valueBaseUnits, decimals: 6, source: 'test',
+      fetchedAt: Date.now(),
+    },
+    source: 'test', fetchedAt: Date.now(),
+  }) as never;
+  const solLink = () => {
+    const exp = Math.floor(Date.now() / 1000) + 1800;
+    return `/pay?chain=sol&to=${SOL_ADDRESS}&amount=25&token=${USDC_SOL}` +
+      `&dec=6&sym=USDC&label=SOL%20USDC%20payment&exp=${exp}&id=iter9-a5`;
+  };
+
+  it('A5: merchant collecting a paid balance-watch invoice keeps Paid, no QR', async () => {
+    vi.mocked(fetchTokenBalance).mockResolvedValue(solBalance('25000000'));
+    const { cleanup } = await mount(solLink());
+    try {
+      expect(document.body.textContent).toContain('Paid');
+      // Merchant sweeps: balance drops to zero, page re-polls.
+      vi.mocked(fetchTokenBalance).mockResolvedValue(solBalance('0'));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      expect(document.body.textContent).toContain('Paid');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('A5: a swept partial keeps its received floor', async () => {
+    vi.mocked(fetchTokenBalance).mockResolvedValue(solBalance('10000000'));
+    const { cleanup } = await mount(solLink());
+    try {
+      expect(document.body.textContent).toContain('Partially paid');
+      expect(document.body.textContent).toContain('15 USDC');
+      vi.mocked(fetchTokenBalance).mockResolvedValue(solBalance('0'));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      expect(document.body.textContent).toContain('Partially paid');
+      expect(document.body.textContent).toContain('15 USDC');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('B-04 clean UI: no network warning box; merchant line under header', async () => {
+    const exp = Math.floor(Date.now() / 1000) + 1800;
+    const link = `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01` +
+      `&label=Sample%20mug&name=Test%20Merchant&exp=${exp}&id=iter9-b04`;
+    const { cleanup } = await mount(link);
+    try {
+      const text = document.body.textContent ?? '';
+      expect(text).toContain('Not verified');
+      // Clean UI (owner 2026-12-24): no warning boxes displayed;
+      // network safety logic stays behind the scenes.
+      expect(document.querySelector('.pay-warning')).toBeNull();
+      expect(text).toContain('Open in wallet');
+    } finally {
+      await cleanup();
+    }
+  });
+});
+
+describe('iter10 B-11/B-12 (preview)', () => {
+  it('B-11: TRON QR names Bawa Send, with an Open Bawa Send primary action', async () => {
+    const exp = Math.floor(Date.now() / 1000) + 1800;
+    const { cleanup } = await mount(
+      `/pay?chain=trx&to=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&amount=10&label=Test&exp=${exp}&id=iter10-b11`,
+    );
+    try {
+      const text = document.body.textContent ?? '';
+      expect(text).toContain('Scan to open Bawa Send');
+      expect(text).toContain('has no wallet payment code');
+      expect(text).toContain('copy the amount and address');
+      const open = Array.from(document.querySelectorAll('a')).find(
+        (a) => a.textContent === 'Open Bawa Send',
+      );
+      expect(open?.getAttribute('href')).toContain('/send?');
+      expect(
+        Array.from(document.querySelectorAll('a')).some(
+          (a) => a.textContent === 'Open in wallet',
+        ),
+      ).toBe(false);
+      const qr = document.querySelector('svg[aria-label*="Bawa Send"]');
+      expect(qr).not.toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('B-12: expiry shows absolute time and warns under a minute', async () => {
+    const exp = Math.floor(Date.now() / 1000) + 45;
+    const { cleanup } = await mount(
+      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=Test&exp=${exp}&id=iter10-b12`,
+    );
+    try {
+      const text = document.body.textContent ?? '';
+      expect(text).toMatch(/Expires in 0:\d\d \(at \d\d:\d\d\)/);
+      expect(text).toContain('Less than a minute left');
     } finally {
       await cleanup();
     }

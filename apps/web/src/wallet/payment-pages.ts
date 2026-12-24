@@ -26,25 +26,26 @@
 // forces `expired` while the page is underpaid. A success state is
 // never shown before on-chain confirmation.
 //
-// Amounts are compared as bigint base units — never floats. All
-// user-facing amounts show human + atomic form (the OKX rule):
-// `0.0004 USDC (400)`.
+// Amounts are compared as bigint base units — never floats.
+// Headlines show the human form (capped, approx-marked when
+// trimmed, never rounded up); the exact form lives in the QR
+// payload, Copy amount, print and technical details.
 //
 // No key value is ever logged, put in a URL, or printed by a test.
 // Tests use fixture addresses and amounts only.
 import { CHAINS, SUPPORTED_CHAINS, chainConfig, type ChainId } from './chains';
 import { BTC_CONFIRMATIONS_REQUIRED } from '../engine/confirmation-policy';
-import { CHAIN_DECIMALS, decimalToBaseUnits, formatNativeAmount, formatNativeAmountCapped } from './chain-amount-format';
+import { CHAIN_DECIMALS, canonicalDecimalAmountText, decimalToBaseUnits, formatNativeAmount, formatNativeAmountCapped } from './chain-amount-format';
 import { detectAddressFormat } from './address-detection';
 import { isValidStarknetAddress } from '../engine/starknet-derive';
 import { isValidProvenanceAddress } from '../engine/provenance-address';
 import { isValidTestnetBtcAddress, isValidTestnetTonAddress } from './devnet';
-import { appBasePath } from './payment-links';
+import { appBasePath, isPaymentAmountTooLarge, isValidPaymentToken } from './payment-links';
 import { DEFAULT_TOKENS, type TokenRecord } from './tokens';
 import { isPayablePaymentChain, paymentTokenWatch } from './payment-chains';
 import type { PaymentPolicyVerdict } from './payment-confirmation';
 import { cleanDisplayText, hasUnsafeUrlChars, isSafeHttpsUrl } from './guards';
-import { sameContract } from './identity';
+import { contractIdentity, sameAddress, sameContract } from './identity';
 
 /**
  * Batch 4 (enable-all, payment/invoice remake): the merchant options
@@ -70,14 +71,77 @@ export interface PaymentPageOptions {
 }
 
 export const PAYMENT_REFERENCE_MAX_LENGTH = 64;
+/** Iter5: bound the typed amount/price text. 100 chars is far past
+ * any real supply (the huge-amount fixture is 27) and keeps the
+ * payment URI inside QR capacity; longer reads as invalid, never
+ * a render crash. */
+export const PAYMENT_AMOUNT_MAX_LENGTH = 100;
 export const PAYMENT_MERCHANT_NAME_MAX_LENGTH = 60;
 export const PAYMENT_SUPPORT_MAX_LENGTH = 200;
 export const PAYMENT_REDIRECT_MAX_LENGTH = 500;
 export const PAYMENT_TOLERANCE_MAX_BPS = 500;
 export const PAYMENT_TOLERANCE_OPTIONS_BPS: readonly number[] = [0, 50, 100, 200];
 
+/**
+ * A32: the one plain-decimal form a link amount may travel in.
+ * Typed input keeps the locale grammar (1,50 / 1,000 / .5 / +5 /
+ * unicode digits), but a link amount is read by merchant systems
+ * whose parsers disagree on those forms — so build and parse both
+ * rewrite to plain decimal (1.5 / 1000 / 0.5 / 5) and the copied
+ * link and invoice never preserve the ambiguous form. Null when
+ * the text is not an amount at all.
+ */
+export function canonicalPaymentAmountText(amount: string): string | null {
+  const canonical = canonicalDecimalAmountText(amount);
+  if (canonical === null) return null;
+  const [whole = '', fraction = ''] = canonical.split('.');
+  const wholePart = whole.replace(/^0+(?=\d)/, '') || '0';
+  const fractionPart = fraction.replace(/0+$/, '');
+  return fractionPart === '' ? wholePart : `${wholePart}.${fractionPart}`;
+}
+
 function isHttpsUrl(value: string): boolean {
   return isSafeHttpsUrl(value, PAYMENT_REDIRECT_MAX_LENGTH);
+}
+
+/**
+ * A22: the identity key for one payable token. EVM hex contracts
+ * are case-insensitive; base58 contracts (SPL mints, TON/TRX)
+ * are not — two mints differing only by letter case are
+ * distinct tokens and must never collapse into one option.
+ * contractIdentity applies exactly that chain-aware rule.
+ */
+export function paymentOptionKey(
+  chain: ChainId,
+  tokenContract?: string,
+): string {
+  return `${chain}:${tokenContract === undefined ? 'native' : contractIdentity(chain, tokenContract)}`;
+}
+
+/**
+ * A21: a provider-supplied explorer URL is rendered as an href
+ * and copied into invoices. Only a bounded https URL with no
+ * unsafe characters may do either; anything else (javascript:,
+ * a newline forging invoice lines, a megabyte string) is no
+ * explorer link at all.
+ */
+export function safeExplorerUrl(value: string | null | undefined): string | null {
+  if (value === null || value === undefined) return null;
+  return isSafeHttpsUrl(value, 2_048) && !hasUnsafeUrlChars(value)
+    ? value
+    : null;
+}
+
+/**
+ * A21: a provider fee is display-only enrichment. A malformed
+ * or unbounded fee (negative, decimal, empty, a million digits)
+ * must drop the fee row, never crash the Paid screen inside
+ * formatNativeAmount.
+ */
+export function isValidProviderBaseUnits(
+  value: string | null | undefined,
+): value is string {
+  return typeof value === 'string' && /^\d{1,80}$/.test(value);
 }
 
 /**
@@ -97,18 +161,30 @@ export function isSupportContact(value: string): boolean {
   );
 }
 
+/**
+ * True when display text carries nothing a payer can read: blank,
+ * or only control/bidi characters cleanDisplayText strips. The
+ * builder writes the cleaned form into the link, so validating
+ * the raw form alone let a bidi-only name/label/symbol build a
+ * link whose cleaned field was empty — a link parse then
+ * rejected (or, for a symbol, rendered with no symbol at all).
+ */
+function isBlankDisplayText(value: string, maxLength: number): boolean {
+  return cleanDisplayText(value, maxLength) === '';
+}
+
 /** Validate merchant options before a link is built; throws on the first failure. */
 export function validatePaymentOptions(options: PaymentPageOptions): void {
   if (
     options.reference !== undefined &&
-    (options.reference.trim() === '' ||
+    (isBlankDisplayText(options.reference, PAYMENT_REFERENCE_MAX_LENGTH) ||
       options.reference.length > PAYMENT_REFERENCE_MAX_LENGTH)
   ) {
     throw new Error('Invalid payment reference.');
   }
   if (
     options.merchantName !== undefined &&
-    (options.merchantName.trim() === '' ||
+    (isBlankDisplayText(options.merchantName, PAYMENT_MERCHANT_NAME_MAX_LENGTH) ||
       options.merchantName.length > PAYMENT_MERCHANT_NAME_MAX_LENGTH)
   ) {
     throw new Error('Invalid merchant name.');
@@ -155,6 +231,29 @@ function appendPaymentOptions(query: URLSearchParams, options: PaymentPageOption
  * a hand-edited link can never smuggle a javascript: redirect or an
  * unbounded tolerance onto the payer page.
  */
+/**
+ * A11: a money link must not have two readings. URLSearchParams.get
+ * is first-wins; a merchant bot/server parser that takes the last
+ * value (common in several stacks) would reconcile a different
+ * amount/address/tolerance from the same link. Any duplicated
+ * singleton key is an invalid link. `opt` is the one repeatable
+ * key (multi specific mode) and is never in the singleton list.
+ */
+function hasDuplicateSingletonKey(
+  query: URLSearchParams,
+  keys: readonly string[],
+): boolean {
+  const seen = new Set<string>();
+  for (const key of query.keys()) {
+    if (!keys.includes(key) && !key.startsWith('a_')) continue;
+    if (seen.has(key)) return true;
+    seen.add(key);
+  }
+  return false;
+}
+
+const PAYMENT_OPTION_KEYS = ['ref', 'name', 'redir', 'support', 'tol'] as const;
+
 function parsePaymentOptions(
   query: URLSearchParams,
 ): { ok: true; options: PaymentPageOptions } | { ok: false; reason: string } {
@@ -201,8 +300,13 @@ function parsePaymentOptions(
  */
 export function buildReturnUrl(
   redirectUrl: string,
-  facts: { id: string; reference?: string; txHash?: string | null; status: string },
+  facts: { id: string; reference?: string; txHash?: string | null; status: 'paid' },
 ): string {
+  // P3: a paid return is built only for a confirmed payment. The
+  // type says so; this runtime check holds for JS callers too —
+  // no caller can mint a bawa_status=paid return for a settling,
+  // partial or otherwise unconfirmed payment.
+  if (facts.status !== 'paid') throw new Error('Invalid return status.');
   // Iter53: never navigate to a non-https or credential
   // return URL, even if a caller bypasses link parsing.
   if (!isHttpsUrl(redirectUrl)) throw new Error('Invalid return URL.');
@@ -239,8 +343,20 @@ export interface PaymentPageParams extends PaymentPageOptions {
    * their exp and keep parsing and expiring exactly as before.
    */
   expiresAtMs: number | null;
-  /** Creation time as Unix epoch milliseconds (record-keeping only). */
-  createdAtMs: number;
+  /**
+   * P3/A24: creation time carried IN the link (iat), epoch ms.
+   * Transfers timestamped before it (minus a clock-skew margin)
+   * are an earlier payment to a reused address, never this
+   * invoice's payment. `null` = unknown age: a legacy link issued
+   * before iat existed. Unknown age is stated, never repaired
+   * with a synthetic parse-time timestamp — such a link keeps
+   * completing on a confirmed payment, with a warning and no
+   * auto-redirect (see derivePaymentStatus). A crafted link can
+   * backdate iat; a self-contained link cannot prove its own age
+   * (no server, no signature), so this stops honest reuse and
+   * second invoices, not forgery.
+   */
+  createdAtMs: number | null;
 }
 
 export type PaymentPageLinkResult =
@@ -267,6 +383,29 @@ export function paymentPollIntervalMs(chain: ChainId): number {
 }
 /** …for at most this long per auto-check run, then pause and offer "Check again" (OKX a2a pattern). */
 export const PAYMENT_POLL_BUDGET_MS = 60_000;
+/**
+ * B-02: while a payment is settling or part-paid, confirmation
+ * commonly takes longer than the 60 s budget (ETH finalised is
+ * ~13 min) — the page promised "updates itself" then quietly
+ * froze. In those states auto-checking continues up to this
+ * longer bound, then pauses with a plain sentence and the
+ * Check again button. Waiting (nothing seen) keeps the 60 s
+ * budget: no money is in flight yet.
+ */
+export const PAYMENT_POLL_EXTENDED_BUDGET_MS = 15 * 60_000;
+/**
+ * Iter17: bound on the B-01 first-check gate. Each history fetch
+ * times out at 10 s, but a check chains several (deep-scan pages,
+ * endpoint fallbacks, shallow poll), so a hung RPC held the QR
+ * for 45 s+ in the iter17 probe — and past the 60 s poll budget
+ * the page then paused without ever re-checking. After this
+ * deadline the gate settles exactly as a failed check does (QR +
+ * "couldn't check — last known status"); the in-flight check
+ * still lands and updates the state when it finishes. 20 s is
+ * two fetch timeouts: a slow-but-alive deep scan plus shallow
+ * poll normally settles inside it.
+ */
+export const PAYMENT_FIRST_CHECK_DEADLINE_MS = 20_000;
 
 /**
  * Payer-page history window (B2): one deep-scan page holds this many
@@ -291,6 +430,27 @@ function isSupportedChain(value: string): value is ChainId {
   return (SUPPORTED_CHAINS as readonly string[]).includes(value);
 }
 
+/**
+ * The verified default token for this contract, when Bawa knows it.
+ * Symbol and decimals in the link are editable text: a known
+ * contract must never be relabelled (USDC shown as BTC) or
+ * redenominated (dec=18 on a 6-decimal token) by the link.
+ */
+export function knownPaymentToken(params: PaymentPageParams): TokenRecord | null {
+  if (params.tokenContract === undefined) return null;
+  return knownTokenFor(params.chain, params.tokenContract);
+}
+
+/** The verified default token for a (chain, contract) pair, if Bawa knows it. */
+function knownTokenFor(chain: ChainId, contract: string): TokenRecord | null {
+  return (
+    DEFAULT_TOKENS.find(
+      (token) =>
+        token.chain === chain && sameContract(token.chain, token.contract, contract),
+    ) ?? null
+  );
+}
+
 /** Decimals this payment is denominated in: the token's, else the native coin's. */
 export function paymentDecimals(params: PaymentPageParams): number {
   if (params.tokenContract !== undefined && params.tokenDecimals === undefined) {
@@ -304,13 +464,23 @@ export function paymentDecimals(params: PaymentPageParams): number {
     );
   }
   return params.tokenContract !== undefined
-    ? (params.tokenDecimals as number)
+    ? (knownPaymentToken(params)?.decimals ??
+      (params.tokenDecimals as number))
     : CHAIN_DECIMALS[params.chain];
 }
 
-/** Display symbol: the token's, else the chain's native symbol. */
+/** Display symbol: the known token's, else the link's, else the native symbol. */
 export function paymentSymbol(params: PaymentPageParams): string {
-  return params.tokenSymbol ?? chainConfig(params.chain).symbol;
+  // An unknown token with no symbol in the link must not borrow
+  // the native coin's symbol: "25 ETH" beside a token contract
+  // reads as the native coin, warning strip or not.
+  // A10: a native coin's symbol is the chain's own, always — a
+  // link-supplied symbol beside no contract must not relabel ETH
+  // as BTC (the multi opt=eth|BTC|| form of the same hole).
+  if (params.tokenContract === undefined) {
+    return chainConfig(params.chain).symbol;
+  }
+  return knownPaymentToken(params)?.symbol ?? params.tokenSymbol ?? 'Token';
 }
 
 /** Expected amount in base units, or null when the amount is invalid for these decimals. */
@@ -322,6 +492,103 @@ export function paymentExpectedBaseUnits(params: PaymentPageParams): string | nu
 export function formatPaymentAmount(params: PaymentPageParams, baseUnits: string): string {
   const decimals = paymentDecimals(params);
   return `${formatNativeAmount(baseUnits, decimals)} ${paymentSymbol(params)} (${baseUnits})`;
+}
+
+/**
+ * Iter80 payment polish (preview): the amount a payer reads in a
+ * headline — capped at 6 fraction digits, prefixed with \u2248 when
+ * the cap actually trims, never rounded up. Exact values stay in
+ * the copy action, the QR payload and the technical details; the
+ * word "exactly" is never shown beside this rounded form.
+ */
+export function formatHumanAmountNumber(
+  baseUnits: string,
+  decimals: number,
+): string {
+  const full = formatNativeAmount(baseUnits, decimals);
+  const dot = full.indexOf('.');
+  if (dot === -1) return full;
+  const integerPart = full.slice(0, dot).replace(/,/g, '');
+  const fraction = full.slice(dot + 1);
+  // Whole amounts cap at 6 fraction digits; sub-unit amounts keep
+  // four significant digits so a tiny BTC tip never reads as a
+  // different, smaller number (0.00001234 stays 0.00001234).
+  let allowed = 6;
+  if (integerPart === '0') {
+    const firstSignificant = fraction.search(/[1-9]/);
+    if (firstSignificant >= 0) {
+      allowed = Math.max(6, firstSignificant + 4);
+    }
+  }
+  const capped = formatNativeAmountCapped(baseUnits, decimals, allowed);
+  return capped === full ? full : `\u2248 ${capped}`;
+}
+
+export function formatHumanPaymentAmount(
+  params: Pick<PaymentPageParams, 'chain' | 'tokenContract' | 'tokenDecimals' | 'tokenSymbol'>,
+  baseUnits: string,
+): string {
+  const decimals = paymentDecimals(params as PaymentPageParams);
+  return `${formatHumanAmountNumber(baseUnits, decimals)} ${paymentSymbol(params as PaymentPageParams)}`;
+}
+
+/**
+ * Exact amount text grouped for reading: integer part in threes
+ * ("12500 ETH" -> "12,500 ETH") and, B-25, a long fraction in
+ * fours separated by thin spaces so a tiny amount's significant
+ * digits can be counted ("0.000000000000000001" reads in blocks).
+ * Display only — copy/QR values never pass through here, and a
+ * fraction of 8 digits or fewer is left exactly as written.
+ */
+export function groupExactAmountText(text: string): string {
+  const match = /^(\d+)(\.(\d+))?(\s+\S.*)?$/.exec(text.trim());
+  if (match === null) return text;
+  const integer = (match[1] ?? '').replace(/^0+(?=\d)/, '');
+  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fraction = match[3] ?? '';
+  const groupedFraction =
+    fraction.length > 8
+      ? `.${fraction.replace(/(\d{4})(?=\d)/g, '$1\u2009')}`
+      : (match[2] ?? '');
+  return `${grouped}${groupedFraction}${match[4] ?? ''}`;
+}
+
+/** Paid share as a whole percentage 0-100, from base units. */
+export function paymentProgressPercent(
+  receivedBaseUnits: string,
+  expectedBaseUnits: string,
+): number {
+  if (!/^\d+$/.test(receivedBaseUnits) || !/^\d+$/.test(expectedBaseUnits)) return 0;
+  const expected = BigInt(expectedBaseUnits);
+  if (expected === 0n) return 0;
+  const received = BigInt(receivedBaseUnits);
+  if (received >= expected) return 100;
+  return Number((received * 100n) / expected);
+}
+
+/**
+ * B-25 + iter35 P2-5: received share for display with one
+ * decimal, rounded like the amounts beside it (66.56% reads
+ * "66.6", matching 0.006656 of 0.01) but capped at 99.9 while
+ * the payment is still short, so it never reads as complete.
+ */
+export function paymentProgressPercentText(
+  receivedBaseUnits: string,
+  expectedBaseUnits: string,
+): string {
+  if (!/^\d+$/.test(receivedBaseUnits) || !/^\d+$/.test(expectedBaseUnits)) return '0';
+  const expected = BigInt(expectedBaseUnits);
+  if (expected === 0n) return '0';
+  const received = BigInt(receivedBaseUnits);
+  if (received >= expected) return '100';
+  const tenths = Math.min(
+    999,
+    Number((received * 1000n + expected / 2n) / expected),
+  );
+  if (tenths === 0) return '<0.1';
+  const whole = Math.floor(tenths / 10);
+  const tenth = tenths % 10;
+  return tenth === 0 ? String(whole) : `${whole}.${tenth}`;
 }
 
 /**
@@ -406,6 +673,61 @@ function isChainScopedPaymentAddress(chain: string, address: string): boolean {
   if (isStarknetPaymentAddress(chain, value)) return true;
   if (chain === 'sui') return /^0x[0-9a-fA-F]{64}$/.test(value);
   if (chain === 'provenance') return isValidProvenanceAddress(value);
+  // Iter16 matrix: Aptos was missing from this carve-out, so a
+  // legacy single-chain Aptos link (0x + 64 hex, read as a
+  // secret) was refused at build and parse while the multi form
+  // accepted it. Same scoped rule and shape as the multi path.
+  if (chain === 'aptos') return /^0x[0-9a-fA-F]{1,64}$/.test(value);
+  return false;
+}
+
+/**
+ * Round 89: the zero address is a burn address on every 0x chain
+ * (EVM, Ronin form, Aptos, Starknet, Sui) — a payment sent there
+ * is lost for good, and no merchant wallet sits behind it. A link
+ * naming it (hand-edited or a creation bug) must refuse, never
+ * render a payable QR. The same value as a token contract names
+ * no token at all.
+ */
+function isZeroHexAddress(value: string): boolean {
+  const trimmed = value.trim().toLowerCase();
+  if (trimmed.startsWith('ronin:')) return /^0{40}$/.test(trimmed.slice(6));
+  return /^0x0+$/.test(trimmed);
+}
+
+/**
+ * A14: a token contract as it may appear in a link — no
+ * whitespace anywhere (a padded known contract could defeat
+ * the verified-token lookup and reopen relabelling, and the
+ * URI builder refuses it, degrading the QR to a broken send
+ * link under "exact amount" wording) and the chain's own
+ * contract format, the same check buildPaymentUri applies.
+ */
+function isValidLinkTokenContract(chain: ChainId, contract: string): boolean {
+  return (
+    contract.length <= 512 &&
+    !/\s/.test(contract) &&
+    !isZeroHexAddress(contract) &&
+    isValidPaymentToken(chain, contract)
+  );
+}
+
+/**
+ * Round 94: the same refusal for the non-0x chains' zero/burn
+ * forms, each verified payable in a probe before this fix —
+ * TRON zero, the Bitcoin burn address, TON zero (friendly and
+ * raw forms), Solana system-program address. Exact known
+ * values only; no pattern that could refuse a real wallet.
+ */
+function isZeroOrBurnAddress(chain: string, value: string): boolean {
+  if (isZeroHexAddress(value)) return true;
+  const trimmed = value.trim();
+  if (chain === 'trx') return trimmed === 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb';
+  if (chain === 'btc') return trimmed === '1111111111111111111114oLvT2';
+  if (chain === 'sol') return trimmed === '11111111111111111111111111111111';
+  if (chain === 'ton') {
+    return /^0:0{64}$/.test(trimmed) || /^[EU]QA{43}[A-Za-z0-9_-]{3}$/.test(trimmed);
+  }
   return false;
 }
 
@@ -426,6 +748,9 @@ export function validatePaymentPageParams(params: PaymentPageParams): void {
   if (!isSupportedChain(params.chain)) {
     throw new Error('Unknown payment chain.');
   }
+  if (isZeroOrBurnAddress(params.chain, params.address)) {
+    throw new Error('Invalid payment address.');
+  }
   const format = detectAddressFormat(params.address.trim());
   if (format === null || format.kind === 'secret') {
     // Starknet carve-out (see isStarknetPaymentAddress): build must
@@ -444,7 +769,9 @@ export function validatePaymentPageParams(params: PaymentPageParams): void {
     throw new Error('Invalid payment address.');
   }
   if (params.tokenContract !== undefined) {
-    if (params.tokenContract.trim() === '') {
+    // A14: whitespace / wrong-chain-format contracts are refused
+    // at build, exactly as parse refuses them.
+    if (!isValidLinkTokenContract(params.chain, params.tokenContract)) {
       throw new Error('Invalid payment token.');
     }
     if (
@@ -457,17 +784,34 @@ export function validatePaymentPageParams(params: PaymentPageParams): void {
     }
     if (
       params.tokenSymbol !== undefined &&
-      (params.tokenSymbol.trim() === '' || params.tokenSymbol.length > 12)
+      (isBlankDisplayText(params.tokenSymbol, 12) || params.tokenSymbol.length > 12)
     ) {
       throw new Error('Invalid payment token symbol.');
     }
+  }
+  if (
+    params.tokenContract === undefined &&
+    ((params.tokenSymbol !== undefined &&
+      params.tokenSymbol !== chainConfig(params.chain).symbol) ||
+      params.tokenDecimals !== undefined)
+  ) {
+    // A10/A11: symbol/decimals beside no contract are a relabel
+    // attempt or an ambiguous link — never build one.
+    throw new Error('Invalid payment token.');
+  }
+  if (params.amount.trim().length > PAYMENT_AMOUNT_MAX_LENGTH) {
+    throw new Error('Invalid payment amount.');
   }
   const expected = paymentExpectedBaseUnits(params);
   if (expected === null || expected === '0') {
     throw new Error('Invalid payment amount.');
   }
+  if (isPaymentAmountTooLarge(params.chain, expected, params.tokenContract)) {
+    // A12: past the chain word/supply bound the QR is unpayable.
+    throw new Error('Payment amount is too large for this network.');
+  }
   if (
-    params.label.trim() === '' ||
+    isBlankDisplayText(params.label, PAYMENT_LABEL_MAX_LENGTH) ||
     params.label.length > PAYMENT_LABEL_MAX_LENGTH
   ) {
     throw new Error('Invalid payment label.');
@@ -478,7 +822,35 @@ export function validatePaymentPageParams(params: PaymentPageParams): void {
   ) {
     throw new Error('Invalid payment expiry.');
   }
+  // P3: building a NEW link requires a real creation time — the
+  // builder must never emit another unknown-age link. (Parsing a
+  // legacy link without iat is the only source of createdAtMs
+  // null, and it never passes through here.)
+  if (!isKnownCreatedAtMs(params.createdAtMs)) {
+    throw new Error('Invalid payment creation time.');
+  }
   validatePaymentOptions(params);
+}
+
+/**
+ * P3: a creation time is known only when it is a safe integer
+ * of at least one second, not dated more than a day ahead of
+ * this clock (the parser's iat rule). The one-second floor is
+ * the builder's iat edge: iat is whole seconds
+ * (floor(createdAtMs / 1000)), so a createdAtMs under 1000
+ * would build iat=0, which the parser refuses — the builder
+ * must never emit a link its own parser rejects. Anything
+ * else — null, undefined, NaN, a fraction, a sub-second or
+ * far-future value from a bypassing caller — is unknown age
+ * and fails closed wherever age matters.
+ */
+export function isKnownCreatedAtMs(value: number | null | undefined): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isSafeInteger(value) &&
+    value >= 1000 &&
+    value <= Date.now() + 24 * 60 * 60 * 1000
+  );
 }
 
 /**
@@ -492,19 +864,54 @@ export function buildPaymentPageLink(origin: string, params: PaymentPageParams):
   const query = new URLSearchParams();
   query.set('chain', params.chain);
   query.set('to', params.address);
-  query.set('amount', params.amount);
+  // A32: plain decimal only in the link (see canonicalPaymentAmountText).
+  query.set('amount', canonicalPaymentAmountText(params.amount) ?? params.amount);
   if (params.tokenContract !== undefined) {
     query.set('token', params.tokenContract);
-    query.set('dec', String(params.tokenDecimals ?? paymentDecimals(params)));
-    if (params.tokenSymbol !== undefined) query.set('sym', cleanDisplayText(params.tokenSymbol, 12));
+    // A known contract is written with its verified decimals/symbol,
+    // never a constructor-supplied relabel (see knownPaymentToken).
+    query.set('dec', String(paymentDecimals(params)));
+    if (params.tokenSymbol !== undefined) {
+      query.set('sym', cleanDisplayText(paymentSymbol(params), 12));
+    }
   }
   query.set('label', cleanDisplayText(params.label, PAYMENT_LABEL_MAX_LENGTH));
   appendPaymentOptions(query, params);
   if (params.expiresAtMs !== null) {
     query.set('exp', String(Math.floor(params.expiresAtMs / 1000)));
   }
+  // P3/A24: always carry the creation time so an earlier payment
+  // to a reused address cannot satisfy this invoice.
+  // validatePaymentPageParams has already refused unknown age.
+  query.set('iat', String(Math.floor((params.createdAtMs as number) / 1000)));
   query.set('id', params.id);
   return `${origin.replace(/\/$/, '')}${appBasePath()}/pay?${query.toString()}`;
+}
+
+/**
+ * P3/A24: parse the link-carried creation time (iat, epoch
+ * seconds). Absent = unknown age, a link issued before iat
+ * existed (null; no earlier-payment filter, no synthetic
+ * timestamp, warning + no auto-redirect downstream). Present
+ * but malformed or dated
+ * more than a day ahead of the payer's clock = invalid link,
+ * never silently ignored.
+ */
+function parseIssuedAtMs(
+  query: URLSearchParams,
+): { ok: true; issuedAtMs: number | null } | { ok: false } {
+  const iat = query.get('iat');
+  if (iat === null) return { ok: true, issuedAtMs: null };
+  if (iat.length > 15 || !/^\d+$/.test(iat)) return { ok: false };
+  const issuedAtMs = Number(iat) * 1000;
+  if (
+    !Number.isSafeInteger(issuedAtMs) ||
+    issuedAtMs <= 0 ||
+    issuedAtMs > Date.now() + 24 * 60 * 60 * 1000
+  ) {
+    return { ok: false };
+  }
+  return { ok: true, issuedAtMs };
 }
 
 /**
@@ -520,6 +927,34 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
   // page load; a builder-made link is far below this.
   if (search.length > 65_536) return fail('This payment link is too long.');
   const query = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
+  // A11: duplicated singleton keys are two readings of one money
+  // link (amount=1&amount=999) — invalid, never first-wins. A mode
+  // key here is likewise ambiguous: dispatch owns mode, and a
+  // legacy link carrying one is not a legacy link.
+  if (
+    query.get('mode') !== null ||
+    hasDuplicateSingletonKey(query, [
+      'net', 'chain', 'to', 'amount', 'token', 'dec', 'sym', 'label',
+      'exp', 'iat', 'id', ...PAYMENT_OPTION_KEYS,
+    ])
+  ) {
+    return fail(
+      'This payment link repeats a field, so it has two readings. Ask the merchant for a new link.',
+    );
+  }
+
+  // Round 75: single pages are mainnet-only. A crafted
+  // net=devnet single link rendered as an ordinary mainnet
+  // payment — a payer told it was a test could send real
+  // funds. Devnet pages are multi links; refuse the rest.
+  const netRaw = query.get('net');
+  if (netRaw !== null && netRaw !== 'mainnet') {
+    return fail(
+      netRaw === 'devnet'
+        ? 'This is a devnet test link in single-token form, which Bawa does not pay. Ask the merchant for a new link.'
+        : 'This payment link names an unknown network mode.',
+    );
+  }
 
   const chain = query.get('chain');
   if (chain === null || !isSupportedChain(chain)) {
@@ -528,6 +963,11 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
   const address = query.get('to');
   if (address === null || address.length > 512 || address.trim() === '') {
     return fail('This payment link has no payment address.');
+  }
+  if (isZeroOrBurnAddress(chain, address)) {
+    return fail(
+      'This payment link pays the zero address, where funds are lost. Ask the merchant for a new link.',
+    );
   }
   const format = detectAddressFormat(address.trim());
   if (format === null || format.kind === 'secret') {
@@ -553,11 +993,16 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
   if (amount === null || amount.trim() === '') {
     return fail('This payment link has no amount.');
   }
+  if (amount.trim().length > PAYMENT_AMOUNT_MAX_LENGTH) {
+    return fail('This payment link has an invalid amount.');
+  }
   const tokenContract = query.get('token') ?? undefined;
   let tokenDecimals: number | undefined;
   let tokenSymbol: string | undefined;
   if (tokenContract !== undefined) {
-    if (tokenContract.length > 512 || tokenContract.trim() === '') return fail('This payment link has an invalid token.');
+    // A14: a padded or wrong-format contract is an invalid link,
+    // never a payable page whose QR silently degrades.
+    if (!isValidLinkTokenContract(chain, tokenContract)) return fail('This payment link has an invalid token.');
     const dec = query.get('dec');
     if (dec === null || dec.length > 15 || !/^\d+$/.test(dec)) {
       return fail('This payment link is missing the token decimals.');
@@ -567,22 +1012,45 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
       return fail('This payment link has invalid token decimals.');
     }
     tokenSymbol = query.get('sym') ?? undefined;
-    if (tokenSymbol !== undefined && (tokenSymbol.trim() === '' || tokenSymbol.length > 12)) {
+    if (tokenSymbol !== undefined && (isBlankDisplayText(tokenSymbol, 12) || tokenSymbol.length > 12)) {
       return fail('This payment link has an invalid token symbol.');
     }
   }
-  const decimals = tokenContract !== undefined ? (tokenDecimals as number) : CHAIN_DECIMALS[chain];
+  // Validate at the decimals the page will actually use: for a
+  // known contract the verified decimals win over the link's dec,
+  // so an amount valid only at a spoofed dec (25.1234567 USDC at
+  // dec=18) is rejected here instead of parsing and then pricing
+  // to null/0 on the payer page.
+  if (
+    tokenContract === undefined &&
+    (query.get('sym') !== null || query.get('dec') !== null)
+  ) {
+    // A10/A11: a symbol/decimals with no token contract can only
+    // relabel the native coin — refuse instead of ignoring.
+    return fail('This payment link has an invalid token.');
+  }
+  const decimals =
+    tokenContract !== undefined
+      ? (knownTokenFor(chain, tokenContract)?.decimals ??
+        (tokenDecimals as number))
+      : CHAIN_DECIMALS[chain];
   const expected = decimalToBaseUnits(amount.trim(), decimals);
   if (expected === null || expected === '0') {
     return fail('This payment link has an invalid amount.');
   }
+  if (isPaymentAmountTooLarge(chain, expected, tokenContract)) {
+    // A12: beyond the chain bound no wallet can pay this amount;
+    // the page must say so instead of showing an "exact" QR.
+    return fail(
+      'This payment amount is too large for this network. Ask the merchant for a new link.',
+    );
+  }
 
   const label = query.get('label');
-  if (
-    label === null ||
-    cleanDisplayText(label, PAYMENT_LABEL_MAX_LENGTH) === '' ||
-    label.length > PAYMENT_LABEL_MAX_LENGTH
-  ) {
+  if (label !== null && label.length > PAYMENT_LABEL_MAX_LENGTH) {
+    return fail('This payment link label is too long.');
+  }
+  if (label === null || cleanDisplayText(label, PAYMENT_LABEL_MAX_LENGTH) === '') {
     return fail('This payment link has no label.');
   }
   // Batch 1: no exp parameter means no expiry (new links).
@@ -603,6 +1071,8 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
   if (id === null || id.trim() === '' || id.length > 128) {
     return fail('This payment link has no payment id.');
   }
+  const issued = parseIssuedAtMs(query);
+  if (!issued.ok) return fail('This payment link has an invalid creation time.');
   const parsedOptions = parsePaymentOptions(query);
   if (!parsedOptions.ok) return fail(parsedOptions.reason);
 
@@ -612,14 +1082,18 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
       id: id.trim(),
       chain,
       address: address.trim(),
-      amount: amount.trim(),
+      // A32: canonicalise at parse so the page, its copied link
+      // and the invoice all carry the plain-decimal form.
+      amount: canonicalPaymentAmountText(amount) ?? amount.trim(),
       tokenContract,
       tokenDecimals,
       tokenSymbol: tokenSymbol === undefined ? undefined : cleanDisplayText(tokenSymbol, 12),
       label: cleanDisplayText(label, PAYMENT_LABEL_MAX_LENGTH),
       ...parsedOptions.options,
       expiresAtMs,
-      createdAtMs: Date.now(),
+      // P3: absent iat stays unknown age (null) — never a
+      // synthetic parse-time timestamp.
+      createdAtMs: issued.issuedAtMs,
     },
   };
 }
@@ -637,6 +1111,27 @@ export type PaymentStatus =
 /** One incoming transfer to the fresh address, as the watcher reports it. */
 export interface PaymentIncomingTx {
   hash: string;
+  /** P0: network the transfer was seen on, when the watcher knows it.
+   * A transfer on any other network is never credited. */
+  chain?: ChainId;
+  /** P0: token contract the transfer moved, when known. A transfer of
+   * any other token (or the native coin against a token invoice, and
+   * vice versa) is never credited. Undefined = watcher already scoped
+   * the query to this invoice's token (balance watch). */
+  tokenContract?: string | null;
+  /** A4: actual recipient the transfer paid, when the adapter
+   * carries it. A transfer to any other address is never credited
+   * (an indexer row for a stranger must not read as this payment).
+   * Null/undefined = adapter does not carry it; the query scoping
+   * is the only guarantee then. */
+  recipient?: string | null;
+  /** A7: identity of this transfer within its transaction (one
+   * ERC-20 Transfer log of a batch/multisend, one output). Two
+   * rows sharing a hash but carrying distinct transferIds are
+   * distinct transfers and both count; the same transferId handed
+   * twice is the same transfer and counts once. Absent = legacy
+   * hash-only identity. */
+  transferId?: string;
   /** Raw smallest-unit integer as a decimal string. */
   amountBaseUnits: string;
   status: 'confirmed' | 'pending' | 'failed';
@@ -657,8 +1152,68 @@ export interface PaymentIncomingTx {
  * — so they key on amount + timestamp instead. (mergeHistories in
  * receive-discovery.ts applies the same rule to AdapterTx rows.)
  */
+export function paymentTxHashKey(hash: string): string {
+  return /^0x[0-9a-fA-F]+$/.test(hash) ? hash.toLowerCase() : hash;
+}
+
 export function incomingTxMergeKey(tx: PaymentIncomingTx): string {
-  return tx.hash === '' ? `|${tx.amountBaseUnits}|${tx.timestamp ?? ''}` : tx.hash;
+  if (tx.hash === '') return `|${tx.amountBaseUnits}|${tx.timestamp ?? ''}`;
+  const hashKey = paymentTxHashKey(tx.hash);
+  return tx.transferId === undefined ? hashKey : `${hashKey}|${tx.transferId}`;
+}
+
+/**
+ * A7: stamp each hashed row with its identity within the
+ * transaction. Adapters emit one row per ERC-20 Transfer log, so
+ * one batch/multisend transaction can carry two transfers to the
+ * invoice address under one hash — hash-only dedup counted only
+ * the first and a full payment read Partial for ever. The ordinal
+ * is assigned per identical (hash, amount, timestamp, recipient)
+ * group within one read, so the deep scan and the shallow poll
+ * stamp the same transfer the same way and the merge below aligns
+ * them; a read truncated mid-transaction still merges to the
+ * fuller count. Hash-less rows (Aptos) keep counting separately.
+ */
+export function withTransferIds(
+  rows: readonly PaymentIncomingTx[],
+): PaymentIncomingTx[] {
+  const seen = new Map<string, number>();
+  return rows.map((tx) => {
+    if (tx.hash === '' || tx.transferId !== undefined) return tx;
+    const group = `${paymentTxHashKey(tx.hash)}|${tx.amountBaseUnits}|${tx.timestamp ?? ''}|${tx.recipient ?? ''}`;
+    const ordinal = seen.get(group) ?? 0;
+    seen.set(group, ordinal + 1);
+    return { ...tx, transferId: `${tx.amountBaseUnits}|${tx.timestamp ?? ''}|${ordinal}` };
+  });
+}
+
+/**
+ * A7: merge the deep scan's finds into the shallow poll as a
+ * multiset — per merge key the fuller read wins, never the sum.
+ * The old Map union collapsed two identical hash-less Aptos
+ * transfers (same amount + timestamp) into one whenever deep-found
+ * rows existed, and two same-hash logs into one always. Shallow
+ * rows win on conflict (newest read); deep rows beyond the shallow
+ * multiplicity are appended.
+ */
+export function mergeIncomingTxs(
+  shallow: readonly PaymentIncomingTx[],
+  deep: readonly PaymentIncomingTx[],
+): PaymentIncomingTx[] {
+  const shallowCounts = new Map<string, number>();
+  for (const tx of shallow) {
+    const key = incomingTxMergeKey(tx);
+    shallowCounts.set(key, (shallowCounts.get(key) ?? 0) + 1);
+  }
+  const deepSeen = new Map<string, number>();
+  const extra: PaymentIncomingTx[] = [];
+  for (const tx of deep) {
+    const key = incomingTxMergeKey(tx);
+    const ordinal = deepSeen.get(key) ?? 0;
+    deepSeen.set(key, ordinal + 1);
+    if (ordinal >= (shallowCounts.get(key) ?? 0)) extra.push(tx);
+  }
+  return [...shallow, ...extra];
 }
 
 export interface PaymentStatusResult {
@@ -680,8 +1235,53 @@ export interface PaymentStatusResult {
    * so this is legacy-only.
    */
   paidLate: boolean;
+  /**
+   * A15: true when paidLate rests on observation, not a transfer
+   * timestamp — a balance-watch completion (SPL/Jetton/TRC-20,
+   * timestamp null) first seen after expiry. It may have arrived
+   * in time; the page says "seen after expiry" and the merchant
+   * confirms, instead of plain "Paid" or a false "paid late".
+   */
+  paidLateObserved: boolean;
+  /**
+   * P2 (iter3): true when any counted transfer landed after a
+   * legacy link's expiry — including a late partial that never
+   * completes. The expired summary must not claim such money
+   * "arrived before expiry".
+   */
+  receivedLate: boolean;
   /** True when completion relied on the merchant's underpayment tolerance. */
   withinTolerance: boolean;
+  /**
+   * A24: transfers to this address timestamped before the link
+   * was created (minus the skew margin). They never count —
+   * a reused address's earlier payment must not read as this
+   * invoice paid — and the page names them so the reuse is
+   * visible instead of silently ignored.
+   */
+  earlierTxs: PaymentIncomingTx[];
+  /** P0: failed/reverted transfers to the address (deduped). They move
+   * no funds and never count, but the page must say a payment failed
+   * instead of silently staying on Waiting. */
+  failedTxs: PaymentIncomingTx[];
+  /**
+   * P3: true when the link carries no usable creation time
+   * (legacy link without iat, or a caller-supplied invalid
+   * createdAtMs). Age-based filtering is impossible, so an
+   * earlier payment to a reused address cannot be told apart
+   * from this invoice's payment. The payment still completes
+   * once confirmed; the page warns and never auto-redirects.
+   */
+  unknownAge: boolean;
+  /**
+   * P3, fail-closed in the core: true only for a confirmed
+   * completed/overpaid payment on a known-age link. Settling,
+   * partial, pending, expired and every unknown-age state are
+   * false, so no caller can auto-return a payer as paid before
+   * confirmation, or on a link whose age cannot be checked.
+   * A manual Return button on a confirmed payment is separate.
+   */
+  autoRedirectAllowed: boolean;
 }
 
 function addBaseUnits(a: string, b: string): string {
@@ -722,18 +1322,24 @@ export function paymentSetTxs(
  * only forces `expired` while the page is underpaid. Failed transfers
  * move no funds and are excluded from the total.
  *
- * C-M07: `verdicts` carries the confirmation-policy verdict per
- * transfer hash (from `wallet/payment-confirmation.ts`). A verdict
- * rules when present and available: a transfer counts as confirmed
- * only when the pinned policy says so (BTC 6 confirmations; ETH
- * finalised + 12; Fuse/ETC confirmations-only 12/100 with canonical
- * hash, R20; TRX solidified; TON anchored and delivered — TON
- * caps at `included` from the single-transaction view, see
- * `wallet/payment-confirmation.ts`) — the adapter's
- * `status === 'confirmed'` alone never settles a payment once a
- * verdict exists. A verdict of `unavailable` (no chain view for the
- * chain, or a failed fetch) falls back to the adapter status, so the
- * page keeps working where the policy cannot be checked yet.
+ * C-M07/P3: `verdicts` carries the confirmation-policy verdict per
+ * transfer hash (from `wallet/payment-confirmation.ts`). When the
+ * caller supplies the verdict channel (both payer pages always do),
+ * derive fails closed inside the core: on a chain with a chain view
+ * (BTC, TRX, TON, every EVM chain) a hashed transfer counts as
+ * confirmed only when its verdict is present, available and
+ * settlement-eligible under the pinned policy (BTC 6 confirmations;
+ * ETH finalised + 12; Fuse/ETC confirmations-only 12/100 with
+ * canonical hash, R20; TRX solidified; TON anchored and delivered —
+ * TON caps at `included` from the single-transaction view, see
+ * `wallet/payment-confirmation.ts`). A missing verdict (fetch not
+ * landed yet) or `unavailable` (fetch failed) is settling, never a
+ * fall-back to the adapter's any-depth `status === 'confirmed'` —
+ * so no paid state, and no paid return, before confirmation. The
+ * adapter status rules only where no verdict can exist: a chain
+ * with no chain view, or a hash-less balance-watch row (timestamp
+ * null, never a synthetic one). Omitting `verdicts` entirely is the
+ * preliminary/counting call only; it must not render a paid state.
  *
  * D3: confirmation is judged on the PAYMENT SET only — the counted
  * transfers up to and including the completing transfer
@@ -755,15 +1361,114 @@ export function derivePaymentStatus(
 ): PaymentStatusResult {
   const expected = paymentExpectedBaseUnits(params);
   if (expected === null) throw new Error('Invalid payment amount.');
+  const onThisInvoice = (tx: PaymentIncomingTx): boolean => {
+    // P0: wrong/unsupported network is never credited, even if a
+    // watcher row somehow carries another chain's transfer.
+    if (tx.chain !== undefined && tx.chain !== params.chain) return false;
+    if (tx.tokenContract !== undefined) {
+      if (params.tokenContract === undefined) {
+        if (tx.tokenContract !== null) return false;
+      } else if (
+        tx.tokenContract === null ||
+        !sameContract(params.chain, tx.tokenContract, params.tokenContract)
+      ) {
+        return false;
+      }
+    }
+    // A4: a transfer the adapter says paid someone else is never
+    // credited, however it entered the history list.
+    if (
+      tx.recipient !== undefined &&
+      tx.recipient !== null &&
+      tx.recipient !== '' &&
+      !sameAddress(params.chain, tx.recipient, params.address)
+    ) {
+      return false;
+    }
+    return true;
+  };
+  // A24: a transfer timestamped before this link existed is an
+  // earlier payment to a reused address. The 15-minute margin
+  // absorbs merchant/payer clock skew and block-timestamp
+  // granularity for a payment made straight after creation.
+  // Timestamp-less balance-watch rows cannot be placed either
+  // way and keep counting (named residual: a pre-existing
+  // balance on a reused balance-watched address still reads as
+  // received — only a fresh address avoids it).
+  // P3: unknown age fails closed here, in the core — any
+  // createdAtMs that is not a known creation time (null legacy,
+  // or an invalid value from a bypassing caller) is unknown.
+  const unknownAge = !isKnownCreatedAtMs(params.createdAtMs);
+  const isEarlierTx = (tx: PaymentIncomingTx): boolean =>
+    !unknownAge &&
+    tx.timestamp !== null &&
+    tx.timestamp < (params.createdAtMs as number) - 15 * 60_000;
+  // A26: a zero-amount row moved no money. It must not join the
+  // payment set (a pending 0-value transfer vetoed Paid forever),
+  // nor read as an earlier/failed payment.
+  const isZeroAmount = (tx: PaymentIncomingTx): boolean =>
+    /^0+$/.test(tx.amountBaseUnits);
+  const earlierTxs = incoming.filter(
+    (tx) =>
+      onThisInvoice(tx) &&
+      tx.status !== 'failed' &&
+      isValidProviderBaseUnits(tx.amountBaseUnits) &&
+      !isZeroAmount(tx) &&
+      isEarlierTx(tx),
+  );
+  // A26: the same hash reported both failed and counted (pending/
+  // confirmed) is one transfer that progressed — the counted row
+  // wins, so it is not also named a failed attempt beside Paid.
+  const countedKeys = new Set(
+    incoming
+      .filter(
+        (tx) =>
+          onThisInvoice(tx) &&
+          !isEarlierTx(tx) &&
+          tx.status !== 'failed' &&
+          tx.hash !== '' &&
+          verdicts?.get(paymentTxHashKey(tx.hash))?.state !== 'reverted' &&
+          isValidProviderBaseUnits(tx.amountBaseUnits) &&
+          !isZeroAmount(tx),
+      )
+      .map((tx) => incomingTxMergeKey(tx)),
+  );
+  const failedTxs = incoming
+    .filter(
+      (tx) =>
+        onThisInvoice(tx) &&
+        !isEarlierTx(tx) &&
+        !isZeroAmount(tx) &&
+        !(tx.hash !== '' && countedKeys.has(incomingTxMergeKey(tx))) &&
+        (tx.status === 'failed' ||
+          (tx.hash !== '' && verdicts?.get(paymentTxHashKey(tx.hash))?.state === 'reverted')),
+    )
+    .filter((tx, index, all) =>
+      tx.hash === ''
+        ? true
+        : all.findIndex(
+            (other) => incomingTxMergeKey(other) === incomingTxMergeKey(tx),
+          ) === index,
+    );
   const counted = incoming
-    .filter((tx) => tx.status !== 'failed' && /^\d+$/.test(tx.amountBaseUnits))
+    .filter(onThisInvoice)
+    .filter((tx) => !isEarlierTx(tx))
+    // A21: bound provider amounts before BigInt sums them — a
+    // million-digit string is a broken/compromised provider,
+    // not a payment (80 digits covers uint256 with room).
+    .filter(
+      (tx) =>
+        tx.status !== 'failed' &&
+        isValidProviderBaseUnits(tx.amountBaseUnits) &&
+        !isZeroAmount(tx),
+    )
     .filter((tx) => {
       // R10 (Lane B): a reverted transfer moved no funds — it is not
       // counted as received, the same way a failed transfer is not.
       // The hash guard keeps hash-less rows (Aptos has no chain view,
       // so no verdict) out of the verdict lookup.
       if (tx.hash === '') return true;
-      return verdicts?.get(tx.hash)?.state !== 'reverted';
+      return verdicts?.get(paymentTxHashKey(tx.hash))?.state !== 'reverted';
     })
     .slice()
     .sort((a, b) => {
@@ -771,6 +1476,43 @@ export function derivePaymentStatus(
       if (a.timestamp === null) return 1;
       if (b.timestamp === null) return -1;
       return a.timestamp - b.timestamp;
+    })
+    // A watcher merge can hand the same transfer twice; counting
+    // it twice could read a half payment as complete. Identity is
+    // hash + transferId (A7): two logs of one batch transaction
+    // both count, the same log twice counts once. Hash-less rows
+    // keep counting separately (two real Aptos transfers can share
+    // amount and timestamp).
+    // A26: conflicting rows for one identity (a provider returning
+    // pending + confirmed for one hash) resolve to the most
+    // progressed row, never the earliest — the pending copy used
+    // to stick a confirmed payment at Settling. Same-status
+    // amount conflicts keep the smaller amount: provider
+    // disagreement must never over-credit.
+    .filter((tx, index, all) => {
+      if (tx.hash === '') return true;
+      const rank = (row: PaymentIncomingTx): number =>
+        row.status === 'confirmed' ? 2 : row.status === 'pending' ? 1 : 0;
+      const rivals = all.filter(
+        (other) => incomingTxMergeKey(other) === incomingTxMergeKey(tx),
+      );
+      const bestRank = Math.max(...rivals.map(rank));
+      if (rank(tx) !== bestRank) return false;
+      const best = rivals.filter((row) => rank(row) === bestRank);
+      const smallest = best.reduce(
+        (min, row) =>
+          BigInt(row.amountBaseUnits) < BigInt(min) ? row.amountBaseUnits : min,
+        best[0]?.amountBaseUnits ?? tx.amountBaseUnits,
+      );
+      if (tx.amountBaseUnits !== smallest) return false;
+      // First such row by position — the same object handed
+      // twice (deep + shallow) must still count once.
+      return index === all.findIndex(
+        (row) =>
+          incomingTxMergeKey(row) === incomingTxMergeKey(tx) &&
+          rank(row) === bestRank &&
+          row.amountBaseUnits === smallest,
+      );
     });
   // Batch 4: merchant underpayment tolerance (BTCPay/NOWPayments
   // model) — exchange withdrawal fees shave amounts, so a merchant
@@ -796,7 +1538,9 @@ export function derivePaymentStatus(
     compareBaseUnits(received, expected) >= 0
       ? '0'
       : (BigInt(expected) - BigInt(received)).toString();
-  const expired = params.expiresAtMs !== null && nowMs > params.expiresAtMs;
+  // A27: one boundary rule everywhere — at the expiry instant
+  // the link is expired (now >= expires), single and multi alike.
+  const expired = params.expiresAtMs !== null && nowMs >= params.expiresAtMs;
   // C-M05: `overpaid` is a success state, so — like `completed` — it
   // is shown only once every transfer in the payment set is
   // confirmed on-chain. An overpayment that is still unconfirmed is
@@ -808,10 +1552,27 @@ export function derivePaymentStatus(
   // transfer after completion is not this payment and never vetoes
   // it, so a busy reused address cannot block completion.
   const paymentSet = paymentSetTxs(counted, completingTx);
+  // P3 fail-closed: same chain set as supportsPaymentChainView in
+  // payment-confirmation.ts (kept inline — that module imports
+  // types from here, so importing it back would cycle).
+  const chainViewRequired =
+    params.chain === 'btc' ||
+    params.chain === 'trx' ||
+    params.chain === 'ton' ||
+    CHAINS[params.chain].evmChainId !== null;
   const allConfirmed =
     paymentSet.length > 0 &&
     paymentSet.every((tx) => {
-      const verdict = verdicts?.get(tx.hash);
+      if (verdicts !== undefined && chainViewRequired && tx.hash !== '') {
+        const verdict = verdicts.get(paymentTxHashKey(tx.hash));
+        return (
+          verdict !== undefined &&
+          verdict.state !== 'unavailable' &&
+          verdict.settlementEligible
+        );
+      }
+      const verdict =
+        tx.hash === '' ? undefined : verdicts?.get(paymentTxHashKey(tx.hash));
       if (verdict !== undefined && verdict.state !== 'unavailable') {
         return verdict.settlementEligible;
       }
@@ -827,16 +1588,41 @@ export function derivePaymentStatus(
   } else {
     status = expired ? 'expired' : 'pending';
   }
+  // A15: a completing transfer with no timestamp (balance
+  // watch) first observed after expiry is named late-observed,
+  // never plain Paid — the merchant must confirm before
+  // fulfilling either way.
+  const paidLateObserved =
+    params.expiresAtMs !== null &&
+    completingTx !== null &&
+    completingTx.timestamp === null &&
+    nowMs >= params.expiresAtMs;
   const paidLate =
     params.expiresAtMs !== null &&
     completingTx !== null &&
-    completingTx.timestamp !== null &&
-    completingTx.timestamp > params.expiresAtMs;
+    ((completingTx.timestamp !== null &&
+      completingTx.timestamp > params.expiresAtMs) ||
+      paidLateObserved);
+  const receivedLate =
+    params.expiresAtMs !== null &&
+    counted.some(
+      (tx) =>
+        (tx.timestamp !== null && tx.timestamp > (params.expiresAtMs as number)) ||
+        (tx.timestamp === null && nowMs >= (params.expiresAtMs as number)),
+    );
   const withinTolerance =
     toleranceBps > 0 &&
     compareBaseUnits(received, expected) < 0 &&
     compareBaseUnits(received, effectiveExpected) >= 0;
-  return { status, receivedBaseUnits: received, expectedBaseUnits: expected, remainingBaseUnits: remaining, completingTx, countedTxs: counted, paidLate, withinTolerance };
+  // P3: auto-redirect is a paid return, so it needs a confirmed
+  // success state (completed/overpaid already require
+  // allConfirmed) on a known-age link. Unknown-age completions
+  // keep completing, with the warning, and stay on the page.
+  const autoRedirectAllowed =
+    !unknownAge &&
+    allConfirmed &&
+    (status === 'completed' || status === 'overpaid');
+  return { status, receivedBaseUnits: received, expectedBaseUnits: expected, remainingBaseUnits: remaining, completingTx, countedTxs: counted, paidLate, paidLateObserved, receivedLate, withinTolerance, earlierTxs, failedTxs, unknownAge, autoRedirectAllowed };
 }
 
 // --- Merchant records (localStorage, payment details only) ---------------
@@ -848,6 +1634,8 @@ export const PAYMENT_PAGE_RECORDS_KEY = 'bawa-payment-pages:v1';
 export const PAYMENT_PAGE_RECORDS_CAP = 20;
 
 export interface PaymentPageRecord extends PaymentPageParams {
+  /** Merchant-created records always carry their real creation time; only a parsed legacy link is unknown-age. */
+  createdAtMs: number;
   /** Last 4 chars of the phrase's API key at creation, for the merchant's own records. Null when the key was unavailable. */
   keyLast4: string | null;
   /**
@@ -934,7 +1722,13 @@ function isPaymentPageRecord(value: unknown): value is PaymentPageRecord {
     return false;
   }
   if (record.link !== undefined) {
-    if (typeof record.link !== 'string' || record.link.length > 4096) {
+    // Iter15: an all-mode pinned link (A31) runs well past the
+    // old 4,096 cap, so a just-created all-mode page was
+    // written, reported persisted, then filtered out on read —
+    // Recent never showed it and a reload lost it. The bound
+    // is the invoice link bound (iter14); the parser below
+    // still refuses anything it cannot read.
+    if (typeof record.link !== 'string' || record.link.length > 70_000) {
       return false;
     }
     let url: URL;
@@ -1009,7 +1803,7 @@ export function paymentPageExpiryState(
   record: PaymentPageRecord,
   nowMs: number,
 ): 'active' | 'expired' {
-  return record.expiresAtMs !== null && nowMs > record.expiresAtMs
+  return record.expiresAtMs !== null && nowMs >= record.expiresAtMs
     ? 'expired'
     : 'active';
 }
@@ -1168,7 +1962,7 @@ export function explorerAddressUrl(
 //
 // PAYABILITY is not a parse gate: a link stays readable even if a
 // chain later loses its history adapter. resolveMultiOptions drops
-// unpayable options with a count, and the payer page says so.
+// unpayable options, and the payer page names them unavailable.
 
 /** Mainnet or devnet test mode. Devnet links carry net=devnet; mainnet links omit it. */
 export type PaymentPageNet = 'mainnet' | 'devnet';
@@ -1192,8 +1986,8 @@ export interface PaymentPageMultiParams extends PaymentPageOptions {
   label: string;
   /** Expiry as Unix epoch milliseconds, or null for no expiry (Batch 1: new pages never expire). */
   expiresAtMs: number | null;
-  /** Creation time as Unix epoch milliseconds (record-keeping only). */
-  createdAtMs: number;
+  /** P3/A24: link-carried creation time (iat), epoch ms; null = unknown-age legacy link. See PaymentPageParams. */
+  createdAtMs: number | null;
   net: PaymentPageNet;
   /** The merchant's price, in user units of the pricing token. */
   priceAmount: string;
@@ -1211,6 +2005,16 @@ export interface PaymentPageMultiParams extends PaymentPageOptions {
   chains: ChainId[];
   /** The allowed tokens in specific mode; empty in all mode. */
   options: PaymentPageMultiOption[];
+  /**
+   * A31: all mode pins the exact option set it was created with
+   * (natives + the default tokens of that day + the pricing
+   * token), carried in the link as pin entries. Resolving against
+   * today's defaults let a later default token become payable on
+   * an old link the merchant never allowed, and a removed token
+   * silently vanish. Absent only on legacy all-mode links, which
+   * resolve against current defaults as before.
+   */
+  pinnedOptions?: PaymentPageMultiOption[];
   /**
    * Fresh addresses by address group: 'evm' when every EVM chain on
    * the page shares one address, otherwise the chain id per chain
@@ -1268,6 +2072,7 @@ export function addressForMultiOption(
  * secret (private key / phrase) never validates.
  */
 function isValidEvmPaymentAddress(address: string, chain: ChainId): boolean {
+  if (isZeroHexAddress(address)) return false;
   const format = detectAddressFormat(address.trim());
   if (format === null || format.kind === 'secret') return false;
   if (format.kind === 'evm') return true;
@@ -1304,12 +2109,20 @@ export function groupPaymentAddresses(
     if (stored === undefined || stored.trim() === '') {
       throw new Error('A payment address is missing.');
     }
+    // Iter40: name the network. All-mode creation failed once
+    // with a bare "Invalid payment address." and nothing in the
+    // error said which of the 33 fresh addresses was refused,
+    // so the failure could not be chased after the fact.
     if (CHAINS[entry.chain].evmChainId !== null) {
       if (!isValidEvmPaymentAddress(stored, entry.chain)) {
-        throw new Error('Invalid payment address.');
+        throw new Error(
+          `Invalid payment address for ${chainConfig(entry.chain).displayName}.`,
+        );
       }
     } else if (!isValidMultiPaymentAddress(stored, entry.chain, devnet)) {
-      throw new Error('Invalid payment address.');
+      throw new Error(
+        `Invalid payment address for ${chainConfig(entry.chain).displayName}.`,
+      );
     }
   }
   return out;
@@ -1328,6 +2141,21 @@ export function isSamePaymentToken(
   return sameContract(aChain, aContract, bContract);
 }
 
+/**
+ * The verified default token for the pricing contract, when Bawa
+ * knows it. psym/pdec in the link are editable text, exactly like
+ * sym/dec on the single page: a known pricing contract must never
+ * be relabelled (USDC priced as BTC) or redenominated (pdec=18 on
+ * a 6-decimal token, which priced the exact option at 10^12 times
+ * the intended base units) by the link.
+ */
+export function knownMultiPriceToken(
+  params: PaymentPageMultiParams,
+): TokenRecord | null {
+  if (params.priceTokenContract === undefined) return null;
+  return knownTokenFor(params.priceChain, params.priceTokenContract);
+}
+
 /** Decimals the price is denominated in: the pricing token's, else the pricing chain's native decimals. */
 export function multiPriceDecimals(params: PaymentPageMultiParams): number {
   if (params.priceTokenContract !== undefined && params.priceTokenDecimals === undefined) {
@@ -1336,7 +2164,8 @@ export function multiPriceDecimals(params: PaymentPageMultiParams): number {
     );
   }
   return params.priceTokenContract !== undefined
-    ? (params.priceTokenDecimals as number)
+    ? (knownMultiPriceToken(params)?.decimals ??
+      (params.priceTokenDecimals as number))
     : CHAIN_DECIMALS[params.priceChain];
 }
 
@@ -1345,9 +2174,15 @@ export function multiPriceBaseUnits(params: PaymentPageMultiParams): string | nu
   return decimalToBaseUnits(params.priceAmount, multiPriceDecimals(params));
 }
 
-/** Display symbol of the pricing token: the token's, else the pricing chain's native symbol. */
+/** Display symbol of the pricing token: the known token's, else the link's, else the pricing chain's native symbol. */
 export function multiPriceSymbol(params: PaymentPageMultiParams): string {
-  return params.priceTokenSymbol ?? chainConfig(params.priceChain).symbol;
+  return (
+    knownMultiPriceToken(params)?.symbol ??
+    params.priceTokenSymbol ??
+    (params.priceTokenContract !== undefined
+      ? 'Token'
+      : chainConfig(params.priceChain).symbol)
+  );
 }
 
 /**
@@ -1362,7 +2197,7 @@ export function isValidMultiPaymentAddress(
   devnet: boolean,
 ): boolean {
   const value = address.trim();
-  if (value === '') return false;
+  if (value === '' || isZeroOrBurnAddress(chain, value)) return false;
   if (devnet && chain === 'btc') return isValidTestnetBtcAddress(value);
   // Iter26: devnet TON addresses carry the testnet flag (0Q/kQ
   // forms), which detectAddressFormat does not know — without this
@@ -1413,7 +2248,7 @@ export function validateMultiPaymentPageParams(params: PaymentPageMultiParams): 
     throw new Error('The pricing chain cannot take payments.');
   }
   if (params.priceTokenContract !== undefined) {
-    if (params.priceTokenContract.trim() === '') {
+    if (!isValidLinkTokenContract(params.priceChain, params.priceTokenContract)) {
       throw new Error('Invalid pricing token.');
     }
     if (
@@ -1426,17 +2261,33 @@ export function validateMultiPaymentPageParams(params: PaymentPageMultiParams): 
     }
     if (
       params.priceTokenSymbol !== undefined &&
-      (params.priceTokenSymbol.trim() === '' || params.priceTokenSymbol.length > 12)
+      (isBlankDisplayText(params.priceTokenSymbol, 12) || params.priceTokenSymbol.length > 12)
     ) {
       throw new Error('Invalid pricing token symbol.');
     }
+  }
+  if (params.priceAmount.trim().length > PAYMENT_AMOUNT_MAX_LENGTH) {
+    throw new Error('Invalid payment price.');
   }
   const priceBase = multiPriceBaseUnits(params);
   if (priceBase === null || priceBase === '0') {
     throw new Error('Invalid payment price.');
   }
   if (
-    params.label.trim() === '' ||
+    isPaymentAmountTooLarge(params.priceChain, priceBase, params.priceTokenContract)
+  ) {
+    throw new Error('Payment price is too large for this network.');
+  }
+  if (
+    params.priceTokenContract === undefined &&
+    ((params.priceTokenSymbol !== undefined &&
+      params.priceTokenSymbol !== chainConfig(params.priceChain).symbol) ||
+      params.priceTokenDecimals !== undefined)
+  ) {
+    throw new Error('Invalid pricing token.');
+  }
+  if (
+    isBlankDisplayText(params.label, PAYMENT_LABEL_MAX_LENGTH) ||
     params.label.length > PAYMENT_LABEL_MAX_LENGTH
   ) {
     throw new Error('Invalid payment label.');
@@ -1446,6 +2297,10 @@ export function validateMultiPaymentPageParams(params: PaymentPageMultiParams): 
     (!Number.isSafeInteger(params.expiresAtMs) || params.expiresAtMs <= 0)
   ) {
     throw new Error('Invalid payment expiry.');
+  }
+  // P3: see validatePaymentPageParams — never build unknown-age.
+  if (!isKnownCreatedAtMs(params.createdAtMs)) {
+    throw new Error('Invalid payment creation time.');
   }
   validatePaymentOptions(params);
   if (params.chains.length === 0) {
@@ -1461,6 +2316,61 @@ export function validateMultiPaymentPageParams(params: PaymentPageMultiParams): 
     if (params.options.length !== 0) {
       throw new Error('An all-tokens page carries no explicit options.');
     }
+    if (params.pinnedOptions !== undefined) {
+      // Iter14 (A31 x A13): an empty pin set builds a link with
+      // no pin entries, which parses back as a legacy all-mode
+      // link resolving today's defaults — a silently different
+      // token set than the merchant pinned. And a pin set
+      // without the pricing token resolves with no pricing
+      // option, so every payer dead-ends at "can't be paid"
+      // even though build claimed the link valid.
+      if (params.pinnedOptions.length === 0) {
+        throw new Error('A pinned token list cannot be empty.');
+      }
+      if (
+        !params.pinnedOptions.some((option) =>
+          isSamePaymentToken(
+            option.chain,
+            option.tokenContract,
+            params.priceChain,
+            params.priceTokenContract,
+          ),
+        )
+      ) {
+        throw new Error('The pricing token must be one of the allowed tokens.');
+      }
+      const seenPinned = new Set<string>();
+      for (const option of params.pinnedOptions) {
+        if (!params.chains.includes(option.chain)) {
+          throw new Error('A pinned token sits on a chain the page does not cover.');
+        }
+        const key = paymentOptionKey(option.chain, option.tokenContract);
+        if (seenPinned.has(key)) throw new Error('A payment token is listed twice.');
+        seenPinned.add(key);
+        if (
+          option.tokenContract !== undefined &&
+          (option.tokenContract.includes('|') ||
+            !isValidLinkTokenContract(option.chain, option.tokenContract) ||
+            option.tokenDecimals === undefined ||
+            !Number.isSafeInteger(option.tokenDecimals) ||
+            option.tokenDecimals < 0 ||
+            option.tokenDecimals > 36 ||
+            (option.tokenSymbol !== undefined &&
+              (isBlankDisplayText(option.tokenSymbol, 12) ||
+                option.tokenSymbol.length > 12 ||
+                option.tokenSymbol.includes('|'))))
+        ) {
+          throw new Error('Invalid payment token.');
+        }
+      }
+    }
+    // A13: the pricing chain must be one of the page's chains —
+    // otherwise no address is carried for it and every payer
+    // dead-ends. A custom pricing token on a listed chain is
+    // fine: resolve includes it explicitly.
+    if (!params.chains.includes(params.priceChain)) {
+      throw new Error('The pricing token must be one of the allowed tokens.');
+    }
   } else {
     if (params.options.length === 0) {
       throw new Error('A payment page needs at least one token.');
@@ -1474,11 +2384,20 @@ export function validateMultiPaymentPageParams(params: PaymentPageMultiParams): 
       if (!params.chains.includes(option.chain)) {
         throw new Error('An option sits on a chain the page does not cover.');
       }
-      const key = `${option.chain}:${option.tokenContract?.toLowerCase() ?? 'native'}`;
+      const key = paymentOptionKey(option.chain, option.tokenContract);
       if (seen.has(key)) throw new Error('A payment token is listed twice.');
       seen.add(key);
+      if (
+        option.tokenContract === undefined &&
+        ((option.tokenSymbol !== undefined &&
+          option.tokenSymbol !== chainConfig(option.chain).symbol) ||
+          option.tokenDecimals !== undefined)
+      ) {
+        // A10: a native option's symbol is the chain's own.
+        throw new Error('Invalid payment token.');
+      }
       if (option.tokenContract !== undefined) {
-        if (option.tokenContract.trim() === '') throw new Error('Invalid payment token.');
+        if (option.tokenContract.includes('|') || !isValidLinkTokenContract(option.chain, option.tokenContract)) throw new Error('Invalid payment token.');
         if (
           option.tokenDecimals === undefined ||
           !Number.isSafeInteger(option.tokenDecimals) ||
@@ -1489,7 +2408,8 @@ export function validateMultiPaymentPageParams(params: PaymentPageMultiParams): 
         }
         if (
           option.tokenSymbol !== undefined &&
-          (option.tokenSymbol.trim() === '' || option.tokenSymbol.length > 12)
+          (isBlankDisplayText(option.tokenSymbol, 12) || option.tokenSymbol.length > 12 ||
+          option.tokenSymbol.includes('|'))
         ) {
           throw new Error('Invalid payment token symbol.');
         }
@@ -1508,6 +2428,18 @@ export function validateMultiPaymentPageParams(params: PaymentPageMultiParams): 
       throw new Error('The pricing token must be one of the allowed tokens.');
     }
   }
+  if (
+    params.addresses.evm !== undefined &&
+    params.chains.some((chain) => {
+      if (CHAINS[chain].evmChainId === null) return false;
+      const perChain = params.addresses[chain];
+      if (perChain === undefined) return false;
+      return !(chain === 'ronin' && perChain.trim().startsWith('ronin:'));
+    })
+  ) {
+    // A11: build must never emit the two-addresses form parse refuses.
+    throw new Error('Two addresses for one network.');
+  }
   // Every chain the page uses carries a valid fresh address — its
   // own chain key first, then its group key ('evm').
   for (const chain of params.chains) {
@@ -1518,21 +2450,38 @@ export function validateMultiPaymentPageParams(params: PaymentPageMultiParams): 
     }
     if (CHAINS[chain].evmChainId !== null) {
       if (!isValidEvmPaymentAddress(address, chain)) {
-        throw new Error('Invalid payment address.');
+        throw new Error(
+          `Invalid payment address for ${chainConfig(chain).displayName}.`,
+        );
       }
     } else if (!isValidMultiPaymentAddress(address, chain, devnet)) {
-      throw new Error('Invalid payment address.');
+      throw new Error(
+        `Invalid payment address for ${chainConfig(chain).displayName}.`,
+      );
     }
   }
 }
 
-/** One option encoded for the link: chain|symbol|contract|decimals (contract/decimals empty for a native coin). */
+/** One option encoded for the link: chain|symbol|contract|decimals (contract/decimals empty for a native coin). A known contract is encoded with its verified symbol/decimals. */
 function encodeMultiOption(option: PaymentPageMultiOption): string {
+  const known =
+    option.tokenContract === undefined
+      ? null
+      : knownTokenFor(option.chain, option.tokenContract);
   return [
     option.chain,
-    option.tokenSymbol ?? '',
+    // A10: a native option is encoded with the chain's own symbol,
+    // never a constructor-supplied relabel.
+    cleanDisplayText(
+      option.tokenContract === undefined
+        ? chainConfig(option.chain).symbol
+        : (known?.symbol ?? option.tokenSymbol ?? ''),
+      12,
+    ),
     option.tokenContract ?? '',
-    option.tokenDecimals === undefined ? '' : String(option.tokenDecimals),
+    option.tokenDecimals === undefined
+      ? ''
+      : String(known?.decimals ?? option.tokenDecimals),
   ].join('|');
 }
 
@@ -1547,9 +2496,19 @@ function decodeMultiOption(
   const [chain, symbol, contract, dec] = parts as [string, string, string, string];
   if (!isSupportedChain(chain)) return null;
   if (symbol.length > 12 || contract.length > 512) return null;
+  const cleanedSymbol = cleanDisplayText(symbol, 12);
+  if (symbol !== '' && cleanedSymbol === '') return null;
   if (contract === '') {
-    return { chain, tokenSymbol: symbol === '' ? undefined : symbol };
+    // A10: opt=eth|BTC|| rendered "BTC · Native coin" on Ethereum,
+    // priced and paid as ETH. A native option's symbol is the
+    // chain's own — the link's symbol field is ignored here and
+    // forced again at resolve, so it can never relabel the coin.
+    if (dec !== '') return null;
+    return { chain, tokenSymbol: chainConfig(chain).symbol };
   }
+  // A14: whitespace / wrong-chain-format option contracts are
+  // invalid, never a degraded QR.
+  if (!isValidLinkTokenContract(chain, contract)) return null;
   if (dec === '' || dec.length > 15 || !/^\d+$/.test(dec)) return null;
   const tokenDecimals = Number(dec);
   if (!Number.isSafeInteger(tokenDecimals) || tokenDecimals < 0 || tokenDecimals > 36) {
@@ -1559,8 +2518,49 @@ function decodeMultiOption(
     chain,
     tokenContract: contract,
     tokenDecimals,
-    tokenSymbol: symbol === '' ? undefined : symbol,
+    tokenSymbol: cleanedSymbol === '' ? undefined : cleanedSymbol,
   };
+}
+
+/**
+ * A31: the option set an all-mode page pins at creation — the
+ * native coin and every current default token on each listed
+ * chain, plus the pricing token when it is not already there.
+ */
+export function pinnedAllModeOptions(
+  params: PaymentPageMultiParams,
+  defaults: readonly TokenRecord[] = DEFAULT_TOKENS,
+): PaymentPageMultiOption[] {
+  const out: PaymentPageMultiOption[] = [];
+  const seen = new Set<string>();
+  const push = (option: PaymentPageMultiOption): void => {
+    const key = paymentOptionKey(option.chain, option.tokenContract);
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(option);
+  };
+  for (const chain of params.chains) {
+    push({ chain, tokenSymbol: chainConfig(chain).symbol });
+    for (const token of defaults) {
+      if (token.chain === chain) {
+        push({
+          chain,
+          tokenContract: token.contract,
+          tokenDecimals: token.decimals,
+          tokenSymbol: token.symbol,
+        });
+      }
+    }
+    if (chain === params.priceChain && params.priceTokenContract !== undefined) {
+      push({
+        chain,
+        tokenContract: params.priceTokenContract,
+        tokenDecimals: params.priceTokenDecimals,
+        tokenSymbol: params.priceTokenSymbol,
+      });
+    }
+  }
+  return out;
 }
 
 /**
@@ -1576,16 +2576,26 @@ export function buildMultiPaymentPageLink(
   const query = new URLSearchParams();
   query.set('mode', 'multi');
   if (params.net === 'devnet') query.set('net', 'devnet');
-  query.set('price', params.priceAmount);
+  // A32: plain decimal only in the link.
+  query.set('price', canonicalPaymentAmountText(params.priceAmount) ?? params.priceAmount);
   query.set('pchain', params.priceChain);
   if (params.priceTokenContract !== undefined) {
     query.set('ptoken', params.priceTokenContract);
-    query.set('pdec', String(params.priceTokenDecimals ?? multiPriceDecimals(params)));
-    if (params.priceTokenSymbol !== undefined) query.set('psym', cleanDisplayText(params.priceTokenSymbol, 12));
+    // Verified decimals/symbol for a known pricing contract, as on
+    // the single page (see knownMultiPriceToken).
+    query.set('pdec', String(multiPriceDecimals(params)));
+    if (params.priceTokenSymbol !== undefined) {
+      query.set('psym', cleanDisplayText(multiPriceSymbol(params), 12));
+    }
   }
   if (params.mode === 'all') {
     query.set('all', '1');
     query.set('chains', params.chains.join(','));
+    // A31: pin the option set this page was created with. When
+    // the caller did not supply one, pin today's natives +
+    // defaults + pricing token — the set the merchant saw.
+    const pinned = params.pinnedOptions ?? pinnedAllModeOptions(params);
+    for (const option of pinned) query.append('pin', encodeMultiOption(option));
   } else {
     for (const option of params.options) query.append('opt', encodeMultiOption(option));
   }
@@ -1597,6 +2607,10 @@ export function buildMultiPaymentPageLink(
   if (params.expiresAtMs !== null) {
     query.set('exp', String(Math.floor(params.expiresAtMs / 1000)));
   }
+  // P3/A24: always carry the creation time (see
+  // buildPaymentPageLink); validateMultiPaymentPageParams has
+  // already refused unknown age.
+  query.set('iat', String(Math.floor((params.createdAtMs as number) / 1000)));
   query.set('id', params.id);
   return `${origin.replace(/\/$/, '')}${appBasePath()}/pay?${query.toString()}`;
 }
@@ -1616,6 +2630,20 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
   if (search.length > 65_536) return fail('This payment link is too long.');
   const query = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
 
+  // A11: duplicated singleton keys (price=1&price=999, a_eth twice)
+  // are two readings of one money link — invalid, never first-wins.
+  // `opt` is the one repeatable key.
+  if (
+    hasDuplicateSingletonKey(query, [
+      'mode', 'net', 'price', 'pchain', 'ptoken', 'pdec', 'psym',
+      'all', 'chains', 'label', 'exp', 'iat', 'id', 'aevm',
+      ...PAYMENT_OPTION_KEYS,
+    ])
+  ) {
+    return fail(
+      'This payment link repeats a field, so it has two readings. Ask the merchant for a new link.',
+    );
+  }
   if (query.get('mode') !== 'multi') {
     return fail('This payment link is not a multi-token link.');
   }
@@ -1630,6 +2658,9 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
   if (priceAmount === null || priceAmount.trim() === '') {
     return fail('This payment link has no price.');
   }
+  if (priceAmount.trim().length > PAYMENT_AMOUNT_MAX_LENGTH) {
+    return fail('This payment link has an invalid price.');
+  }
   const priceChain = query.get('pchain');
   if (priceChain === null || !isSupportedChain(priceChain)) {
     return fail('This payment link names an unknown pricing network.');
@@ -1638,7 +2669,7 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
   let priceTokenDecimals: number | undefined;
   let priceTokenSymbol: string | undefined;
   if (priceTokenContract !== undefined) {
-    if (priceTokenContract.length > 512 || priceTokenContract.trim() === '') return fail('This payment link has an invalid pricing token.');
+    if (!isValidLinkTokenContract(priceChain, priceTokenContract)) return fail('This payment link has an invalid pricing token.');
     const dec = query.get('pdec');
     if (dec === null || dec.length > 15 || !/^\d+$/.test(dec)) {
       return fail('This payment link is missing the pricing token decimals.');
@@ -1648,19 +2679,60 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
       return fail('This payment link has invalid pricing token decimals.');
     }
     priceTokenSymbol = query.get('psym') ?? undefined;
-    if (priceTokenSymbol !== undefined && (priceTokenSymbol.trim() === '' || priceTokenSymbol.length > 12)) {
+    if (priceTokenSymbol !== undefined && (isBlankDisplayText(priceTokenSymbol, 12) || priceTokenSymbol.length > 12)) {
       return fail('This payment link has an invalid pricing token symbol.');
     }
   }
-  const priceDecimals = priceTokenContract !== undefined
-    ? (priceTokenDecimals as number)
-    : CHAIN_DECIMALS[priceChain];
-  if (decimalToBaseUnits(priceAmount.trim(), priceDecimals) === null ||
-      decimalToBaseUnits(priceAmount.trim(), priceDecimals) === '0') {
+  if (
+    priceTokenContract === undefined &&
+    (query.get('psym') !== null || query.get('pdec') !== null)
+  ) {
+    // A10/A11: pricing symbol/decimals with no pricing contract
+    // can only relabel the native pricing coin.
+    return fail('This payment link has an invalid pricing token.');
+  }
+  // Validate the price at the verified decimals for a known
+  // pricing contract, not the link's pdec (see knownMultiPriceToken).
+  const priceDecimals =
+    priceTokenContract !== undefined
+      ? (knownTokenFor(priceChain, priceTokenContract)?.decimals ??
+        (priceTokenDecimals as number))
+      : CHAIN_DECIMALS[priceChain];
+  const priceBaseUnits = decimalToBaseUnits(priceAmount.trim(), priceDecimals);
+  if (priceBaseUnits === null || priceBaseUnits === '0') {
     return fail('This payment link has an invalid price.');
   }
+  if (isPaymentAmountTooLarge(priceChain, priceBaseUnits, priceTokenContract)) {
+    return fail(
+      'This payment price is too large for this network. Ask the merchant for a new link.',
+    );
+  }
 
-  const all = query.get('all') === '1';
+  // A11: all/specific must be unambiguous — all=1 with opt entries,
+  // specific mode with a chains list, or an all value other than 1
+  // each carry a second reading a merchant parser may take.
+  const allRaw = query.get('all');
+  if (allRaw !== null && allRaw !== '1') {
+    return fail('This payment link has an invalid token mode.');
+  }
+  if (allRaw === '1' && query.getAll('opt').length > 0) {
+    return fail(
+      'This payment link names its tokens two ways. Ask the merchant for a new link.',
+    );
+  }
+  if (allRaw === null && query.get('chains') !== null) {
+    return fail(
+      'This payment link names its tokens two ways. Ask the merchant for a new link.',
+    );
+  }
+  // A31: pin entries belong to all mode only; beside specific
+  // options they are a second token list.
+  if (allRaw === null && query.getAll('pin').length > 0) {
+    return fail(
+      'This payment link names its tokens two ways. Ask the merchant for a new link.',
+    );
+  }
+  const all = allRaw === '1';
   const chainsRaw = query.get('chains');
   let chains: ChainId[];
   let options: PaymentPageMultiOption[] = [];
@@ -1684,18 +2756,119 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
       return fail('This payment link names no payment tokens.');
     }
     const decoded: PaymentPageMultiOption[] = [];
+    const seenOptions = new Set<string>();
     for (const raw of rawOptions) {
       const option = decodeMultiOption(raw);
       if (option === null) return fail('This payment link has an invalid payment token.');
+      // Round 89: the builder refuses a token listed twice; a
+      // hand-edited link with duplicates resolved to an unpayable
+      // "Price can't be shown" page. Refuse with the reason named,
+      // never silently reinterpret a money link.
+      const key = paymentOptionKey(option.chain, option.tokenContract);
+      if (seenOptions.has(key)) {
+        return fail('This payment link lists a payment token twice. Ask the merchant for a new link.');
+      }
+      seenOptions.add(key);
       decoded.push(option);
     }
     options = decoded;
     chains = [...new Set(decoded.map((option) => option.chain))];
   }
 
+  // A31: decode the pinned option set of an all-mode link. A
+  // malformed, duplicated or off-chain pin is an invalid link,
+  // never a silently different token list.
+  let pinnedOptions: PaymentPageMultiOption[] | undefined;
+  if (all) {
+    const rawPins = query.getAll('pin');
+    if (rawPins.length > 512) {
+      return fail('This payment link names too many payment tokens.');
+    }
+    if (rawPins.length > 0) {
+      const decodedPins: PaymentPageMultiOption[] = [];
+      const seenPins = new Set<string>();
+      for (const raw of rawPins) {
+        const option = decodeMultiOption(raw);
+        if (option === null || !chains.includes(option.chain)) {
+          return fail('This payment link has an invalid payment token.');
+        }
+        const key = paymentOptionKey(option.chain, option.tokenContract);
+        if (seenPins.has(key)) {
+          return fail('This payment link lists a payment token twice. Ask the merchant for a new link.');
+        }
+        seenPins.add(key);
+        decodedPins.push(option);
+      }
+      // Iter14 (A31 x A13): the pinned set must carry the
+      // pricing token — without it the page resolves no
+      // pricing option and dead-ends, instead of the link
+      // being refused by name like every other A13 case.
+      if (
+        !decodedPins.some((option) =>
+          isSamePaymentToken(
+            option.chain,
+            option.tokenContract,
+            priceChain,
+            priceTokenContract,
+          ),
+        )
+      ) {
+        return fail(
+          'This payment link prices in a token it does not accept. Ask the merchant for a new link.',
+        );
+      }
+      pinnedOptions = decodedPins;
+    }
+  }
+
+  // A13: parse enforces the builder's pricing-membership rule.
+  // Specific mode: the pricing token must be a listed option.
+  // All mode: its chain must be listed (a custom pricing token
+  // on a listed chain resolves explicitly, so it stays payable).
+  // Before this, a crafted pricing-outside-options link parsed
+  // and dead-ended at "Price can't be shown".
+  if (all) {
+    if (!chains.includes(priceChain)) {
+      return fail(
+        'This payment link prices in a token it does not accept. Ask the merchant for a new link.',
+      );
+    }
+  } else if (
+    !options.some((option) =>
+      isSamePaymentToken(
+        option.chain,
+        option.tokenContract,
+        priceChain,
+        priceTokenContract,
+      ),
+    )
+  ) {
+    return fail(
+      'This payment link prices in a token it does not accept. Ask the merchant for a new link.',
+    );
+  }
+
   // Addresses: one per chain the page uses — the chain's own key
   // (a_eth) first, then its group key (aevm). The stored key is the
   // one actually found, so a round-trip keeps the same shape.
+  // A11: a per-chain EVM address beside the shared aevm address is
+  // two recipients for one chain — the chain key silently won.
+  if (
+    query.get('aevm') !== null &&
+    chains.some((chain) => {
+      if (CHAINS[chain].evmChainId === null) return false;
+      const perChain = query.get(`a_${chain}`);
+      if (perChain === null) return false;
+      // Ronin exception (L-02): a ronin:-form address beside aevm
+      // is the established shape — the prefixed form cannot be
+      // mistaken for the shared 0x address.
+      return !(chain === 'ronin' && perChain.trim().startsWith('ronin:'));
+    })
+  ) {
+    return fail(
+      'This payment link gives two addresses for one network. Ask the merchant for a new link.',
+    );
+  }
   const addresses: Record<string, string> = {};
   for (const chain of chains) {
     const group = paymentAddressGroup(chain);
@@ -1725,7 +2898,10 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
   }
 
   const label = query.get('label');
-  if (label === null || cleanDisplayText(label, PAYMENT_LABEL_MAX_LENGTH) === '' || label.length > PAYMENT_LABEL_MAX_LENGTH) {
+  if (label !== null && label.length > PAYMENT_LABEL_MAX_LENGTH) {
+    return fail('This payment link label is too long.');
+  }
+  if (label === null || cleanDisplayText(label, PAYMENT_LABEL_MAX_LENGTH) === '') {
     return fail('This payment link has no label.');
   }
   // Batch 1: no exp parameter means no expiry (new links).
@@ -1746,6 +2922,8 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
   if (id === null || id.trim() === '' || id.length > 128) {
     return fail('This payment link has no payment id.');
   }
+  const issued = parseIssuedAtMs(query);
+  if (!issued.ok) return fail('This payment link has an invalid creation time.');
   const parsedOptions = parsePaymentOptions(query);
   if (!parsedOptions.ok) return fail(parsedOptions.reason);
 
@@ -1756,9 +2934,12 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
       label: cleanDisplayText(label, PAYMENT_LABEL_MAX_LENGTH),
       ...parsedOptions.options,
       expiresAtMs,
-      createdAtMs: Date.now(),
+      // P3: absent iat stays unknown age (null) — never a
+      // synthetic parse-time timestamp.
+      createdAtMs: issued.issuedAtMs,
       net,
-      priceAmount: priceAmount.trim(),
+      // A32: plain decimal, as on the single page.
+      priceAmount: canonicalPaymentAmountText(priceAmount) ?? priceAmount.trim(),
       priceChain,
       priceTokenContract,
       priceTokenDecimals,
@@ -1766,6 +2947,7 @@ export function parseMultiPaymentPageLink(search: string): MultiPaymentPageLinkR
       mode: all ? 'all' : 'specific',
       chains,
       options,
+      ...(pinnedOptions !== undefined ? { pinnedOptions } : {}),
       addresses,
     },
   };
@@ -1778,15 +2960,30 @@ export type PaymentPageLinkKindResult =
 
 /**
  * Dispatch a /pay link by its shape: mode=multi goes to the
- * multi-token parser, anything else to the legacy parser. Legacy
- * links (already shared) keep working exactly as before.
+ * multi-token parser, no mode to the legacy parser. Legacy
+ * links (already shared) keep working exactly as before. Any
+ * other mode value is refused by name rather than silently
+ * reinterpreted as a legacy link (round 114).
  */
 export function parsePaymentPageLinkKind(search: string): PaymentPageLinkKindResult {
   // Iter51: bound before the dispatch parse (the chosen
   // parser bounds again for direct callers).
   if (search.length > 65_536) return { ok: false, reason: 'This payment link is too long.' };
   const query = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
-  if (query.get('mode') === 'multi') {
+  // A11: mode=multi&mode=legacy is two readings — refuse before
+  // dispatch picks the first.
+  if (query.getAll('mode').length > 1) {
+    return {
+      ok: false,
+      reason:
+        'This payment link repeats a field, so it has two readings. Ask the merchant for a new link.',
+    };
+  }
+  const mode = query.get('mode');
+  if (mode !== null && mode !== 'multi') {
+    return { ok: false, reason: 'This payment link names an unknown payment mode.' };
+  }
+  if (mode === 'multi') {
     const multi = parseMultiPaymentPageLink(search);
     return multi.ok ? { ok: true, kind: 'multi', params: multi.params } : multi;
   }
@@ -1840,11 +3037,27 @@ export function resolveMultiOptions(
     tokenDecimals: number | undefined,
     tokenSymbol: string | undefined,
   ): void {
-    const key = `${chain}:${tokenContract?.toLowerCase() ?? 'native'}`;
+    const key = paymentOptionKey(chain, tokenContract);
     if (seen.has(key)) return;
     seen.add(key);
+    const knownEarly =
+      tokenContract === undefined
+        ? undefined
+        : defaults.find(
+            (candidate) =>
+              candidate.chain === chain &&
+              sameContract(chain, candidate.contract, tokenContract),
+          );
+    // Unknown token, no symbol: never the native symbol (see
+    // paymentSymbol) — in the chooser or the skipped naming.
+    // A10: a native coin always displays the chain's own symbol,
+    // whatever symbol a crafted link or caller supplied.
+    const displaySymbol =
+      tokenContract === undefined
+        ? chainConfig(chain).symbol
+        : (knownEarly?.symbol ?? tokenSymbol ?? 'Token');
     if (!isPayablePaymentChain(chain, devnet)) {
-      skipped.push({ chain, tokenSymbol });
+      skipped.push({ chain, tokenSymbol: displaySymbol });
       return;
     }
     // Devnet token balances are watched on mainnet RPCs, so a
@@ -1856,31 +3069,24 @@ export function resolveMultiOptions(
       tokenContract !== undefined &&
       paymentTokenWatch(chain, devnet) !== 'history'
     ) {
-      skipped.push({ chain, tokenSymbol });
+      skipped.push({ chain, tokenSymbol: displaySymbol });
       return;
     }
     const address = addressForMultiOption(params, { chain });
     if (address === null) {
-      skipped.push({ chain, tokenSymbol });
+      skipped.push({ chain, tokenSymbol: displaySymbol });
       return;
     }
-    const known =
-      tokenContract === undefined
-        ? undefined
-        : defaults.find(
-            (candidate) =>
-              candidate.chain === chain &&
-              sameContract(chain, candidate.contract, tokenContract),
-          );
+    const known = knownEarly;
     const decimals =
       tokenContract === undefined
         ? CHAIN_DECIMALS[chain]
-        : (tokenDecimals ?? known?.decimals);
+        : (known?.decimals ?? tokenDecimals);
     if (decimals === undefined) {
-      skipped.push({ chain, tokenSymbol });
+      skipped.push({ chain, tokenSymbol: displaySymbol });
       return;
     }
-    const symbol = tokenSymbol ?? known?.symbol ?? chainConfig(chain).symbol;
+    const symbol = displaySymbol;
     options.push({
       chain,
       tokenContract,
@@ -1896,11 +3102,32 @@ export function resolveMultiOptions(
       ),
     });
   }
-  if (params.mode === 'all') {
+  if (params.mode === 'all' && params.pinnedOptions !== undefined) {
+    // A31: the pinned set rules — a default added since creation
+    // is not payable on this link, a removed one still is.
+    for (const option of params.pinnedOptions) {
+      push(option.chain, option.tokenContract, option.tokenDecimals, option.tokenSymbol);
+    }
+  } else if (params.mode === 'all') {
+    // Legacy all-mode link with no pin: current defaults, as
+    // those links have always resolved.
     for (const chain of params.chains) {
       push(chain, undefined, undefined, undefined);
       for (const token of defaults) {
         if (token.chain === chain) push(chain, token.contract, token.decimals, token.symbol);
+      }
+      // A13: a merchant pricing an all-tokens page in their own
+      // added token created a link whose pricing option never
+      // resolved — every payer got "Price can't be shown".
+      // Include the pricing token explicitly (dedup makes this
+      // a no-op for native/default pricing tokens).
+      if (chain === params.priceChain && params.priceTokenContract !== undefined) {
+        push(
+          chain,
+          params.priceTokenContract,
+          params.priceTokenDecimals,
+          params.priceTokenSymbol,
+        );
       }
     }
   } else {
@@ -1916,9 +3143,43 @@ export function resolveMultiOptions(
  * from the two USD prices (per whole unit). Floored, so the payer
  * never overpays on rounding; null when either price is missing or
  * unusable. The pricing option itself never converts — the caller
- * uses multiPriceBaseUnits for it (exact). Prices are fixed-point
- * at 1e8; all arithmetic is BigInt.
+ * uses multiPriceBaseUnits for it (exact). Prices are parsed as
+ * exact decimals (BigInt rational, per-price scale) and floored
+ * once at the end; all arithmetic is BigInt.
  */
+/** Exact decimal price: value = num * 10^exp, num > 0. Null when
+ * the price is not a positive decimal within sane bounds (a price
+ * past 1e300 or with hundreds of digits is a broken source, and
+ * reads Unavailable, never a crash or a rounded guess). */
+function parseExactDecimalPrice(
+  value: number | string,
+): { num: bigint; exp: number } | null {
+  const text = typeof value === 'number' ? String(value) : value.trim();
+  const match = /^(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text)
+    ?? /^\.(\d+)(?:[eE]([+-]?\d+))?$/.exec(text);
+  if (match === null) return null;
+  let intPart = '';
+  let fracPart = '';
+  let expPart: string | undefined;
+  if (text.startsWith('.')) {
+    fracPart = match[1] ?? '';
+    expPart = match[2];
+  } else {
+    intPart = match[1] ?? '';
+    fracPart = match[2] ?? '';
+    expPart = match[3];
+  }
+  const digits = (intPart + fracPart).replace(/^0+/, '');
+  if (digits === '' || digits.length > 400) return null;
+  const exp10 = expPart === undefined ? 0 : Number(expPart);
+  if (!Number.isSafeInteger(exp10) || Math.abs(exp10) > 400) return null;
+  const exp = exp10 - fracPart.length;
+  // Magnitude bound: 1e301 stays unusable (iter39), tiny prices
+  // down to 1e-400 still parse exactly.
+  if (exp + digits.length > 301) return null;
+  return { num: BigInt(digits), exp };
+}
+
 export function convertPriceToBaseUnits(args: {
   priceAmount: string;
   priceDecimals: number;
@@ -1927,6 +3188,9 @@ export function convertPriceToBaseUnits(args: {
   /** USD price per whole unit of the option token (quote form: decimal string). */
   optionUsdPerWhole: number | string;
   optionDecimals: number;
+  /** A12: chain bound for the option; a conversion past it is
+   * unpayable and reads unavailable, never an exact QR. */
+  maxBaseUnits?: bigint;
 }): string | null {
   const { priceAmount, priceDecimals, optionDecimals } = args;
   // Iter39: decimals arrive from link params and token records.
@@ -1941,23 +3205,31 @@ export function convertPriceToBaseUnits(args: {
   if (!usableDecimals(priceDecimals) || !usableDecimals(optionDecimals)) {
     return null;
   }
-  const priceUsd = Number(args.priceUsdPerWhole);
-  const optionUsd = Number(args.optionUsdPerWhole);
-  if (!Number.isFinite(priceUsd) || priceUsd <= 0) return null;
-  if (!Number.isFinite(optionUsd) || optionUsd <= 0) return null;
+  // A8: exact decimal prices. The old float 1e8 scaling rounded a
+  // $0.000000015 token to 1e-8, asking the payer ~50% more than
+  // the merchant's price (and ~33% less the other way) — the
+  // floor rule was defeated by the scaling round. Parse each
+  // price string as num * 10^exp with BigInt digits, floor once.
+  const priceUsd = parseExactDecimalPrice(args.priceUsdPerWhole);
+  const optionUsd = parseExactDecimalPrice(args.optionUsdPerWhole);
+  if (priceUsd === null || optionUsd === null) return null;
   const priceBase = decimalToBaseUnits(priceAmount, priceDecimals);
   if (priceBase === null || priceBase === '0') return null;
-  const priceScaledNumber = Math.round(priceUsd * 100_000_000);
-  const optionScaledNumber = Math.round(optionUsd * 100_000_000);
-  if (!Number.isFinite(priceScaledNumber) || priceScaledNumber <= 0) return null;
-  if (!Number.isFinite(optionScaledNumber) || optionScaledNumber <= 0) return null;
-  const priceScaled = BigInt(priceScaledNumber);
-  const optionScaled = BigInt(optionScaledNumber);
-  const numerator =
-    BigInt(priceBase) * priceScaled * 10n ** BigInt(optionDecimals);
-  const denominator = optionScaled * 10n ** BigInt(priceDecimals);
+  // out = priceBase * priceUsd * 10^optionDecimals
+  //       / (optionUsd * 10^priceDecimals), floored.
+  const exponent =
+    priceUsd.exp + optionDecimals - (optionUsd.exp + priceDecimals);
+  let numerator = BigInt(priceBase) * priceUsd.num;
+  let denominator = optionUsd.num;
+  if (exponent >= 0) {
+    numerator *= 10n ** BigInt(exponent);
+  } else {
+    denominator *= 10n ** BigInt(-exponent);
+  }
   const out = numerator / denominator;
-  return out <= 0n ? null : out.toString();
+  if (out <= 0n) return null;
+  if (args.maxBaseUnits !== undefined && out > args.maxBaseUnits) return null;
+  return out.toString();
 }
 
 
@@ -1973,9 +3245,13 @@ export function convertPriceToBaseUnits(args: {
 // printable view and a copyable text invoice generated in the
 // browser from the link itself.
 
-/** Human invoice number from the payment id: INV-XXXXXXXX. */
+/** Human invoice number from the payment id: INV-<full compact id>.
+ * A33: the old 8-character slice collided for ids sharing a
+ * prefix — same number and same download filename for different
+ * invoices. The full compact id (bounded by the 128-char link id)
+ * keeps numbers and filenames distinct. */
 export function invoiceNumberFor(id: string): string {
-  const compact = id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase();
+  const compact = id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 64).toUpperCase();
   return `INV-${compact === '' ? 'PAYMENT' : compact}`;
 }
 
@@ -1986,36 +3262,123 @@ export interface PaymentInvoice {
   merchantName: string | null;
   label: string;
   reference: string | null;
-  /** Exact amount due, e.g. "25 USDC". */
+  /** Exact amount due, e.g. "25 USDC". Print/copy use this form. */
   amountDueText: string;
+  /** Human-rounded amount due for the screen card; exact stays above. */
+  amountDueHumanText?: string | null;
   /** Fiat equivalent when priced, e.g. "≈ $25.00"; null when unpriced. */
   fiatText: string | null;
   networkName: string | null;
   address: string | null;
   statusText: string;
+  /** Iter80: machine status for the pill/stepper; optional for old literals. */
+  status?: PaymentStatus;
   amountPaidText: string | null;
   amountRemainingText: string | null;
+  /** Iter80: human-rounded paid/remaining for display; exact stays above. */
+  amountPaidHumanText?: string | null;
+  amountRemainingHumanText?: string | null;
   createdText: string | null;
+  /** Iter80: expiry date-time when the link expires; null when it never does. */
+  expiresText?: string | null;
   paymentLink: string | null;
+  /** Iter5: exact payment-request URI (remaining amount + network)
+   * for the print QR while payable; null when not payable/unknown. */
+  paymentUri?: string | null;
   txHash: string | null;
   explorerUrl: string | null;
+  /** Round 78: contract of a token outside the verified list, so
+   * the warning travels with the invoice (screen/print/copy),
+   * not only the payer page strip. */
+  unverifiedTokenContract?: string | null;
+  /** A15: late flags so the invoice pill matches statusText. */
+  paidLate?: boolean;
+  paidLateObserved?: boolean;
+  /** A16: tolerance completion explained, e.g. short-by amount. */
+  toleranceNote?: string | null;
+  /** A18: when the status was last checked, for copy/print. */
+  statusAsOfText?: string | null;
+  /** A18: failed attempts named, never silently Waiting. */
+  failedPaymentText?: string | null;
 }
 
-export function paymentStatusText(status: PaymentStatus, paidLate = false): string {
+/**
+ * P0: the ONE authoritative status label. Badge, stepper, payment
+ * card and invoice all render this (stepper steps derive from the
+ * same status), so they can never contradict each other.
+ */
+export function paymentStatusLabel(
+  status: PaymentStatus,
+  paidLate = false,
+  paidLateObserved = false,
+): string {
   switch (status) {
     case 'pending':
-      return 'Waiting for payment';
+      return 'Waiting';
     case 'partial':
       return 'Partially paid';
     case 'settling':
-      return 'Detected — confirming';
+      return 'Detected \u2014 confirming';
     case 'completed':
-      return paidLate ? 'Paid (after expiry)' : 'Paid';
+      // A15: observed-late (balance watch, no timestamp) is
+      // named as seen, not asserted as paid late.
+      return paidLateObserved
+        ? 'Paid (seen after expiry)'
+        : paidLate
+          ? 'Paid (after expiry)'
+          : 'Paid';
     case 'overpaid':
-      return 'Paid (overpaid)';
+      // P2 (iter3): a late overpayment needs the same merchant
+      // confirmation as a late exact payment — name it.
+      return paidLateObserved
+        ? 'Overpaid (seen after expiry)'
+        : paidLate
+          ? 'Overpaid (after expiry)'
+          : 'Overpaid';
     case 'expired':
       return 'Expired';
   }
+}
+
+export function paymentStatusText(
+  status: PaymentStatus,
+  paidLate = false,
+  paidLateObserved = false,
+): string {
+  return paymentStatusLabel(status, paidLate, paidLateObserved);
+}
+
+/** B-12: wall-clock expiry time (HH:MM, payer's timezone). */
+export function formatExpiryClockTime(expiresAtMs: number): string {
+  return new Date(expiresAtMs).toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/**
+ * P0: exact Paid / Remaining / Total display trio. Every figure is
+ * the full-precision base-unit value, so displayed Paid + Remaining
+ * always equals displayed Total \u2014 the capped human form truncates
+ * both sides down and read 0.006656 + 0.003343 = 0.009999 against a
+ * 0.01 total. Use wherever the three are shown together.
+ */
+export function paymentBreakdownText(args: {
+  decimals: number;
+  symbol: string;
+  receivedBaseUnits: string;
+  remainingBaseUnits: string;
+  expectedBaseUnits: string;
+}): { paidText: string; remainingText: string; totalText: string } {
+  // B-25: display grouping for huge/tiny exact figures; the
+  // copy/QR machine values are built elsewhere, ungrouped.
+  const exact = (baseUnits: string) =>
+    groupExactAmountText(`${formatNativeAmount(baseUnits, args.decimals)} ${args.symbol}`);
+  return {
+    paidText: exact(args.receivedBaseUnits),
+    remainingText: exact(args.remainingBaseUnits),
+    totalText: exact(args.expectedBaseUnits),
+  };
 }
 
 export function buildPaymentInvoice(args: {
@@ -2024,34 +3387,128 @@ export function buildPaymentInvoice(args: {
   reference?: string;
   merchantName?: string;
   amountDueText: string;
+  amountDueHumanText?: string | null;
   fiatText?: string | null;
   networkName?: string | null;
   address?: string | null;
   status: PaymentStatus;
   devnet?: boolean;
   paidLate?: boolean;
+  paidLateObserved?: boolean;
+  /** A16: completion relied on tolerance; shortText names the gap. */
+  withinTolerance?: boolean;
+  toleranceShortText?: string | null;
+  /** A18: last successful check; null = not checked yet (payer
+   * page), undefined = not applicable (create preview). */
+  statusAsOfMs?: number | null;
+  /** A18: failed attempts to name on the invoice. */
+  failedCount?: number;
   amountPaidText?: string | null;
   amountRemainingText?: string | null;
+  amountPaidHumanText?: string | null;
+  amountRemainingHumanText?: string | null;
   createdAtMs?: number | null;
+  expiresAtMs?: number | null;
   paymentLink?: string | null;
+  paymentUri?: string | null;
   txHash?: string | null;
   explorerUrl?: string | null;
+  unverifiedTokenContract?: string | null;
 }): PaymentInvoice {
+  // A21: every invoice text field is single-line and bounded,
+  // not only label/reference/merchant — a provider-supplied
+  // txHash/explorer/address carrying a newline must not forge
+  // Amount/Status lines in the copied or printed invoice, and
+  // the explorer href is https-only (safeExplorerUrl).
+  const cleanField = (
+    value: string | null | undefined,
+    max: number,
+  ): string | null =>
+    value === null || value === undefined
+      ? null
+      : cleanDisplayText(value, max) || null;
+  // A32: the invoice's payment link carries the plain-decimal
+  // amount even when the payer opened a locale-grammar link
+  // (amount=1,50) — merchant systems read this URL.
+  const canonicalLink = (value: string | null | undefined): string | null => {
+    // Iter14 (A31 long links): an all-mode pinned link runs to
+    // thousands of characters; the old 4,096 cap silently
+    // truncated it mid-parameter in the copied invoice, so the
+    // forwarded "anyone with this link can pay" link was
+    // broken. Bound at the parser's own link limit instead —
+    // a link the parser accepts must copy whole.
+    const cleaned = cleanField(value, 70_000);
+    if (cleaned === null) return null;
+    try {
+      const url = new URL(cleaned);
+      for (const key of ['amount', 'price']) {
+        const raw = url.searchParams.get(key);
+        if (raw !== null) {
+          const canonical = canonicalPaymentAmountText(raw);
+          if (canonical !== null && canonical !== raw) {
+            url.searchParams.set(key, canonical);
+          }
+        }
+      }
+      return url.toString();
+    } catch {
+      return cleaned;
+    }
+  };
   return {
     number: invoiceNumberFor(args.id),
     devnet: args.devnet ?? false,
     // Iter52: invoice fields are plain text; a newline in a
     // label or reference must not forge Amount/Status lines.
-    merchantName: args.merchantName === undefined ? null : cleanDisplayText(args.merchantName, PAYMENT_MERCHANT_NAME_MAX_LENGTH),
+    merchantName: args.merchantName === undefined ? null : cleanDisplayText(args.merchantName, PAYMENT_MERCHANT_NAME_MAX_LENGTH) || null,
     label: cleanDisplayText(args.label, PAYMENT_LABEL_MAX_LENGTH),
-    reference: args.reference === undefined ? null : cleanDisplayText(args.reference, PAYMENT_REFERENCE_MAX_LENGTH),
-    amountDueText: args.amountDueText,
-    fiatText: args.fiatText ?? null,
-    networkName: args.networkName ?? null,
-    address: args.address ?? null,
-    statusText: paymentStatusText(args.status, args.paidLate ?? false),
-    amountPaidText: args.amountPaidText ?? null,
-    amountRemainingText: args.amountRemainingText ?? null,
+    reference: args.reference === undefined ? null : cleanDisplayText(args.reference, PAYMENT_REFERENCE_MAX_LENGTH) || null,
+    amountDueText: cleanDisplayText(args.amountDueText, 200),
+    amountDueHumanText: cleanField(args.amountDueHumanText, 200),
+    fiatText: cleanField(args.fiatText, 200),
+    networkName: cleanField(args.networkName, 120),
+    address: cleanField(args.address, 512),
+    statusText: paymentStatusText(
+      args.status,
+      args.paidLate ?? false,
+      args.paidLateObserved ?? false,
+    ),
+    paidLate: args.paidLate ?? false,
+    paidLateObserved: args.paidLateObserved ?? false,
+    toleranceNote:
+      args.withinTolerance === true
+        ? `Counted as paid in full within the merchant tolerance${
+            args.toleranceShortText
+              ? ` (short by ${cleanDisplayText(args.toleranceShortText, 200)})`
+              : ''
+          }.`
+        : null,
+    statusAsOfText:
+      args.statusAsOfMs === undefined
+        ? null
+        : args.statusAsOfMs === null ||
+            !Number.isFinite(args.statusAsOfMs) ||
+            Number.isNaN(new Date(args.statusAsOfMs).getTime())
+          ? 'not checked yet'
+          : new Date(args.statusAsOfMs).toLocaleString('en-GB', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+              timeZoneName: 'short',
+            }),
+    failedPaymentText:
+      args.failedCount !== undefined && args.failedCount > 0
+        ? // B-31: a failed transaction still consumed its
+          // network fee — never promise no funds moved at all.
+          `${args.failedCount} payment attempt${args.failedCount === 1 ? '' : 's'} failed — the amount did not arrive (a network fee may still have been charged).`
+        : null,
+    status: args.status,
+    amountPaidHumanText: cleanField(args.amountPaidHumanText, 200),
+    amountRemainingHumanText: cleanField(args.amountRemainingHumanText, 200),
+    amountPaidText: cleanField(args.amountPaidText, 200),
+    amountRemainingText: cleanField(args.amountRemainingText, 200),
     createdText:
       args.createdAtMs === undefined ||
       args.createdAtMs === null ||
@@ -2063,10 +3520,67 @@ export function buildPaymentInvoice(args: {
             month: 'short',
             year: 'numeric',
           }),
-    paymentLink: args.paymentLink ?? null,
-    txHash: args.txHash ?? null,
-    explorerUrl: args.explorerUrl ?? null,
+    expiresText:
+      args.expiresAtMs === undefined ||
+      args.expiresAtMs === null ||
+      !Number.isFinite(args.expiresAtMs) ||
+      Number.isNaN(new Date(args.expiresAtMs).getTime())
+        ? null
+        : new Date(args.expiresAtMs).toLocaleString('en-GB', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            // B-12: a printed expiry without a timezone is a
+            // deadline nobody can convert.
+            timeZoneName: 'short',
+          }),
+    paymentLink: canonicalLink(args.paymentLink),
+    paymentUri: cleanField(args.paymentUri, 4_096),
+    txHash: cleanField(args.txHash, 512),
+    explorerUrl: safeExplorerUrl(args.explorerUrl),
+    unverifiedTokenContract: cleanField(args.unverifiedTokenContract, 512),
   };
+}
+
+/**
+ * Iter18: the ONE instruction line copy and print share. A payable
+ * invoice only says "send exactly" when the amount is a real figure,
+ * a pay-to address exists and the status has actually been checked —
+ * before the first check settles (B-01), with a converted amount
+ * unavailable, or before a token is chosen, the sheet must send the
+ * reader back to the payment page instead of inviting a payment the
+ * page itself is withholding. Final/settling states say do not send
+ * in print exactly as they already did in copy.
+ */
+export function paymentInvoiceInstruction(invoice: PaymentInvoice): string {
+  const payable =
+    invoice.status === 'pending' ||
+    invoice.status === 'partial' ||
+    invoice.statusText === 'Waiting' ||
+    invoice.statusText === 'Partially paid';
+  if (!payable) {
+    return invoice.status === 'settling' ||
+      invoice.statusText === 'Detected — confirming'
+      ? 'Payment detected — do not resend.'
+      : 'Do not send more to this address.';
+  }
+  if (invoice.statusAsOfText === 'not checked yet') {
+    return 'Status not checked yet — open the payment page and check before paying. Do not send from this invoice alone.';
+  }
+  const owedText = invoice.amountRemainingText ?? invoice.amountDueText;
+  if (!/^\d/.test(owedText)) {
+    return 'Amount could not be shown — open the payment page and wait for the exact amount before paying. Do not send yet.';
+  }
+  if (invoice.address === null) {
+    return 'Open the payment page to choose how to pay — no pay-to address is shown on this invoice yet.';
+  }
+  return (
+    `Send exactly ${owedText}` +
+    `${invoice.networkName !== null ? ` on ${invoice.networkName} only — other networks can lose funds` : ''}. ` +
+    'Network fees are paid separately.'
+  );
 }
 
 /** The invoice as plain text, for copy/share/print. Honest footer included. */
@@ -2079,19 +3593,46 @@ export function formatPaymentInvoiceText(invoice: PaymentInvoice): string {
   lines.push(`Item: ${invoice.label}`);
   if (invoice.reference !== null) lines.push(`Reference: ${invoice.reference}`);
   if (invoice.createdText !== null) lines.push(`Date: ${invoice.createdText}`);
+  if (invoice.expiresText) lines.push(`Expires: ${invoice.expiresText}`);
   lines.push(
-    `Amount due: ${invoice.amountDueText}${invoice.fiatText !== null ? ` (${invoice.fiatText})` : ''}`,
+    `Total: ${invoice.amountDueText}${invoice.fiatText !== null ? ` (${invoice.fiatText})` : ''}`,
   );
-  if (invoice.amountPaidText !== null) lines.push(`Amount paid: ${invoice.amountPaidText}`);
-  if (invoice.amountRemainingText !== null) {
-    lines.push(`Amount remaining: ${invoice.amountRemainingText}`);
-  }
-  if (invoice.networkName !== null) lines.push(`Network: ${invoice.networkName}`);
-  if (invoice.address !== null) lines.push(`Pay to: ${invoice.address}`);
+  // B-23: status and the send-exactly instruction sit directly
+  // under the total — a forwarded partial invoice used to show
+  // Total and Pay to long before Remaining/Status, with no
+  // warning that the remaining amount, on that network only,
+  // is what must be sent.
   lines.push(`Status: ${invoice.statusText}`);
+  // A18: last-known status is never presented as current, and
+  // a failed payment never copies as plain Waiting.
+  if (invoice.statusAsOfText) {
+    lines.push(`Status as of: ${invoice.statusAsOfText}`);
+  }
+  lines.push(paymentInvoiceInstruction(invoice));
+  if (invoice.amountPaidText !== null) lines.push(`Paid: ${invoice.amountPaidText}`);
+  if (invoice.amountRemainingText !== null) {
+    lines.push(`Remaining: ${invoice.amountRemainingText}`);
+  }
+  // A16: a short payment marked Paid must say why, in the
+  // document whoever reconciles from it actually reads.
+  if (invoice.toleranceNote) lines.push(invoice.toleranceNote);
+  if (invoice.networkName !== null) lines.push(`Network: ${invoice.networkName}`);
+  if (invoice.unverifiedTokenContract) {
+    lines.push(
+      `Token contract (not in Bawa's verified list — check it before paying): ${invoice.unverifiedTokenContract}`,
+    );
+  }
+  if (invoice.address !== null) lines.push(`Pay to: ${invoice.address}`);
+  if (invoice.failedPaymentText) lines.push(invoice.failedPaymentText);
   if (invoice.txHash !== null) lines.push(`Transaction: ${invoice.txHash}`);
   if (invoice.explorerUrl !== null) lines.push(`Explorer: ${invoice.explorerUrl}`);
-  if (invoice.paymentLink !== null) lines.push(`Payment page: ${invoice.paymentLink}`);
+  if (invoice.paymentLink !== null) {
+    // B-23: the link is a capability — say so before it rides
+    // along in a forwarded invoice.
+    lines.push(
+      `Payment page (anyone with this link can view the status and pay): ${invoice.paymentLink}`,
+    );
+  }
   lines.push('Paid directly to the merchant wallet. Bawa never holds funds.');
   return lines.join('\n');
 }
@@ -2164,6 +3705,13 @@ function parseQuantity(value: string | null): number | null {
   if (trimmed.length > 15 || !/^\d+$/.test(trimmed)) return null;
   const qty = Number(trimmed);
   return qty >= 1 && qty <= 10_000 ? qty : null;
+}
+
+/** Slice to at most maxLength code units without leaving a lone high surrogate. */
+function sliceWithoutSplittingPair(text: string, maxLength: number): string {
+  const sliced = text.slice(0, Math.max(0, maxLength));
+  const last = sliced.charCodeAt(sliced.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? sliced.slice(0, -1) : sliced;
 }
 
 export function parsePurchasePrefill(search: string): PurchasePrefill {
@@ -2257,9 +3805,18 @@ export function parsePurchasePrefill(search: string): PurchasePrefill {
       out.source = 'items';
       if (out.label === null) {
         const joined = names.join(', ');
-        out.label = joined.length <= PAYMENT_LABEL_MAX_LENGTH
-          ? joined
-          : `${names[0]} + ${names.length - 1} more`;
+        if (joined.length <= PAYMENT_LABEL_MAX_LENGTH) {
+          out.label = joined;
+        } else {
+          // Keep the whole label inside the cap: a first name at
+          // the cap plus the suffix used to overflow it, so the
+          // prefilled form could never create as filled.
+          const suffix = ` + ${names.length - 1} more`;
+          out.label = `${sliceWithoutSplittingPair(
+            names[0] ?? '',
+            PAYMENT_LABEL_MAX_LENGTH - suffix.length,
+          )}${suffix}`;
+        }
       }
       return out;
     }
@@ -2276,8 +3833,18 @@ export function parsePurchasePrefill(search: string): PurchasePrefill {
       out.source = 'item';
       if (out.label === null) {
         const itemName = cleanDisplayText(item, PAYMENT_LABEL_MAX_LENGTH);
-        const text = qty > 1 ? `${itemName} × ${qty}` : itemName;
-        out.label = text.length <= PAYMENT_LABEL_MAX_LENGTH ? text : itemName.slice(0, PAYMENT_LABEL_MAX_LENGTH);
+        if (itemName !== '') {
+          // Truncate the name, never the quantity: slicing the
+          // joined text turned "x 100" into "x 10" at the cap.
+          const suffix = qty > 1 ? ` × ${qty}` : '';
+          out.label =
+            itemName.length + suffix.length <= PAYMENT_LABEL_MAX_LENGTH
+              ? `${itemName}${suffix}`
+              : `${sliceWithoutSplittingPair(
+                  itemName,
+                  PAYMENT_LABEL_MAX_LENGTH - suffix.length,
+                )}${suffix}`;
+        }
       }
       return out;
     }

@@ -493,10 +493,10 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       await act(async () => {
         [...div.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Copy all 12 words')!.click();
       });
-      await waitForText(div, 'Copied');
+      await waitForText(div, 'All 12 words copied');
       expect(writeText).toHaveBeenCalledWith(TEST_MNEMONIC);
       // DA-124: the warning sits on the copy action itself.
-      expect(div.textContent).toContain('Copied — clears in 60 s');
+      expect(div.textContent).toContain('All 12 words copied — clears in 60 s');
       expect(div.textContent).toContain('Paste only somewhere safe.');
 
       // Hiding clears the phrase from the screen.
@@ -766,11 +766,11 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       await act(async () => {
         [...div.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Copy share 1')!.click();
       });
-      await waitForText(div, 'Copied');
+      await waitForText(div, 'Share 1 copied');
       expect(writeText).toHaveBeenCalledWith(FAKE_SHARES[0]);
       // M-06: a share copies through the sensitive CopyButton, so the
       // button says the clipboard clears after 60 seconds.
-      expect(div.textContent).toContain('Copied — clears in 60 s');
+      expect(div.textContent).toContain('Share 1 copied — clears in 60 s');
 
       // Batch 13: creating again would replace the shown shares, so
       // it asks first; cancelling keeps them.

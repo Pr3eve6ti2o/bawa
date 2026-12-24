@@ -61,6 +61,8 @@ function freshQuote(usdPrice: string) {
 // Module state for the price mock above (default ETH $2500, as the
 // other tests assume). One test reprices ETH to prove the row trim.
 let ethUsdPrice = '2500';
+// A9: one test drops the ETH quote entirely (stale feed).
+let ethPriceAvailable = true;
 
 vi.mock('../wallet/prices', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../wallet/prices')>();
@@ -72,7 +74,7 @@ vi.mock('../wallet/prices', async (importOriginal) => {
         entries: {
           // ethUsdPrice is module state so one test can price ETH at
           // a rate that converts to a long fraction (S6-08 trim test).
-          eth: freshQuote(ethUsdPrice),
+          ...(ethPriceAvailable ? { eth: freshQuote(ethUsdPrice) } : {}),
           sol: freshQuote('100'),
         },
       },
@@ -184,8 +186,17 @@ async function mount(initialEntry: string) {
 
 async function selectToken(labelPart: string): Promise<void> {
   await act(async () => {
-    const radio = document.querySelector<HTMLInputElement>(
-      `input[aria-label*="${labelPart}"]`,
+    // B-09 names: "ETH · Native coin on Ethereum, 0.01 ETH" /
+    // "USDC on Ethereum, 25 USDC" — match symbol + network.
+    const [symbol, network] = labelPart.split(' · ');
+    const radio = Array.from(
+      document.querySelectorAll<HTMLInputElement>('input[name="payment-token"]'),
+    ).find(
+      (input) =>
+        (input.getAttribute('aria-label') ?? '').startsWith(symbol ?? '') &&
+        (input.getAttribute('aria-label') ?? '').includes(
+          `on ${network ?? ''}`,
+        ),
     );
     radio?.click();
     await vi.advanceTimersByTimeAsync(100);
@@ -275,6 +286,31 @@ afterEach(async () => {
 });
 
 describe('multi-token payer page', () => {
+  it('P3 clean UI: unknown-age multi link shows no warning box while waiting', async () => {
+    // Legacy multi link: a built link with its iat stripped, as an
+    // older merchant link would arrive. 0 received, still waiting.
+    const built = multiLink(multiParams());
+    const [path, search] = built.split('?');
+    const params = new URLSearchParams(search);
+    params.delete('iat');
+    const { cleanup } = await mount(`${path}?${params.toString()}`);
+    try {
+      expect(document.body.textContent).not.toContain('Older link');
+      expect(document.querySelector('.pay-warning')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('P3 clean UI: known-age multi link shows no warning box while waiting', async () => {
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      expect(document.body.textContent).not.toContain('Older link');
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('lists the allowed tokens per chain with live-converted amounts', async () => {
     const { cleanup } = await mount(multiLink(multiParams()));
     try {
@@ -283,19 +319,34 @@ describe('multi-token payer page', () => {
       expect(document.body.textContent).toContain('Pay with');
       // ETH is a distinct row per chain — the Ethereum ETH row and
       // the Solana SOL row are separate labelled radios.
+      // B-09: accessible names carry visible text + amount.
       expect(
-        document.querySelector('input[aria-label="ETH · Ethereum"]'),
+        document.querySelector(
+          'input[aria-label="ETH · Native coin on Ethereum, 0.01 ETH"]',
+        ),
       ).not.toBeNull();
       expect(
-        document.querySelector('input[aria-label="SOL · Solana"]'),
+        document.querySelector(
+          'input[aria-label="SOL · Native coin on Solana, 0.25 SOL"]',
+        ),
+      ).not.toBeNull();
+      expect(
+        document.querySelector(
+          'input[aria-label="USDC on Ethereum, 25 USDC"]',
+        ),
       ).not.toBeNull();
       // The pricing option is exact; the others convert live:
       // 25 USDC ($1) = 0.01 ETH ($2500) and 0.25 SOL ($100).
       expect(document.body.textContent).toContain('25 USDC');
       expect(document.body.textContent).toContain('0.01 ETH');
       expect(document.body.textContent).toContain('0.25 SOL');
-      // Nothing is watched before a token is picked: no QR yet.
-      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+      // P1 (iter2): the pricing option is preselected, so the QR
+      // is up at once and headline/radio/QR agree.
+      expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
+      const checked = document.querySelector<HTMLInputElement>(
+        'input[name="payment-token"]:checked',
+      );
+      expect(checked?.getAttribute('aria-label')).toContain('USDC');
     } finally {
       await cleanup();
     }
@@ -305,14 +356,22 @@ describe('multi-token payer page', () => {
     // At ETH $1621.50, 25 USDC converts to 0.015417823… ETH — the
     // live-preview case (18 fraction digits in the row). The row shows
     // the trimmed ≈ form; the pricing row (25 USDC, exact) never gains
-    // a ≈, and the full fraction never appears.
+    // a ≈. B-08: once ETH is selected the QR headline is the exact
+    // amount (full fraction), never the ≈ form beside "exact".
     ethUsdPrice = '1621.5';
     const { cleanup } = await mount(multiLink(multiParams()));
     try {
       expect(document.body.textContent).toContain('≈ 0.015417 ETH');
-      expect(document.body.textContent).not.toContain('0.015417823');
       expect(document.body.textContent).toContain('25 USDC');
       expect(document.body.textContent).not.toContain('≈ 25 USDC');
+      await selectToken('ETH · Ethereum');
+      const qrCard = document.querySelector('[aria-label="Payment QR code"]');
+      expect(qrCard?.textContent).toContain('0.015417823');
+      expect(document.body.textContent).toContain('the token list rounds it');
+      expect(qrCard?.textContent).not.toContain('≈ 0.015417 ETH');
+      // B-08: header total is labelled with the pricing token
+      // while a converted token is selected.
+      expect(document.body.textContent).toContain('Priced total 25 USDC');
     } finally {
       await cleanup();
       ethUsdPrice = '2500';
@@ -324,9 +383,10 @@ describe('multi-token payer page', () => {
     try {
       await selectToken('ETH · Ethereum');
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
-      expect(document.body.textContent).toContain('Waiting for payment');
-      expect(document.body.textContent).toContain('1 USDC ≈ 0.0004 ETH');
-      expect(document.body.textContent).toContain('Change token');
+      expect(document.body.textContent).toContain('Waiting');
+      expect(document.body.textContent).toContain('Priced total 25 USDC');
+      // P1 (iter2): no Change-token deselect; radios remain.
+      expect(document.body.textContent).not.toContain('Change token');
       expect(document.body.textContent).toContain('Ethereum only');
       expect(vi.mocked(getRecentActivity)).toHaveBeenCalledWith(
         'eth',
@@ -369,7 +429,8 @@ describe('multi-token payer page', () => {
     const { cleanup } = await mount(`/pay${search}`);
     try {
       expect(document.body.textContent).toContain("This page can't be paid");
-      expect(document.body.textContent).toContain('Ask the merchant for a new link.');
+      expect(document.body.textContent).toContain('ask the merchant for a new link');
+      expect(document.body.textContent).toContain('Nothing was paid from this page.');
     } finally {
       await cleanup();
     }
@@ -388,9 +449,7 @@ describe('multi-token payer page', () => {
       `&aevm=${ETH_ADDRESS}&label=Test%20multi%20payment&exp=9999999999&id=test-multi-1`;
     const { cleanup } = await mount(`/pay${search}`);
     try {
-      expect(document.body.textContent).toContain(
-        "1 token unavailable",
-      );
+      expect(document.body.textContent).toContain('Can’t be checked on this page: BNB');
       expect(document.querySelector('input[aria-label*="BNB"]')).toBeNull();
     } finally {
       await cleanup();
@@ -427,15 +486,15 @@ describe('multi-token payer page', () => {
       // price the mock does not provide, so its label gains the
       // " · Price unavailable" suffix — the radio still renders.
       expect(
-        document.querySelector('input[aria-label*="BNB · BNB Smart Chain"]'),
+        document.querySelector('input[aria-label*="BNB · Native coin on BNB Smart Chain"]'),
       ).not.toBeNull();
       expect(
-        document.querySelector('input[aria-label*="ETH · Base"]'),
+        document.querySelector('input[aria-label*="ETH · Native coin on Base"]'),
       ).not.toBeNull();
       // Picking the BSC option starts the watch for BSC.
       await selectToken('BNB · BNB Smart Chain');
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
-      expect(document.body.textContent).toContain('Waiting for payment');
+      expect(document.body.textContent).toContain('Waiting');
       expect(vi.mocked(getRecentActivity)).toHaveBeenCalledWith(
         'bsc',
         ETH_ADDRESS,
@@ -462,8 +521,10 @@ describe('multi-token payer page', () => {
     const second = await mount(multiLink(multiParams(), '&sandbox=confirmed'));
     try {
       await selectToken('ETH · Ethereum');
-      expect(document.body.textContent).toContain('Payment received');
-      expect(document.body.textContent).toContain('Paid 0.01 ETH on Ethereum');
+      expect(document.body.textContent).toContain('Paid');
+      // P1 preselect: sandbox completes in the pricing token and
+      // the chooser locks, so the ETH pick above cannot switch it.
+      expect(document.body.textContent).toContain('Paid 25 USDC');
       expect(document.body.textContent).toContain('Do not send more to this address');
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
       expect(vi.mocked(getRecentActivity)).not.toHaveBeenCalled();
@@ -490,7 +551,7 @@ describe('multi-token payer page', () => {
     const { cleanup } = await mount(multiLink(params));
     try {
       expect(document.body.textContent).toContain('Devnet — test funds only');
-      expect(document.body.textContent).toContain('Test payment');
+      expect(document.body.textContent).toContain('test payment');
       // One option: auto-selected, QR up, devnet watch.
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
       expect(vi.mocked(ensureDevnetAdapters)).toHaveBeenCalled();
@@ -510,15 +571,8 @@ describe('multi-token payer page', () => {
     try {
       await selectToken('ETH · Ethereum');
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
-      await act(async () => {
-        const button = Array.from(document.querySelectorAll('button')).find(
-          (item) => item.textContent === 'Change token',
-        );
-        button?.click();
-        await vi.advanceTimersByTimeAsync(100);
-      });
-      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
-      expect(document.body.textContent).toContain('Pay with');
+      // P1 (iter2): switching is a direct radio pick while waiting;
+      // the QR refreshes to the new token, never a deselected state.
       await selectToken('SOL · Solana');
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
       expect(document.body.textContent).toContain('Solana only');
@@ -543,6 +597,13 @@ describe('multi-token payer page', () => {
   });
 
   it('B2: the deep scan finds a payment the 10-row shallow poll misses, once per selection', async () => {
+    // A6: verdicts now fetch for settling too; an unconfirmed
+    // payment's verdict is included/not-eligible, not the default
+    // confirmed mock.
+    vi.mocked(assessPaymentTx).mockReturnValue({
+      state: 'included', settlementEligible: false,
+      confirmations: 1, reason: 'test: included',
+    } as never);
     // The shallow poll sees nothing (busy address, payment below the
     // window); the deep scan returns the covering transfer, still
     // unconfirmed so the page keeps polling instead of going terminal.
@@ -654,5 +715,425 @@ describe('formatPaymentRate (iter59)', () => {
     expect(formatPaymentRate('1', '3', 'ETH', 'USDC')).toBe(
       '1 ETH \u2248 0.333333 USDC',
     );
+  });
+});
+
+describe('P2 different tokens + expired-late, multi (iter3, items 20-22)', () => {
+  function tokenTx(amountBaseUnits: string, timestamp = Date.now() - 60_000) {
+    return {
+      hash: '0xp2multi',
+      chain: 'eth',
+      networkId: 'eip155:1',
+      direction: 'in',
+      amountBaseUnits,
+      counterparty: null,
+      timestamp,
+      status: 'confirmed',
+      explorerUrl: 'https://example.invalid/tx/p2multi',
+    };
+  }
+
+  it('partial in the pricing token locks the chooser and QR asks the exact remainder', async () => {
+    vi.mocked(getRecentTokenActivity).mockResolvedValue(
+      okHistory([tokenTx('10000000')]) as never,
+    );
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      const text = document.body.textContent ?? '';
+      expect(text).toContain('Partially paid');
+      expect(text).toContain('Still to send');
+      expect(text).toContain('15 USDC');
+      const radios = Array.from(
+        document.querySelectorAll<HTMLInputElement>('input[name="payment-token"]'),
+      );
+      expect(radios.length).toBeGreaterThan(1);
+      // Double-pay guard: once part-paid in one token, no switching
+      // to pay the full amount in another.
+      expect(radios.every((radio) => radio.disabled)).toBe(true);
+      const checked = radios.find((radio) => radio.checked);
+      expect(checked?.getAttribute('aria-label')).toContain('USDC');
+      const qr = document.querySelector('[aria-label^="QR code to pay"]');
+      expect(qr?.getAttribute('aria-label')).toContain('15 USDC');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('expired multi link part-paid late says including after expiry, no QR', async () => {
+    vi.mocked(getRecentTokenActivity).mockResolvedValue(
+      okHistory([tokenTx('10000000', Date.now())]) as never,
+    );
+    const params = multiParams({ expiresAtMs: Date.now() - 60_000 });
+    const { cleanup } = await mount(multiLink(params));
+    try {
+      const text = document.body.textContent ?? '';
+      expect(text).toContain('Expired');
+      expect(text).toContain('including after expiry');
+      expect(text).not.toContain('arrived before expiry');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+});
+
+describe('P2 chooser a11y and long strings (iter4, items 23-25)', () => {
+  it('radios sit in a labelled fieldset; group button names its count', async () => {
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      const fieldset = document.querySelector('fieldset');
+      expect(fieldset).not.toBeNull();
+      expect(fieldset?.querySelector('legend')?.textContent).toContain(
+        'Choose a token to pay with',
+      );
+      expect(document.querySelector('[role="radiogroup"]')).toBeNull();
+      const radios = Array.from(
+        document.querySelectorAll<HTMLInputElement>(
+          'input[name="payment-token"]',
+        ),
+      );
+      expect(radios.length).toBeGreaterThan(1);
+      expect(radios.filter((radio) => radio.checked)).toHaveLength(1);
+      // Row-level focus ring for keyboard users.
+      const label = radios[0]?.closest('label');
+      expect(label?.className).toContain('focus-within:outline-2');
+      // Simplify: chooser opens from the Change button (sheet).
+      const groupButton = Array.from(document.querySelectorAll('button')).find(
+        (button) => button.textContent?.includes('Change'),
+      );
+      expect(groupButton?.getAttribute('aria-expanded')).toBe('false');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('keyboard focus lands on the checked radio; selecting another moves the QR', async () => {
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      // B-06: the chooser starts collapsed behind Change.
+      const change = Array.from(document.querySelectorAll('button')).find(
+        (button) => button.textContent?.includes('Change'),
+      );
+      expect(change?.textContent).toContain('Change');
+      await act(async () => { change?.click(); });
+      const checked = document.querySelector<HTMLInputElement>(
+        'input[name="payment-token"]:checked',
+      );
+      expect(checked?.getAttribute('aria-label')).toContain('USDC');
+      checked?.focus();
+      expect(document.activeElement).toBe(checked);
+      await selectToken('SOL');
+      const nowChecked = document.querySelector<HTMLInputElement>(
+        'input[name="payment-token"]:checked',
+      );
+      expect(nowChecked?.getAttribute('aria-label')).toContain('SOL');
+      expect(document.body.textContent).toContain('Paying with SOL');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('unavailable rows use AA muted text, never 50% opacity', async () => {
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      const labels = Array.from(
+        document.querySelectorAll('input[name="payment-token"]'),
+      ).map((radio) => radio.closest('label'));
+      for (const label of labels) {
+        expect(label?.className ?? '').not.toContain('opacity-50');
+      }
+      const unavailable = labels.find((label) =>
+        label?.textContent?.includes('Unavailable'),
+      );
+      if (unavailable !== undefined) {
+        expect(unavailable?.className).toContain('text-muted-foreground');
+      }
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('long merchant and reference render in full on the multi page', async () => {
+    const name = 'The Very Long Named Merchant Trading Company Limited 42';
+    const ref = 'R'.repeat(64);
+    const params = multiParams({ merchantName: name, reference: ref });
+    const { cleanup } = await mount(multiLink(params));
+    try {
+      const text = document.body.textContent ?? '';
+      expect(text).toContain(name);
+      expect(text).toContain(ref);
+      const chip = Array.from(document.querySelectorAll('span')).find(
+        (span) => span.textContent === `Ref ${ref}`,
+      );
+      expect(chip?.className).toContain('[overflow-wrap:anywhere]');
+    } finally {
+      await cleanup();
+    }
+  });
+});
+
+describe('A2/A3/A9/B-01 watcher integrity (iter7)', () => {
+  it('B-01: no QR before the first check for the selection settles', async () => {
+    let resolveCheck: (value: unknown) => void = () => undefined;
+    vi.mocked(getRecentTokenActivity).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCheck = resolve as (value: unknown) => void;
+        }) as never,
+    );
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+      expect(document.body.textContent).toContain('Checking payment status');
+      await act(async () => {
+        resolveCheck(okHistory([]));
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
+      expect(document.body.textContent).toContain('Scan to pay');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('iter17: a hung first check settles at the deadline, QR + last-known', async () => {
+    let resolveCheck: (value: unknown) => void = () => undefined;
+    vi.mocked(getRecentTokenActivity).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCheck = resolve as (value: unknown) => void;
+        }) as never,
+    );
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_000);
+      });
+      expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
+      expect(document.body.textContent).toContain("Couldn't check");
+      expect(document.body.textContent).toContain('last known');
+      await act(async () => {
+        resolveCheck(okHistory([]));
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(document.body.textContent).not.toContain("Couldn't check");
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('A2: a transient watch error keeps a partial and its remainder QR', async () => {
+    vi.mocked(getRecentTokenActivity).mockResolvedValue(
+      okHistory([
+        {
+          hash: '0xa2multi',
+          chain: 'eth',
+          networkId: 'eip155:1',
+          direction: 'in',
+          amountBaseUnits: '10000000',
+          counterparty: null,
+          timestamp: Date.now() - 60_000,
+          status: 'confirmed',
+          explorerUrl: 'https://example.invalid/tx/a2multi',
+        },
+      ]) as never,
+    );
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      expect(document.body.textContent).toContain('Partially paid');
+      vi.mocked(getRecentTokenActivity).mockResolvedValue({
+        status: 'unavailable',
+        reason: 'HTTP 429',
+      } as never);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_000);
+      });
+      expect(document.body.textContent).toContain('Partially paid');
+      expect(document.body.textContent).toContain("Couldn't check");
+      expect(document.body.textContent).toContain('last known');
+      const qr = document.querySelector('[aria-label^="QR code to pay"]');
+      expect(qr?.getAttribute('aria-label')).toContain('15 USDC');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('A3: switching token mid-deep-scan discards the old token transfers', async () => {
+    let resolveDeep: (value: unknown) => void = () => undefined;
+    vi.mocked(getPaymentTokenHistory).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveDeep = resolve as (value: unknown) => void;
+        }) as never,
+    );
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      // USDC deep scan in flight; payer switches to ETH.
+      await selectToken('ETH · Ethereum');
+      // The old scan now completes with a full USDC payment.
+      await act(async () => {
+        resolveDeep(
+          okHistory([
+            {
+              hash: '0xa3oldtoken',
+              chain: 'eth',
+              networkId: 'eip155:1',
+              direction: 'in',
+              amountBaseUnits: '25000000',
+              counterparty: null,
+              timestamp: Date.now() - 60_000,
+              status: 'confirmed',
+              explorerUrl: 'https://example.invalid/tx/a3',
+            },
+          ]),
+        );
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      // Later polls must not re-stamp those rows as ETH.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6_000);
+      });
+      const text = document.body.textContent ?? '';
+      expect(text).not.toContain('Partially paid');
+      expect(text).not.toContain('Do not send more');
+      const qr = document.querySelector('[aria-label^="QR code to pay"]');
+      expect(qr?.getAttribute('aria-label')).toContain('0.01 ETH');
+      const checked = Array.from(
+        document.querySelectorAll<HTMLInputElement>('input[name="payment-token"]'),
+      ).find((radio) => radio.checked);
+      expect(checked?.getAttribute('aria-label')).toContain('ETH');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('A9: stale price after payment, before detection, keeps amount, lock and invoice coherent', async () => {
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      await selectToken('ETH · Ethereum');
+      expect(document.body.textContent).toContain('0.01 ETH');
+      // Price feed goes stale; the payer has already sent a
+      // partial in ETH, detected on the next poll.
+      ethPriceAvailable = false;
+      vi.mocked(getRecentActivity).mockResolvedValue(
+        okHistory([
+          {
+            hash: '0xa9partial',
+            chain: 'eth',
+            networkId: 'eip155:1',
+            direction: 'in',
+            amountBaseUnits: '6656000000000000',
+            counterparty: null,
+            timestamp: Date.now() - 60_000,
+            status: 'confirmed',
+            explorerUrl: 'https://example.invalid/tx/a9',
+          },
+        ]) as never,
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_000);
+      });
+      const text = document.body.textContent ?? '';
+      expect(text).toContain('Partially paid');
+      expect(text).toContain('Remaining0.003344 ETH');
+      const qr = document.querySelector('[aria-label^="QR code to pay"]');
+      expect(qr?.getAttribute('aria-label')).toContain('0.003344 ETH');
+      // Chooser stays locked: no switch-and-pay-again path.
+      const radios = Array.from(
+        document.querySelectorAll<HTMLInputElement>('input[name="payment-token"]'),
+      );
+      expect(radios.every((radio) => radio.disabled)).toBe(true);
+      // Invoice total is the ETH amount, not the pricing-token
+      // total beside the Ethereum network/address.
+      const invoiceCard =
+        document.querySelector('[aria-label^="Invoice "]')?.textContent ?? '';
+      expect(invoiceCard).toContain('Total0.01 ETH');
+      expect(invoiceCard).not.toContain('25 USDC');
+    } finally {
+      ethPriceAvailable = true;
+      await cleanup();
+    }
+  });
+
+  it('A9: stale price with no payment yet keeps the invoice in the selected token', async () => {
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      await selectToken('ETH · Ethereum');
+      ethPriceAvailable = false;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_000);
+      });
+      const text = document.body.textContent ?? '';
+      expect(text).toContain('Amount unavailable in ETH');
+      const invoiceCard =
+        document.querySelector('[aria-label^="Invoice "]')?.textContent ?? '';
+      expect(invoiceCard).toContain('Amount unavailable in ETH');
+      expect(invoiceCard).not.toContain('25 USDC');
+      // No payment observed: switching back to the pricing token
+      // is still allowed.
+      const usdc = document.querySelector<HTMLInputElement>(
+        'input[aria-label*="USDC on Ethereum"]',
+      );
+      expect(usdc?.disabled).toBe(false);
+    } finally {
+      ethPriceAvailable = true;
+      await cleanup();
+    }
+  });
+});
+
+describe('iter8 A1 multi machine amount', () => {
+  it('>=1000 pricing amount: Copy amount and Open URI ungrouped', async () => {
+    const writeText = vi.fn(async (_text: string) => undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText }, configurable: true,
+    });
+    const { cleanup } = await mount(multiLink(multiParams({ priceAmount: '1000.5' })));
+    try {
+      expect(document.body.textContent).toContain('1,000.5');
+      const open = Array.from(document.querySelectorAll('a')).find(
+        (a) => a.textContent === 'Open in wallet',
+      );
+      expect(open?.getAttribute('href')).toContain('uint256=1000500000');
+      const copy = Array.from(document.querySelectorAll('button')).find(
+        (button) => button.getAttribute('aria-label') === 'Copy amount',
+      );
+      await act(async () => {
+        copy?.click();
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      expect(writeText.mock.calls[0]?.[0]).toBe('1000.5');
+    } finally { await cleanup(); }
+  });
+});
+
+describe('iter9 B-07 (preview)', () => {
+  it('locked chooser explains itself; checked row shows remaining left', async () => {
+    vi.mocked(getRecentTokenActivity).mockResolvedValue(
+      okHistory([{
+        hash: '0xp2multi', chain: 'eth', networkId: 'eip155:1',
+        direction: 'in', amountBaseUnits: '10000000',
+        counterparty: null, timestamp: Date.now() - 60_000,
+        status: 'confirmed',
+        explorerUrl: 'https://example.invalid/tx/p2multi',
+      }]) as never,
+    );
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      const text = document.body.textContent ?? '';
+      // Iter42: token/chain named once, in the Pay with line.
+      expect(text).toContain('Paying with USDC on Ethereum');
+      expect(text).toContain('Token locked — part payment received.');
+      const checked = Array.from(
+        document.querySelectorAll<HTMLInputElement>('input[name="payment-token"]'),
+      ).find((radio) => radio.checked);
+      const rowText = checked?.closest('label')?.textContent ?? '';
+      expect(rowText).toContain('15 USDC');
+      expect(rowText).toContain('left');
+      expect(rowText).not.toContain('25 USDC');
+    } finally {
+      await cleanup();
+    }
   });
 });

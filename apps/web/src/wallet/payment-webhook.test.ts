@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'vitest';
+import type { PaymentStatusResult } from './payment-pages';
+import {
+  canonicalEventBody,
+  claimEventId,
+  deriveWebhookEvents,
+  eventIdFor,
+  outboxAttempt,
+  outboxDelaySeconds,
+  outboxEnqueue,
+  signWebhook,
+  validateWatchRecord,
+  verifyWebhook,
+  type WatchRecord,
+} from './payment-webhook';
+
+const watch: WatchRecord = {
+  paymentId: 'pay_123',
+  merchantRef: 'order-42',
+  chain: 'btc',
+  address: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
+  tokenContract: null,
+  expectedBaseUnits: '1000000',
+  createdAtMs: 1_700_000_000_000,
+  webhookUrl: 'https://merchant.example/hooks/bawa',
+};
+
+function result(
+  status: PaymentStatusResult['status'],
+  received: string,
+): PaymentStatusResult {
+  return {
+    status,
+    receivedBaseUnits: received,
+    expectedBaseUnits: '1000000',
+    remainingBaseUnits: String(
+      Math.max(0, 1_000_000 - Number(received)),
+    ),
+    completingTx:
+      status === 'completed'
+        ? {
+            hash: 'abc123',
+            amountBaseUnits: received,
+            status: 'confirmed',
+            confirmations: 6,
+            blockHeight: 800_000,
+            feeBaseUnits: null,
+            explorerUrl: null,
+            timestamp: 1_700_000_100_000,
+          }
+        : null,
+    countedTxs:
+      received === '0'
+        ? []
+        : [
+            {
+              hash: 'abc123',
+              amountBaseUnits: received,
+              status: 'confirmed',
+              confirmations: 6,
+              blockHeight: 800_000,
+              feeBaseUnits: null,
+              explorerUrl: null,
+              timestamp: 1_700_000_100_000,
+            },
+          ],
+    paidLate: false,
+  } as PaymentStatusResult;
+}
+
+describe('validateWatchRecord', () => {
+  it('accepts an address-list watch', () => {
+    expect(validateWatchRecord(watch)).toEqual([]);
+  });
+
+  it('refuses bwk_ keys, xpubs and phrases in any field', () => {
+    expect(
+      validateWatchRecord({ ...watch, merchantRef: 'bwk_abc123' }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateWatchRecord({
+        ...watch,
+        address: `xpub${'A'.repeat(60)}`,
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateWatchRecord({
+        ...watch,
+        merchantRef:
+          'legal winner thank year wave sausage worth useful legal winner thank yellow',
+      }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('refuses non-https webhooks and float amounts', () => {
+    expect(
+      validateWatchRecord({ ...watch, webhookUrl: 'http://x.example/h' })
+        .length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateWatchRecord({ ...watch, expectedBaseUnits: '0.01' }).length,
+    ).toBeGreaterThan(0);
+  });
+});
+
+describe('deriveWebhookEvents', () => {
+  it('emits completed once; identical re-observation emits nothing', () => {
+    const done = result('completed', '1000000');
+    const events = deriveWebhookEvents('m1', watch, result('pending', '0'), done);
+    expect(events.map((e) => e.type)).toEqual(['payment.completed']);
+    expect(events[0]?.verifyOnChain).toBe(true);
+    expect(events[0]?.ageKnown).toBe(true);
+    expect(deriveWebhookEvents('m1', watch, done, done)).toEqual([]);
+  });
+
+  it('deterministic IDs: restart re-observation regenerates the same ID', () => {
+    const done = result('completed', '1000000');
+    expect(eventIdFor('m1', watch, 'payment.completed', done)).toBe(
+      eventIdFor('m1', watch, 'payment.completed', done),
+    );
+    expect(eventIdFor('m1', watch, 'payment.completed', done)).not.toBe(
+      eventIdFor('m2', watch, 'payment.completed', done),
+    );
+  });
+
+  it('partial top-up emits a new partial event with a new ID', () => {
+    const first = deriveWebhookEvents(
+      'm1',
+      watch,
+      result('pending', '0'),
+      result('partial', '400000'),
+    );
+    const second = deriveWebhookEvents(
+      'm1',
+      watch,
+      result('partial', '400000'),
+      result('partial', '700000'),
+    );
+    expect(first[0]?.type).toBe('payment.partial');
+    expect(second[0]?.type).toBe('payment.partial');
+    expect(first[0]?.id).not.toBe(second[0]?.id);
+  });
+
+  it('received total dropping after completion emits reorged', () => {
+    const events = deriveWebhookEvents(
+      'm1',
+      watch,
+      result('completed', '1000000'),
+      result('partial', '400000'),
+    );
+    expect(events.map((e) => e.type)).toContain('payment.reorged');
+  });
+
+  it('legacy unknown-age watch is flagged, never auto-fulfilled', () => {
+    const events = deriveWebhookEvents(
+      'm1',
+      { ...watch, createdAtMs: null },
+      result('pending', '0'),
+      result('completed', '1000000'),
+    );
+    expect(events[0]?.ageKnown).toBe(false);
+  });
+});
+
+describe('signing', () => {
+  it('round-trips and rejects tamper, wrong secret and stale time', () => {
+    const body = canonicalEventBody(
+      deriveWebhookEvents(
+        'm1',
+        watch,
+        result('pending', '0'),
+        result('completed', '1000000'),
+      )[0] as never,
+    );
+    const header = signWebhook('server-secret', 1_700_000_000, body);
+    expect(verifyWebhook('server-secret', header, body, 1_700_000_100)).toBe(
+      true,
+    );
+    expect(
+      verifyWebhook('server-secret', header, `${body} `, 1_700_000_100),
+    ).toBe(false);
+    expect(verifyWebhook('other-secret', header, body, 1_700_000_100)).toBe(
+      false,
+    );
+    expect(verifyWebhook('server-secret', header, body, 1_700_001_000)).toBe(
+      false,
+    );
+  });
+
+  it('canonical body is key-order stable', () => {
+    const event = deriveWebhookEvents(
+      'm1',
+      watch,
+      result('pending', '0'),
+      result('completed', '1000000'),
+    )[0];
+    expect(event).toBeDefined();
+    const reversed = Object.fromEntries(
+      Object.entries(event as object).reverse(),
+    ) as never;
+    expect(canonicalEventBody(reversed)).toBe(
+      canonicalEventBody(event as never),
+    );
+  });
+});
+
+describe('outbox + dedupe', () => {
+  it('enqueue dedupes, ack settles, failures back off then dead-letter', () => {
+    let entries = outboxEnqueue([], 'evt_1');
+    entries = outboxEnqueue(entries, 'evt_1');
+    expect(entries).toHaveLength(1);
+    entries = outboxAttempt(entries, 'evt_1', false);
+    expect(entries[0]?.nextDelaySeconds).toBe(outboxDelaySeconds(1));
+    for (let i = 0; i < 10; i += 1) {
+      entries = outboxAttempt(entries, 'evt_1', false);
+    }
+    expect(entries[0]?.state).toBe('dead');
+    const acked = outboxAttempt(outboxEnqueue([], 'evt_2'), 'evt_2', true);
+    expect(acked[0]?.state).toBe('acked');
+  });
+
+  it('receiver claim is first-only', () => {
+    const seen = new Set<string>();
+    const store = {
+      claim: (id: string) => {
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      },
+    };
+    expect(claimEventId(store, 'evt_1')).toBe(true);
+    expect(claimEventId(store, 'evt_1')).toBe(false);
+  });
+});

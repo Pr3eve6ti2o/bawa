@@ -9,7 +9,7 @@
 // 95 chains can receive; only these can be checked).
 //
 // Mainnet gate: `availableFor('history')` — the capability registry's
-// history-verified set (30 chains, probed live; the other adapter
+// history-verified set (34 chains incl. arc, probed live; the other adapter
 // chains without a probed indexer are NOT in it). The payment-chain
 // allowlist decision was made by the owner (2026-12-04, "Add all of
 // them"): Starknet joined via the Starkscan keyless JSON-RPC
@@ -32,6 +32,7 @@
 // adapter chunk into the main bundle. Tests assert the sets against
 // the live registries (adapter presence + devnet chains).
 import { availableFor, type ChainId } from './chains';
+import { isEvmTxChain, SIGNING_CHAINS } from '../engine/watch-only-families';
 
 /**
  * Devnet payment chains, as a literal (not imported from
@@ -55,6 +56,22 @@ export function payablePaymentChains(devnet: boolean): ChainId[] {
 /** True when a payment page can take this chain in this mode. */
 export function isPayablePaymentChain(chain: ChainId, devnet: boolean): boolean {
   return payablePaymentChains(devnet).includes(chain);
+}
+
+/**
+ * Payable is not always spendable from Bawa. Of the 33 payable
+ * mainnet chains: 23 sign+broadcast (EVM tx chains), 4 sign-only
+ * (btc/trx/ton/sol — offline signing, mainnet broadcast disabled),
+ * 6 no-signing (ltc/doge/aptos/starknet/sui/provenance — moving
+ * funds needs another wallet with the phrase; Starknet also
+ * needs counterfactual account deployment). Pinned in tests.
+ */
+export type PayableSpendability = 'sign-broadcast' | 'sign-only' | 'no-signing';
+
+export function payableSpendability(chain: ChainId): PayableSpendability {
+  if (isEvmTxChain(chain)) return 'sign-broadcast';
+  if (SIGNING_CHAINS.includes(chain)) return 'sign-only';
+  return 'no-signing';
 }
 
 /**

@@ -168,12 +168,26 @@ function scheduleSensitiveClear(valueToClear: string, clearAfterMs: number): voi
   }
 }
 
+// A29: copies are serialised — last tap wins. Two overlapping
+// async clipboard writes could land out of order (slow first
+// write finishing after the second), leaving the stale value on
+// the clipboard while the newer button confirmed. Queueing each
+// write behind the previous one makes completion order match
+// tap order, so the final clipboard holds the last-tapped value.
+let copyChain: Promise<unknown> = Promise.resolve();
+
 export async function copyTextToClipboard(
   value: string,
   options?: { sensitiveClearMs?: number },
 ): Promise<boolean> {
   if (!value) return false;
-  if (!(await writeClipboard(value))) return false;
+  const run = copyChain.then(() => writeClipboard(value));
+  // The chain itself never rejects, whatever one write does.
+  copyChain = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  if (!(await run)) return false;
   // Iter77: a successful copy replaces whatever the clipboard
   // held, so it settles the pending sensitive clear either
   // way - a sensitive copy schedules its own clear, any other

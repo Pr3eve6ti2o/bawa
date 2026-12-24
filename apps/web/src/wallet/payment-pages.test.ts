@@ -13,14 +13,20 @@ import {
   buildMultiPaymentPageLink,
   convertPriceToBaseUnits,
   formatAmountNumberForDisplay,
+  formatHumanAmountNumber,
+  formatHumanPaymentAmount,
+  paymentProgressPercent,
+  paymentProgressPercentText,
   formatConfirmations,
   formatLastChecked,
   formatPaymentCountdown,
+  groupExactAmountText,
   groupPaymentAddresses,
   isPaymentWatchUnavailable,
   isSamePaymentToken,
   isValidMultiPaymentAddress,
   multiPriceBaseUnits,
+  multiPriceDecimals,
   multiPriceSymbol,
   parseMultiPaymentPageLink,
   parsePaymentPageLinkKind,
@@ -31,16 +37,32 @@ import {
   formatPaymentAmount,
   explorerAddressUrl,
   incomingTxMergeKey,
+  mergeIncomingTxs,
+  withTransferIds,
   isSupportContact,
   newPaymentId,
   parsePaymentPageLink,
   paymentDecimals,
   paymentExpectedBaseUnits,
   paymentPageExpiryState,
+  paymentSymbol,
+  PAYMENT_FIRST_CHECK_DEADLINE_MS,
+  PAYMENT_POLL_BUDGET_MS,
   paymentPollIntervalMs,
   paymentSetTxs,
+  paymentStatusLabel,
+  paymentStatusText,
+  paymentBreakdownText,
+  paymentOptionKey,
+  canonicalPaymentAmountText,
+  invoiceNumberFor,
+  pinnedAllModeOptions,
+  isValidProviderBaseUnits,
+  safeExplorerUrl,
   readPaymentPageRecords,
   savePaymentPageRecord,
+  removePaymentPageRecord,
+  clearPaymentPageRecords,
   type PaymentIncomingTx,
   type PaymentPageParams,
   type PaymentPageMultiParams,
@@ -135,6 +157,21 @@ describe('payment page links', () => {
       expect(parsed.params.tokenDecimals).toBe(6);
       expect(parsed.params.tokenSymbol).toBe('USDC');
       expect(paymentExpectedBaseUnits(parsed.params)).toBe('25000000');
+    }
+  });
+
+  it('validates a known token amount at verified decimals, not a spoofed dec', () => {
+    const base = (amount: string, dec: string) =>
+      `?chain=eth&to=${ETH_ADDRESS}&amount=${amount}&token=${USDC_ETH}` +
+      `&dec=${dec}&sym=BTC&label=x&id=1`;
+    // 7 fraction digits is valid at a spoofed dec=18 but not at
+    // USDC's verified 6 — it must not parse and then price to 0.
+    expect(parsePaymentPageLink(base('25.1234567', '18')).ok).toBe(false);
+    // A spoofed low dec must not falsely reject a valid amount.
+    const parsed = parsePaymentPageLink(base('25.5', '0'));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(paymentExpectedBaseUnits(parsed.params)).toBe('25500000');
     }
   });
 
@@ -259,7 +296,7 @@ describe('payment page links', () => {
     ).toThrow('Invalid payment amount.');
     expect(() =>
       buildPaymentPageLink(origin, btcParams({ address: 'not-an-address' })),
-    ).toThrow('Invalid payment address.');
+    ).toThrow(/Invalid payment address/);
     expect(() =>
       buildPaymentPageLink(
         origin,
@@ -549,11 +586,13 @@ describe('payment status machine', () => {
     expect(completed.status).toBe('completed');
   });
 
-  it('falls back to the adapter status when the verdict is unavailable (C-M07)', () => {
-    // TRX / TON have no chain view yet, and a failed fetch reports
-    // the same way: the adapter status rules, as before this fix.
+  it('P3: unavailable or missing verdict on a chain-view chain fails closed (C-M07)', () => {
+    // A failed chain-view fetch must not fall back to the adapter's
+    // any-depth confirmed: settling, and no paid return, until a
+    // settlement-eligible verdict lands. Same for a verdict that
+    // has not landed yet (empty map — the payer pages' first paint).
     const paid = tx({ amountBaseUnits: '5000000000' });
-    const result = derivePaymentStatus(
+    const unavailable = derivePaymentStatus(
       btcParams(),
       [paid],
       NOW,
@@ -564,12 +603,26 @@ describe('payment status machine', () => {
             state: 'unavailable',
             settlementEligible: false,
             confirmations: null,
-            reason: 'No chain view is available for trx yet.',
+            reason: 'Chain view fetch failed.',
           },
         ],
       ]),
     );
-    expect(result.status).toBe('completed');
+    expect(unavailable.status).toBe('settling');
+    expect(unavailable.autoRedirectAllowed).toBe(false);
+    const missing = derivePaymentStatus(btcParams(), [paid], NOW, new Map());
+    expect(missing.status).toBe('settling');
+    expect(missing.autoRedirectAllowed).toBe(false);
+    // Hash-less balance-watch rows have no verdict to fetch and no
+    // synthetic timestamp: the adapter status still rules there.
+    const balanceWatch = derivePaymentStatus(
+      ethUsdcParams({ expiresAtMs: null }),
+      [tx({ hash: '', amountBaseUnits: '25000000', timestamp: null })],
+      NOW,
+      new Map(),
+    );
+    expect(balanceWatch.status).toBe('completed');
+    expect(balanceWatch.completingTx?.timestamp).toBeNull();
   });
 
   it('a reorged verdict revokes a success state (C-M07)', () => {
@@ -715,8 +768,8 @@ describe('merchant payment records', () => {
   });
 
   it('stores newest first and caps the list', () => {
-    const first = { ...btcParams(), id: 'one', keyLast4: '0001' };
-    const second = { ...btcParams(), id: 'two', keyLast4: '0002' };
+    const first = { ...btcParams(), createdAtMs: NOW, id: 'one', keyLast4: '0001' };
+    const second = { ...btcParams(), createdAtMs: NOW, id: 'two', keyLast4: '0002' };
     savePaymentPageRecord(first);
     savePaymentPageRecord(second);
     const records = readPaymentPageRecords();
@@ -725,7 +778,7 @@ describe('merchant payment records', () => {
   });
 
   it('re-saving the same id replaces it instead of duplicating', () => {
-    const record = { ...btcParams(), id: 'one', keyLast4: '0001' };
+    const record = { ...btcParams(), createdAtMs: NOW, id: 'one', keyLast4: '0001' };
     savePaymentPageRecord(record);
     savePaymentPageRecord({ ...record, label: 'Updated label' });
     const records = readPaymentPageRecords();
@@ -734,7 +787,7 @@ describe('merchant payment records', () => {
   });
 
   it('reports session-only when storage refuses the write (iter24)', () => {
-    const record = { ...btcParams(), id: 'quota', keyLast4: null };
+    const record = { ...btcParams(), createdAtMs: NOW, id: 'quota', keyLast4: null };
     const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
     try {
       expect(savePaymentPageRecord(record)).toBe(false);
@@ -747,13 +800,13 @@ describe('merchant payment records', () => {
   });
 
   it('reports active vs expired for the merchant list', () => {
-    const record = { ...btcParams(), keyLast4: null };
+    const record = { ...btcParams(), createdAtMs: NOW, keyLast4: null };
     expect(paymentPageExpiryState(record, NOW)).toBe('active');
     expect(paymentPageExpiryState(record, NOW + 31 * 60_000)).toBe('expired');
   });
 
   it('drops crafted records the link builder would refuse (iter45)', () => {
-    const good = { ...btcParams(), id: 'good', keyLast4: '0001' };
+    const good = { ...btcParams(), createdAtMs: NOW, id: 'good', keyLast4: '0001' };
     const crafted = [
       good,
       { ...good, id: 'bad-chain', chain: 'zzz' },
@@ -834,16 +887,35 @@ describe('multi-token payment links', () => {
     if (kind.ok) expect(kind.kind).toBe('multi');
   });
 
-  it('round-trips an all-tokens page without per-option params', () => {
+  it('a known pricing token cannot be relabelled or redenominated by psym/pdec', () => {
+    const spoofed = multiParams({
+      priceTokenDecimals: 18,
+      priceTokenSymbol: 'BTC',
+    });
+    expect(multiPriceDecimals(spoofed)).toBe(6);
+    expect(multiPriceSymbol(spoofed)).toBe('USDC');
+    expect(multiPriceBaseUnits(spoofed)).toBe('25000000');
+    // Build writes the verified values, and a hand-edited price
+    // valid only at the spoofed pdec is rejected at parse.
+    const link = buildMultiPaymentPageLink('https://example.invalid', spoofed);
+    expect(link).toContain('pdec=6');
+    expect(link).toContain('psym=USDC');
+    const edited = link.replace('price=25', 'price=25.1234567');
+    expect(parseMultiPaymentPageLink(new URL(edited).search).ok).toBe(false);
+  });
+
+  it('round-trips an all-tokens page with its pinned option set (A31)', () => {
     const params = multiParams({ mode: 'all', options: [] });
     const link = buildMultiPaymentPageLink('https://example.invalid/', params);
     expect(link).toContain('all=1');
     expect(link).not.toContain('opt=');
+    expect(link).toContain('pin=');
     const parsed = parseMultiPaymentPageLink(new URL(link).search);
     expect(parsed.ok).toBe(true);
     if (parsed.ok) {
       expect(parsed.params.mode).toBe('all');
       expect(parsed.params.options).toEqual([]);
+      expect(parsed.params.pinnedOptions?.length).toBeGreaterThan(0);
     }
   });
 
@@ -1017,7 +1089,48 @@ describe('multi-token payment links', () => {
     // A mainnet BTC address is NOT a valid devnet payment address.
     expect(() =>
       validateMultiPaymentPageParams({ ...params, addresses: { btc: BTC_GENESIS } }),
-    ).toThrow('Invalid payment address.');
+    ).toThrow(/Invalid payment address/);
+  });
+
+  it('refuses a devnet single link instead of paying it as mainnet', () => {
+    const single =
+      '?chain=eth&net=devnet&to=0x8f3e2a1b4c5d6e7f8091a2b3c4d5e6f708192a3b&amount=0.01&label=Sample+order&name=Sample+Shop&ref=ORD-42&id=pay-dev-single';
+    const parsed = parsePaymentPageLink(single);
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) expect(parsed.reason).toContain('devnet test link');
+    expect(parsePaymentPageLink(single.replace('devnet', 'testnet')).ok).toBe(false);
+    expect(parsePaymentPageLink(single.replace('net=devnet&', '')).ok).toBe(true);
+  });
+
+  it('refuses the zero address and a token listed twice (round 89)', () => {
+    const zero = '0x0000000000000000000000000000000000000000';
+    const single = `?chain=eth&to=${zero}&amount=0.01&label=Order&id=r89-zero`;
+    const parsed = parsePaymentPageLink(single);
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) expect(parsed.reason).toContain('zero address');
+    const multi =
+      '?mode=multi&price=25&pchain=eth&ptoken=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48&pdec=6&psym=USDC' +
+      '&opt=eth%7CETH%7C%7C&opt=eth%7CETH%7C%7C&aevm=0x8f3e2a1b4c5d6e7f8091a2b3c4d5e6f708192a3b&label=Order&id=r89-dup';
+    const parsedMulti = parseMultiPaymentPageLink(multi);
+    expect(parsedMulti.ok).toBe(false);
+    if (!parsedMulti.ok) expect(parsedMulti.reason).toContain('twice');
+    const multiZero = multi.replace(
+      '&opt=eth%7CETH%7C%7C&opt=eth%7CETH%7C%7C&aevm=0x8f3e2a1b4c5d6e7f8091a2b3c4d5e6f708192a3b',
+      `&opt=eth%7CETH%7C%7C&aevm=${zero}`,
+    );
+    expect(parseMultiPaymentPageLink(multiZero).ok).toBe(false);
+    const roninZero =
+      '?chain=ronin&to=ronin%3A0000000000000000000000000000000000000000&amount=1&label=Order&id=r92-ronin0';
+    expect(parsePaymentPageLink(roninZero).ok).toBe(false);
+    for (const [chain, to] of [
+      ['trx', 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb'],
+      ['btc', '1111111111111111111114oLvT2'],
+      ['sol', '11111111111111111111111111111111'],
+      ['ton', 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c'],
+    ] as const) {
+      const link = `?chain=${chain}&to=${to}&amount=1&label=Order&id=r94-${chain}0`;
+      expect(parsePaymentPageLink(link).ok).toBe(false);
+    }
   });
 
   it('shares one address group across EVM chains', () => {
@@ -1220,7 +1333,7 @@ describe('multi-token per-chain addresses', () => {
     ).toEqual({ eth: ETH_ADDRESS, arb: OTHER_EVM_ADDRESS });
     expect(() =>
       groupPaymentAddresses([{ chain: 'eth', address: 'not-an-address' }], false),
-    ).toThrow('Invalid payment address.');
+    ).toThrow(/Invalid payment address/);
   });
 
   it('accepts the Ronin ronin: address form on EVM chains (L-02)', () => {
@@ -1252,7 +1365,7 @@ describe('multi-token per-chain addresses', () => {
         ],
         false,
       ),
-    ).toThrow('Invalid payment address.');
+    ).toThrow(/Invalid payment address/);
     const params = multiParams({
       chains: ['eth', 'ronin'],
       options: [
@@ -1331,7 +1444,7 @@ describe('multi-token per-chain addresses', () => {
     // chain — the generic private-key reading is untouched.
     expect(() =>
       groupPaymentAddresses([{ chain: 'sol', address: APTOS_ADDRESS }], false),
-    ).toThrow('Invalid payment address.');
+    ).toThrow(/Invalid payment address/);
   });
 
   it('accepts Sui and Provenance addresses (2026-12-14 manual-create bug)', () => {
@@ -1365,13 +1478,47 @@ describe('multi-token per-chain addresses', () => {
     // Provenance value, stay rejected.
     expect(() =>
       groupPaymentAddresses([{ chain: 'sol', address: SUI_ADDRESS }], false),
-    ).toThrow('Invalid payment address.');
+    ).toThrow(/Invalid payment address/);
     expect(() =>
       groupPaymentAddresses([{ chain: 'provenance', address: 'pb1garbage' }], false),
-    ).toThrow('Invalid payment address.');
+    ).toThrow(/Invalid payment address/);
     expect(() =>
       groupPaymentAddresses([{ chain: 'sui', address: ETH_ADDRESS }], false),
-    ).toThrow('Invalid payment address.');
+    ).toThrow(/Invalid payment address/);
+  });
+
+  it('single-chain links round-trip for aptos/sui/provenance/starknet/ronin (iter16)', () => {
+    const cases = [
+      ['aptos', '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890'],
+      ['sui', '0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef'],
+      ['provenance', 'pb1k3u8zz47dha90uhws7e5jz72unp6jxauz35xgr'],
+      ['starknet', STARKNET_ADDRESS],
+      ['ronin', 'ronin:3235dfd858C9F699C0E875FFdc96660459050E7B'],
+    ] as const;
+    for (const [chain, address] of cases) {
+      const link = buildPaymentPageLink(
+        'https://example.invalid',
+        btcParams({ chain, address, amount: '1.5' }),
+      );
+      const parsed = parsePaymentPageLink(new URL(link).search);
+      expect(parsed.ok, chain).toBe(true);
+      if (parsed.ok) {
+        expect(parsed.params.chain, chain).toBe(chain);
+        expect(parsed.params.address, chain).toBe(address);
+        expect(parsed.params.amount, chain).toBe('1.5');
+      }
+    }
+    // Chain-scoped only: an Aptos-shaped value on eth stays refused.
+    expect(() =>
+      buildPaymentPageLink(
+        'https://example.invalid',
+        btcParams({
+          chain: 'eth',
+          address: '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
+          amount: '1.5',
+        }),
+      ),
+    ).toThrow();
   });
 });
 
@@ -1439,6 +1586,7 @@ describe('multi-token payment records', () => {
     const link = buildMultiPaymentPageLink('https://example.invalid', multiParams());
     const record = {
       ...multiParams(),
+      createdAtMs: NOW,
       chain: 'eth' as const,
       address: ETH_ADDRESS,
       amount: '25',
@@ -1460,6 +1608,13 @@ describe('paymentPollIntervalMs (Starknet 10 s poll)', () => {
     expect(paymentPollIntervalMs('eth')).toBe(3_000);
     expect(paymentPollIntervalMs('base')).toBe(3_000);
     expect(paymentPollIntervalMs('bsc')).toBe(3_000);
+  });
+});
+
+describe('iter17 first-check deadline', () => {
+  it('bounds the B-01 gate inside the poll budget', () => {
+    expect(PAYMENT_FIRST_CHECK_DEADLINE_MS).toBe(20_000);
+    expect(PAYMENT_FIRST_CHECK_DEADLINE_MS).toBeLessThan(PAYMENT_POLL_BUDGET_MS);
   });
 });
 
@@ -1590,12 +1745,12 @@ describe('Batch 4 merchant options, invoice and purchase auto-detect', () => {
       paymentLink: 'https://example.invalid/pay?id=x',
       txHash: '0xabc',
     });
-    expect(invoice.number).toBe('INV-ABCD1234');
+    expect(invoice.number).toBe('INV-ABCD1234000040008000000000000000');
     expect(invoice.statusText).toBe('Paid');
     const text = formatPaymentInvoiceText(invoice);
-    expect(text).toContain('Invoice INV-ABCD1234');
+    expect(text).toContain('Invoice INV-ABCD1234000040008000000000000000');
     expect(text).toContain('Reference: ORD-42');
-    expect(text).toContain('Amount due: 0.02 ETH (≈ $50.00)');
+    expect(text).toContain('Total: 0.02 ETH (≈ $50.00)');
     expect(text).toContain('Bawa never holds funds');
   });
 
@@ -1634,6 +1789,35 @@ describe('Batch 4 merchant options, invoice and purchase auto-detect', () => {
     expect(longName.amount).toBeNull();
     const valid = parsePurchasePrefill('?items=Mug:0.01:2;Card:0.005');
     expect(valid.amount).toBe('0.025');
+    // A first item name at the label cap plus " + N more" stays
+    // inside the cap, so the prefilled form can create as filled.
+    const capped = parsePurchasePrefill(
+      '?items=' + 'x'.repeat(80) + ':1;Card:1',
+    );
+    expect(capped.label).not.toBeNull();
+    expect((capped.label ?? '').length).toBeLessThanOrEqual(80);
+    expect(capped.label).toContain('+ 1 more');
+  });
+
+  it('carries the unverified token contract in the copied invoice', () => {
+    const invoice = buildPaymentInvoice({
+      id: 'pay-unknown-token',
+      label: 'Sample order',
+      amountDueText: '25 Token',
+      networkName: 'Ethereum',
+      status: 'pending',
+      unverifiedTokenContract: '0x1111111111111111111111111111111111111111',
+    });
+    expect(formatPaymentInvoiceText(invoice)).toContain(
+      "Token contract (not in Bawa's verified list — check it before paying): 0x1111111111111111111111111111111111111111",
+    );
+    const verified = buildPaymentInvoice({
+      id: 'pay-verified-token',
+      label: 'Sample order',
+      amountDueText: '25 USDC',
+      status: 'pending',
+    });
+    expect(formatPaymentInvoiceText(verified)).not.toContain('Token contract');
   });
 
   it('marks a devnet invoice in the copied text (iter27)', () => {
@@ -1685,6 +1869,17 @@ describe('payment-link numeric bounds (iter42)', () => {
 });
 
 describe('iter51 raw query bounds', () => {
+  it('refuses an unknown payment mode instead of reinterpreting it', () => {
+    const legacy =
+      'chain=eth&to=0x742d35Cc6634C0532925a3b844Bc454e4438f44e' +
+      '&amount=0.01&label=Test&id=abc';
+    expect(parsePaymentPageLinkKind(legacy).ok).toBe(true);
+    const unknown = parsePaymentPageLinkKind('mode=banana&' + legacy);
+    expect(unknown.ok).toBe(false);
+    if (!unknown.ok) expect(unknown.reason).toContain('unknown payment mode');
+    expect(parsePaymentPageLinkKind('mode=&' + legacy).ok).toBe(false);
+    expect(parsePaymentPageLinkKind('mode=MULTI&' + legacy).ok).toBe(false);
+  });
   it('refuses overlong payment and purchase queries whole', () => {
     expect(parsePaymentPageLinkKind('x=' + 'a'.repeat(70_000)).ok).toBe(false);
     expect(parsePaymentPageLink('x=' + 'a'.repeat(70_000)).ok).toBe(false);
@@ -1737,7 +1932,7 @@ describe('iter53 outbound URL integrity', () => {
     expect(isSupportContact('javascript:alert(1)')).toBe(false);
   });
   it('return URL refuses non-https and credential targets', () => {
-    const facts = { id: 'pay-1', status: 'paid' };
+    const facts = { id: 'pay-1', status: 'paid' as const };
     expect(() => buildReturnUrl('javascript:alert(1)', facts)).toThrow();
     expect(() => buildReturnUrl('http://shop.example/thanks', facts)).toThrow();
     expect(() => buildReturnUrl('https://shop.example@evil.example/', facts)).toThrow();
@@ -1747,5 +1942,1484 @@ describe('iter53 outbound URL integrity', () => {
       'https://explorer.solana.com/address/a%2Fb%3Fc%23d',
     );
     expect(explorerAddressUrl('trx', 'T123')).toBe('https://tronscan.org/#/address/T123');
+  });
+});
+
+
+describe('iter80 human payment amount (preview)', () => {
+  it('caps an 18-decimal remainder at 6 fraction digits with approx', () => {
+    expect(formatHumanAmountNumber('3343011664638323', 18)).toBe('\u2248 0.003343');
+  });
+  it('keeps a tiny amount exact instead of shrinking it', () => {
+    expect(formatHumanAmountNumber('1234', 8)).toBe('0.00001234');
+  });
+  it('leaves a human amount untouched, grouped', () => {
+    expect(formatHumanAmountNumber('12500000000000000000000', 18)).toBe('12,500');
+    expect(formatHumanAmountNumber('10000000000000000', 18)).toBe('0.01');
+  });
+  it('never rounds up', () => {
+    expect(formatHumanAmountNumber('1999999999999999999', 18)).toBe('\u2248 1.999999');
+  });
+  it('adds the symbol', () => {
+    expect(
+      formatHumanPaymentAmount({ chain: 'eth' }, '3343011664638323'),
+    ).toBe('\u2248 0.003343 ETH');
+  });
+  it('a known token contract cannot be relabelled by the link', () => {
+    const spoofed = {
+      chain: 'eth' as const,
+      tokenContract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+      tokenDecimals: 18,
+      tokenSymbol: 'BTC',
+    };
+    expect(paymentDecimals(spoofed as never)).toBe(6);
+    expect(formatHumanPaymentAmount(spoofed, '25000000')).toBe('25 USDC');
+  });
+  it('groups exact amount text; long fractions group in fours (B-25)', () => {
+    expect(groupExactAmountText('12500 ETH')).toBe('12,500 ETH');
+    expect(groupExactAmountText('1000000.123456789 USDC')).toBe(
+      '1,000,000.1234\u20095678\u20099 USDC',
+    );
+    expect(groupExactAmountText('0.000000000000000001 ETH')).toBe(
+      '0.0000\u20090000\u20090000\u20090000\u200901 ETH',
+    );
+    // Short fractions stay exactly as written.
+    expect(groupExactAmountText('0.006656 ETH')).toBe('0.006656 ETH');
+    expect(groupExactAmountText('0.01 ETH')).toBe('0.01 ETH');
+    expect(groupExactAmountText('25 USDC')).toBe('25 USDC');
+    expect(groupExactAmountText('00012500 ETH')).toBe('12,500 ETH');
+    expect(groupExactAmountText('0000.5000 ETH')).toBe('0.5000 ETH');
+  });
+  it('B-25: percent text floors to one decimal, never overstates', () => {
+    expect(paymentProgressPercentText('9999', '10000')).toBe('99.9');
+    expect(paymentProgressPercentText('6656', '10000')).toBe('66.6');
+    expect(paymentProgressPercentText('1', '100000')).toBe('<0.1');
+    expect(paymentProgressPercentText('5000', '10000')).toBe('50');
+    expect(paymentProgressPercentText('10000', '10000')).toBe('100');
+  });
+  it('progress percent floors and caps', () => {
+    expect(paymentProgressPercent('6656988335361677', '10000000000000000')).toBe(66);
+    expect(paymentProgressPercent('0', '100')).toBe(0);
+    expect(paymentProgressPercent('150', '100')).toBe(100);
+    expect(paymentProgressPercent('1', '0')).toBe(0);
+    expect(paymentProgressPercent('x', '100')).toBe(0);
+  });
+});
+
+describe('iter80 cleaned-empty display text (preview round 54)', () => {
+  it('build refuses bidi-only label, merchant, reference and symbol', () => {
+    const bidi = '\u202e';
+    expect(() =>
+      buildPaymentPageLink('https://example.invalid', ethUsdcParams({ label: bidi })),
+    ).toThrow();
+    expect(() =>
+      buildPaymentPageLink('https://example.invalid', ethUsdcParams({ merchantName: bidi })),
+    ).toThrow();
+    expect(() =>
+      buildPaymentPageLink('https://example.invalid', ethUsdcParams({ reference: bidi })),
+    ).toThrow();
+    expect(() =>
+      buildPaymentPageLink(
+        'https://example.invalid',
+        ethUsdcParams({
+          tokenContract: '0x1111111111111111111111111111111111111111',
+          tokenSymbol: bidi,
+        }),
+      ),
+    ).toThrow();
+  });
+  it('parse refuses a bidi-only symbol instead of rendering none', () => {
+    const link =
+      '?chain=eth&to=' + ETH_ADDRESS +
+      '&amount=25&token=0x1111111111111111111111111111111111111111' +
+      '&dec=6&sym=' + encodeURIComponent('\u202e') + '&label=x&id=1';
+    expect(parsePaymentPageLink(link).ok).toBe(false);
+  });
+  it('multi option symbol or contract cannot break the opt encoding', () => {
+    expect(() =>
+      buildMultiPaymentPageLink(
+        'https://example.invalid',
+        multiParams({
+          options: [
+            { chain: 'eth', tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'US|DC' },
+            { chain: 'sol', tokenSymbol: 'SOL' },
+          ],
+        }),
+      ),
+    ).toThrow();
+    const edited =
+      '?mode=multi&price=25&pchain=eth&ptoken=' + USDC_ETH +
+      '&pdec=6&psym=USDC&opt=' +
+      encodeURIComponent('eth|' + '\u202e' + '|' + USDC_ETH + '|6') +
+      '&aevm=' + ETH_ADDRESS + '&label=x&id=1';
+    expect(parseMultiPaymentPageLink(edited).ok).toBe(false);
+  });
+  it('invoice omits merchant/reference that clean to nothing', () => {
+    const invoice = buildPaymentInvoice({
+      id: 'abc12345', label: 'Widget', merchantName: '\u202e',
+      reference: '\u202e', amountDueText: '35 ETH', status: 'pending',
+    });
+    expect(invoice.merchantName).toBeNull();
+    expect(invoice.reference).toBeNull();
+    expect(formatPaymentInvoiceText(invoice)).not.toContain('From:');
+  });
+});
+
+describe('iter80 unknown token symbol honesty (preview round 55)', () => {
+  it('an unknown token with no symbol never borrows the native symbol', () => {
+    const unknown = '0x1111111111111111111111111111111111111111';
+    const single = parsePaymentPageLink(
+      '?chain=eth&to=' + ETH_ADDRESS + '&amount=25&token=' + unknown +
+        '&dec=6&label=x&id=1',
+    );
+    expect(single.ok).toBe(true);
+    if (single.ok) expect(paymentSymbol(single.params)).toBe('Token');
+    const priced = multiParams({
+      priceTokenContract: unknown,
+      priceTokenSymbol: undefined,
+      options: [
+        { chain: 'eth', tokenContract: unknown, tokenDecimals: 6 },
+        { chain: 'sol', tokenSymbol: 'SOL' },
+      ],
+    });
+    expect(multiPriceSymbol(priced)).toBe('Token');
+    const { options } = resolveMultiOptions(priced);
+    expect(options[0]?.tokenSymbol).toBe('Token');
+  });
+});
+
+describe('iter80 prefill label truncation (preview round 56)', () => {
+  it('never truncates the quantity suffix into a different quantity', () => {
+    const name = 'A'.repeat(76);
+    const prefill = parsePurchasePrefill(
+      '?item=' + name + '&price=1&qty=100',
+    );
+    expect(prefill.label).not.toBeNull();
+    expect((prefill.label as string).length).toBeLessThanOrEqual(80);
+    expect(prefill.label).toContain('× 100');
+  });
+});
+
+describe('iter80 duplicate transfer guard (preview round 68)', () => {
+  it('the same hashed transfer handed twice counts once', () => {
+    const params = btcParams({ amount: '1', expiresAtMs: null });
+    const half = tx({ hash: 'dup-hash', amountBaseUnits: '50000000' });
+    const result = derivePaymentStatus(params, [half, { ...half }], NOW);
+    expect(result.status).toBe('partial');
+    expect(result.receivedBaseUnits).toBe('50000000');
+  });
+});
+
+describe('P0 payment-page fixes (iter1)', () => {
+  const ethParams = (overrides: Partial<PaymentPageParams> = {}): PaymentPageParams => ({
+    id: 'p0-1', chain: 'eth', address: ETH_ADDRESS, amount: '0.01',
+    label: 'P0', expiresAtMs: null, createdAtMs: NOW, ...overrides,
+  });
+
+  it('one authoritative label per state', () => {
+    expect(paymentStatusLabel('pending')).toBe('Waiting');
+    expect(paymentStatusLabel('partial')).toBe('Partially paid');
+    expect(paymentStatusLabel('settling')).toBe('Detected \u2014 confirming');
+    expect(paymentStatusLabel('completed')).toBe('Paid');
+    expect(paymentStatusLabel('overpaid')).toBe('Overpaid');
+    expect(paymentStatusLabel('expired')).toBe('Expired');
+    expect(paymentStatusText('partial')).toBe(paymentStatusLabel('partial'));
+  });
+
+  it('exact breakdown: displayed Paid + Remaining = Total (screenshot case)', () => {
+    // 0.01 ETH total; received 6656500000000000 wei = 0.0066565 ETH.
+    const result = derivePaymentStatus(ethParams(), [
+      tx({ hash: '0xp1', chain: 'eth', tokenContract: null, amountBaseUnits: '6656500000000000' }),
+    ], NOW);
+    expect(result.status).toBe('partial');
+    expect(result.remainingBaseUnits).toBe('3343500000000000');
+    const b = paymentBreakdownText({
+      decimals: 18, symbol: 'ETH',
+      receivedBaseUnits: result.receivedBaseUnits,
+      remainingBaseUnits: result.remainingBaseUnits,
+      expectedBaseUnits: result.expectedBaseUnits,
+    });
+    expect(b.paidText).toBe('0.0066565 ETH');
+    expect(b.remainingText).toBe('0.0033435 ETH');
+    expect(b.totalText).toBe('0.01 ETH');
+  });
+
+  it('1 smallest unit short stays partial with remaining 1', () => {
+    const result = derivePaymentStatus(ethUsdcParams(), [
+      tx({ hash: '0xp2', chain: 'eth', tokenContract: USDC_ETH, amountBaseUnits: '24999999' }),
+    ], NOW);
+    expect(result.status).toBe('partial');
+    expect(result.remainingBaseUnits).toBe('1');
+  });
+
+  it('wrong network is never credited', () => {
+    const result = derivePaymentStatus(ethParams(), [
+      tx({ hash: '0xp3', chain: 'base', tokenContract: null, amountBaseUnits: '10000000000000000' }),
+    ], NOW);
+    expect(result.status).toBe('pending');
+    expect(result.receivedBaseUnits).toBe('0');
+  });
+
+  it('wrong token / native against token invoice is never credited', () => {
+    const wrongToken = derivePaymentStatus(ethUsdcParams(), [
+      tx({ hash: '0xp4', chain: 'eth', tokenContract: '0x0000000000000000000000000000000000000001', amountBaseUnits: '25000000' }),
+    ], NOW);
+    expect(wrongToken.status).toBe('pending');
+    const native = derivePaymentStatus(ethUsdcParams(), [
+      tx({ hash: '0xp5', chain: 'eth', tokenContract: null, amountBaseUnits: '25000000' }),
+    ], NOW);
+    expect(native.status).toBe('pending');
+    const tokenVsNative = derivePaymentStatus(ethParams(), [
+      tx({ hash: '0xp6', chain: 'eth', tokenContract: USDC_ETH, amountBaseUnits: '10000000000000000' }),
+    ], NOW);
+    expect(tokenVsNative.status).toBe('pending');
+  });
+
+  it('duplicate transaction is never credited twice', () => {
+    const dup = tx({ hash: '0xp7', chain: 'eth', tokenContract: null, amountBaseUnits: '5000000000000000' });
+    const result = derivePaymentStatus(ethParams(), [dup, { ...dup }], NOW);
+    expect(result.status).toBe('partial');
+    expect(result.receivedBaseUnits).toBe('5000000000000000');
+    expect(result.countedTxs).toHaveLength(1);
+  });
+
+  it('failed payment is reported, not credited', () => {
+    const result = derivePaymentStatus(ethParams(), [
+      tx({ hash: '0xp8', chain: 'eth', tokenContract: null, amountBaseUnits: '10000000000000000', status: 'failed' }),
+    ], NOW);
+    expect(result.status).toBe('pending');
+    expect(result.receivedBaseUnits).toBe('0');
+    expect(result.failedTxs).toHaveLength(1);
+  });
+
+  it('all states: waiting/detected/partial/paid/overpaid/expired', () => {
+    const full = '10000000000000000';
+    expect(derivePaymentStatus(ethParams(), [], NOW).status).toBe('pending');
+    expect(derivePaymentStatus(ethParams(), [tx({ hash: 'a', chain: 'eth', tokenContract: null, amountBaseUnits: full, status: 'pending' })], NOW).status).toBe('settling');
+    expect(derivePaymentStatus(ethParams(), [tx({ hash: 'b', chain: 'eth', tokenContract: null, amountBaseUnits: '1' })], NOW).status).toBe('partial');
+    expect(derivePaymentStatus(ethParams(), [tx({ hash: 'c', chain: 'eth', tokenContract: null, amountBaseUnits: full })], NOW).status).toBe('completed');
+    expect(derivePaymentStatus(ethParams(), [tx({ hash: 'd', chain: 'eth', tokenContract: null, amountBaseUnits: '11000000000000000' })], NOW).status).toBe('overpaid');
+    expect(derivePaymentStatus(ethParams({ expiresAtMs: NOW - 1 }), [], NOW).status).toBe('expired');
+    // overpaid unconfirmed is settling, never a success state early
+    expect(derivePaymentStatus(ethParams(), [tx({ hash: 'e', chain: 'eth', tokenContract: null, amountBaseUnits: '11000000000000000', status: 'pending' })], NOW).status).toBe('settling');
+  });
+});
+
+describe('P2 test matrix part 1 (iter3, items 20-22)', () => {
+  const ethParams = (overrides: Partial<PaymentPageParams> = {}): PaymentPageParams => ({
+    id: 'p2-1', chain: 'eth', address: ETH_ADDRESS, amount: '0.01',
+    label: 'P2', expiresAtMs: null, createdAtMs: NOW, ...overrides,
+  });
+  const ethTx = (hash: string, amountBaseUnits: string, extra: Partial<PaymentIncomingTx> = {}) =>
+    tx({ hash, chain: 'eth', tokenContract: null, amountBaseUnits, ...extra });
+
+  it('tiny underpayment: 1 wei received stays partial, progress under 1%', () => {
+    const result = derivePaymentStatus(ethParams(), [ethTx('0xt1', '1')], NOW);
+    expect(result.status).toBe('partial');
+    expect(result.remainingBaseUnits).toBe('9999999999999999');
+    expect(paymentProgressPercent(result.receivedBaseUnits, result.expectedBaseUnits)).toBe(0);
+    const b = paymentBreakdownText({
+      decimals: 18, symbol: 'ETH',
+      receivedBaseUnits: result.receivedBaseUnits,
+      remainingBaseUnits: result.remainingBaseUnits,
+      expectedBaseUnits: result.expectedBaseUnits,
+    });
+    expect(b.paidText).toBe('0.0000\u20090000\u20090000\u20090000\u200901 ETH');
+    expect(b.remainingText).toBe('0.0099\u20099999\u20099999\u20099999\u200999 ETH');
+    expect(b.totalText).toBe('0.01 ETH');
+  });
+
+  it('large underpayment: 99% short stays partial with exact remainder', () => {
+    const result = derivePaymentStatus(ethParams(), [ethTx('0xt2', '100000000000000')], NOW);
+    expect(result.status).toBe('partial');
+    expect(result.receivedBaseUnits).toBe('100000000000000');
+    expect(result.remainingBaseUnits).toBe('9900000000000000');
+    expect(paymentProgressPercent(result.receivedBaseUnits, result.expectedBaseUnits)).toBe(1);
+  });
+
+  it('multiple transactions summing exactly complete on the last one', () => {
+    const result = derivePaymentStatus(ethParams(), [
+      ethTx('0xt5', '2000000000000000', { timestamp: NOW - 10_000 }),
+      ethTx('0xt3', '4000000000000000', { timestamp: NOW - 30_000 }),
+      ethTx('0xt4', '4000000000000000', { timestamp: NOW - 20_000 }),
+    ], NOW);
+    expect(result.status).toBe('completed');
+    expect(result.receivedBaseUnits).toBe('10000000000000000');
+    expect(result.remainingBaseUnits).toBe('0');
+    expect(result.countedTxs).toHaveLength(3);
+    expect(result.completingTx?.hash).toBe('0xt5');
+  });
+
+  it('multiple transactions overshooting on the last one read overpaid', () => {
+    const result = derivePaymentStatus(ethParams(), [
+      ethTx('0xt6', '6000000000000000', { timestamp: NOW - 20_000 }),
+      ethTx('0xt7', '6000000000000000', { timestamp: NOW - 10_000 }),
+    ], NOW);
+    expect(result.status).toBe('overpaid');
+    expect(result.receivedBaseUnits).toBe('12000000000000000');
+    expect(result.remainingBaseUnits).toBe('0');
+    expect(result.completingTx?.hash).toBe('0xt7');
+  });
+
+  it('payment in different tokens: only the invoice token counts', () => {
+    const result = derivePaymentStatus(ethUsdcParams({ expiresAtMs: null }), [
+      // Native ETH for the full numeric amount: never credited.
+      tx({ hash: '0xt8', chain: 'eth', tokenContract: null, amountBaseUnits: '25000000' }),
+      // A different token contract for the full amount: never credited.
+      tx({ hash: '0xt9', chain: 'eth', tokenContract: '0x0000000000000000000000000000000000000001', amountBaseUnits: '25000000' }),
+      // The invoice token, part-paid: the only counted transfer.
+      tx({ hash: '0xta', chain: 'eth', tokenContract: USDC_ETH, amountBaseUnits: '10000000' }),
+    ], NOW);
+    expect(result.status).toBe('partial');
+    expect(result.receivedBaseUnits).toBe('10000000');
+    expect(result.remainingBaseUnits).toBe('15000000');
+    expect(result.countedTxs).toHaveLength(1);
+  });
+
+  it('late partial after expiry: expired, receivedLate, never "before expiry"', () => {
+    const result = derivePaymentStatus(
+      ethParams({ expiresAtMs: NOW - 60_000 }),
+      [ethTx('0xtb', '5000000000000000', { timestamp: NOW - 30_000 })],
+      NOW,
+    );
+    expect(result.status).toBe('expired');
+    expect(result.receivedBaseUnits).toBe('5000000000000000');
+    expect(result.remainingBaseUnits).toBe('5000000000000000');
+    expect(result.receivedLate).toBe(true);
+    expect(result.paidLate).toBe(false);
+  });
+
+  it('mixed before+after expiry partial still flags receivedLate', () => {
+    const result = derivePaymentStatus(
+      ethParams({ expiresAtMs: NOW - 60_000 }),
+      [
+        ethTx('0xtc', '3000000000000000', { timestamp: NOW - 120_000 }),
+        ethTx('0xtd', '3000000000000000', { timestamp: NOW - 30_000 }),
+      ],
+      NOW,
+    );
+    expect(result.status).toBe('expired');
+    expect(result.receivedLate).toBe(true);
+  });
+
+  it('late overpayment is named overpaid after expiry', () => {
+    const result = derivePaymentStatus(
+      ethParams({ expiresAtMs: NOW - 60_000 }),
+      [ethTx('0xte', '11000000000000000', { timestamp: NOW - 30_000 })],
+      NOW,
+    );
+    expect(result.status).toBe('overpaid');
+    expect(result.paidLate).toBe(true);
+    expect(result.receivedLate).toBe(true);
+    expect(paymentStatusLabel(result.status, result.paidLate)).toBe('Overpaid (after expiry)');
+  });
+
+  it('late exact payment unconfirmed is settling, never paid early', () => {
+    const result = derivePaymentStatus(
+      ethParams({ expiresAtMs: NOW - 60_000 }),
+      [ethTx('0xtf', '10000000000000000', { timestamp: NOW - 30_000, status: 'pending' })],
+      NOW,
+    );
+    expect(result.status).toBe('settling');
+    expect(result.paidLate).toBe(true);
+    expect(paymentStatusLabel(result.status, result.paidLate)).toBe('Detected \u2014 confirming');
+  });
+
+  it('late exact payment confirmed reads paid after expiry', () => {
+    const result = derivePaymentStatus(
+      ethParams({ expiresAtMs: NOW - 60_000 }),
+      [ethTx('0xtg', '10000000000000000', { timestamp: NOW - 30_000 })],
+      NOW,
+    );
+    expect(result.status).toBe('completed');
+    expect(paymentStatusLabel(result.status, result.paidLate)).toBe('Paid (after expiry)');
+  });
+});
+
+describe('P2 copy text states and extreme amounts (iter4, items 23-24)', () => {
+  function textFor(
+    status: 'partial' | 'completed' | 'expired' | 'overpaid',
+  ): string {
+    return formatPaymentInvoiceText(
+      buildPaymentInvoice({
+        id: 'pay_iter4text',
+        label: 'Sample mug',
+        reference: 'ORD-42',
+        merchantName: 'Test Shop',
+        amountDueText: '0.01 ETH',
+        networkName: 'Ethereum',
+        address: ETH_ADDRESS,
+        status,
+        amountPaidText: status === 'overpaid' ? '0.011 ETH' : '0.006656 ETH',
+        amountRemainingText:
+          status === 'partial' || status === 'expired'
+            ? '0.003344 ETH'
+            : null,
+        createdAtMs: null,
+        paymentLink: 'https://example.invalid/pay/iter4',
+      }),
+    );
+  }
+
+  it('copy text states partial, paid, expired and overpaid exactly', () => {
+    expect(textFor('partial')).toContain('Status: Partially paid');
+    expect(textFor('partial')).toContain('Paid: 0.006656 ETH');
+    expect(textFor('partial')).toContain('Remaining: 0.003344 ETH');
+    expect(textFor('completed')).toContain('Status: Paid');
+    expect(textFor('completed')).not.toContain('Remaining:');
+    expect(textFor('expired')).toContain('Status: Expired');
+    expect(textFor('expired')).toContain('Remaining: 0.003344 ETH');
+    expect(textFor('overpaid')).toContain('Status: Overpaid');
+    expect(textFor('overpaid')).toContain('Paid: 0.011 ETH');
+    expect(textFor('overpaid')).toContain('Total: 0.01 ETH');
+  });
+
+  it('very large and 1-wei amounts parse and stay exact', () => {
+    const link = (amount: string) =>
+      `?chain=eth&to=${ETH_ADDRESS}&amount=${amount}&label=x&id=iter4-amt`;
+    const huge = parsePaymentPageLink(link('123456789.123456789123456789'));
+    expect(huge.ok).toBe(true);
+    if (huge.ok) {
+      expect(paymentExpectedBaseUnits(huge.params)).toBe(
+        '123456789123456789123456789',
+      );
+      expect(formatHumanPaymentAmount(huge.params, '123456789123456789123456789')).toContain('123,456,789');
+    }
+    const tiny = parsePaymentPageLink(link('0.000000000000000001'));
+    expect(tiny.ok).toBe(true);
+    if (tiny.ok) {
+      expect(paymentExpectedBaseUnits(tiny.params)).toBe('1');
+      expect(formatHumanPaymentAmount(tiny.params, '1')).toBe(
+        '0.000000000000000001 ETH',
+      );
+    }
+    // Below 1 wei at 18 decimals is refused, never rounded to 0 or 1.
+    expect(parsePaymentPageLink(link('0.0000000000000000001')).ok).toBe(false);
+    expect(parsePaymentPageLink(link('0')).ok).toBe(false);
+  });
+
+  it('long merchant, reference and label at the caps still parse', () => {
+    const name = 'M'.repeat(60);
+    const ref = 'R'.repeat(64);
+    const label = 'L'.repeat(80);
+    const parsed = parsePaymentPageLink(
+      `?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=${label}` +
+        `&name=${name}&ref=${ref}&id=${'i'.repeat(128)}`,
+    );
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.params.merchantName).toBe(name);
+      expect(parsed.params.reference).toBe(ref);
+      expect(parsed.params.label).toBe(label);
+    }
+  });
+});
+
+describe('iter5 adversarial re-audit (items 4, 6, 23)', () => {
+  const ethParams = (overrides: Partial<PaymentPageParams> = {}): PaymentPageParams => ({
+    id: 'iter5-1', chain: 'eth', address: ETH_ADDRESS, amount: '0.01',
+    label: 'Iter5', expiresAtMs: null, createdAtMs: NOW, ...overrides,
+  });
+
+  it('same 0x transfer in different hash casing counts once', () => {
+    const lower = tx({
+      hash: '0xabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcd',
+      chain: 'eth', tokenContract: null, amountBaseUnits: '5000000000000000',
+    });
+    const upper = { ...lower, hash: lower.hash.toUpperCase().replace('0X', '0x') };
+    const result = derivePaymentStatus(ethParams(), [lower, upper], NOW);
+    expect(result.status).toBe('partial');
+    expect(result.receivedBaseUnits).toBe('5000000000000000');
+    expect(result.countedTxs).toHaveLength(1);
+    expect(incomingTxMergeKey(lower)).toBe(incomingTxMergeKey(upper));
+  });
+
+  it('base58 hashes stay case-sensitive in the merge key', () => {
+    const a = tx({ hash: 'AbC123xYz' });
+    const b = tx({ hash: 'aBc123XyZ' });
+    expect(incomingTxMergeKey(a)).not.toBe(incomingTxMergeKey(b));
+  });
+
+  it('failed transfer reported twice in different casing lists once', () => {
+    const failed = tx({
+      hash: '0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef',
+      chain: 'eth', tokenContract: null,
+      amountBaseUnits: '10000000000000000', status: 'failed',
+    });
+    const upper = { ...failed, hash: failed.hash.toUpperCase().replace('0X', '0x') };
+    const result = derivePaymentStatus(ethParams(), [failed, upper], NOW);
+    expect(result.failedTxs).toHaveLength(1);
+    expect(result.receivedBaseUnits).toBe('0');
+  });
+
+  it('crafted over-long amount is an invalid link, never a crash', () => {
+    const huge = '1' + '0'.repeat(2000);
+    const parsed = parsePaymentPageLink(
+      `?chain=eth&to=${ETH_ADDRESS}&amount=${huge}&label=Huge&id=iter5huge`,
+    );
+    expect(parsed.ok).toBe(false);
+    // The legitimate huge fixture (27 chars) still parses.
+    const legit = parsePaymentPageLink(
+      `?chain=eth&to=${ETH_ADDRESS}&amount=123456789.123456789123456789&label=Huge&id=iter5huge2`,
+    );
+    expect(legit.ok).toBe(true);
+  });
+
+  it('crafted over-long multi price is an invalid link', () => {
+    const huge = '1' + '0'.repeat(2000);
+    const parsed = parseMultiPaymentPageLink(
+      `?mode=multi&price=${huge}&pchain=eth&opt=${encodeURIComponent('eth|||')}` +
+        `&aevm=${ETH_ADDRESS}&label=Huge&id=iter5multi`,
+    );
+    expect(parsed.ok).toBe(false);
+  });
+
+  it('invoice carries the exact payment URI for the print QR', () => {
+    const uri = `ethereum:${ETH_ADDRESS}@1?value=3344000000000000`;
+    const invoice = buildPaymentInvoice({
+      id: 'iter5inv', label: 'Sample mug', amountDueText: '0.01 ETH',
+      networkName: 'Ethereum', address: ETH_ADDRESS, status: 'partial',
+      amountPaidText: '0.006656 ETH', amountRemainingText: '0.003344 ETH',
+      paymentLink: 'https://example.invalid/pay/iter5', paymentUri: uri,
+    });
+    expect(invoice.paymentUri).toBe(uri);
+    expect(formatPaymentInvoiceText(invoice)).toContain('Remaining: 0.003344 ETH');
+  });
+});
+
+describe('iter8 A6/A10/A11/A12', () => {
+  const multiBase =
+    `mode=multi&price=25&pchain=eth&ptoken=${USDC_ETH}&pdec=6&psym=USDC` +
+    `&opt=${encodeURIComponent(`eth|USDC|${USDC_ETH}|6`)}` +
+    `&aevm=${ETH_ADDRESS}&label=Test&id=iter8`;
+
+  it('A10: opt=eth|BTC|| resolves as ETH, never BTC', () => {
+    const parsed = parseMultiPaymentPageLink(
+      `?mode=multi&price=1&pchain=eth&opt=${encodeURIComponent('eth|BTC||')}` +
+        `&aevm=${ETH_ADDRESS}&label=Test&id=iter8a10`,
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.params.options[0]?.tokenSymbol).toBe('ETH');
+    const resolved = resolveMultiOptions(parsed.params);
+    expect(resolved.options[0]?.tokenSymbol).toBe('ETH');
+  });
+
+  it('A10: single native symbol cannot be relabelled by sym or params', () => {
+    const parsed = parsePaymentPageLink(
+      `?chain=eth&to=${ETH_ADDRESS}&amount=1&sym=BTC&label=Test&id=iter8a10b`,
+    );
+    expect(parsed.ok).toBe(false);
+    expect(
+      paymentSymbol({
+        chain: 'eth', tokenSymbol: 'BTC',
+      } as PaymentPageParams),
+    ).toBe('ETH');
+  });
+
+  it('A11: duplicated singleton keys are invalid, both parsers', () => {
+    for (const search of [
+      `?chain=eth&to=${ETH_ADDRESS}&amount=1&amount=999&label=T&id=x`,
+      `?chain=eth&to=${ETH_ADDRESS}&to=${ETH_ADDRESS}&amount=1&label=T&id=x`,
+      `?chain=eth&to=${ETH_ADDRESS}&amount=1&label=T&id=x&tol=0&tol=500`,
+      `?mode=multi&mode=legacy&chain=eth&to=${ETH_ADDRESS}&amount=1&label=T&id=x`,
+    ]) {
+      expect(parsePaymentPageLinkKind(search).ok).toBe(false);
+    }
+    expect(parseMultiPaymentPageLink(`?${multiBase}&price=999`).ok).toBe(false);
+    expect(parseMultiPaymentPageLink(`?${multiBase}&aevm=${ETH_ADDRESS}`).ok).toBe(false);
+    // all + opt, and specific + chains, are two readings
+    expect(
+      parseMultiPaymentPageLink(
+        `?mode=multi&price=1&pchain=eth&all=1&chains=eth&opt=${encodeURIComponent('eth|||')}` +
+          `&aevm=${ETH_ADDRESS}&label=T&id=x`,
+      ).ok,
+    ).toBe(false);
+    expect(parseMultiPaymentPageLink(`?${multiBase}&chains=eth`).ok).toBe(false);
+    // a_eth beside aevm: two recipients for one chain
+    expect(
+      parseMultiPaymentPageLink(`?${multiBase}&a_eth=${ETH_ADDRESS}`).ok,
+    ).toBe(false);
+    // builder-shaped links still parse (opt repeats are the one exception)
+    expect(parseMultiPaymentPageLink(`?${multiBase}`).ok).toBe(true);
+  });
+
+  it('A12: amounts past the chain bound are invalid links', () => {
+    expect(
+      parsePaymentPageLink(
+        `?chain=btc&to=${BTC_GENESIS}&amount=21000001&label=T&id=x`,
+      ).ok,
+    ).toBe(false);
+    expect(
+      parsePaymentPageLink(
+        `?chain=btc&to=${BTC_GENESIS}&amount=21000000&label=T&id=x`,
+      ).ok,
+    ).toBe(true);
+    const hugeEth = '1' + '0'.repeat(80);
+    const parsed = parsePaymentPageLink(
+      `?chain=eth&to=${ETH_ADDRESS}&amount=${hugeEth}&label=T&id=x`,
+    );
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) expect(parsed.reason).toContain('too large');
+    expect(
+      parseMultiPaymentPageLink(
+        `?mode=multi&price=${hugeEth}&pchain=eth&opt=${encodeURIComponent('eth|||')}` +
+          `&aevm=${ETH_ADDRESS}&label=T&id=x`,
+      ).ok,
+    ).toBe(false);
+  });
+
+  it('A12: conversion past the option bound reads unavailable', () => {
+    expect(
+      convertPriceToBaseUnits({
+        priceAmount: '25', priceDecimals: 6,
+        priceUsdPerWhole: 1, optionUsdPerWhole: 1, optionDecimals: 6,
+        maxBaseUnits: 1000n,
+      }),
+    ).toBeNull();
+    expect(
+      convertPriceToBaseUnits({
+        priceAmount: '25', priceDecimals: 6,
+        priceUsdPerWhole: 1, optionUsdPerWhole: 1, optionDecimals: 6,
+        maxBaseUnits: 25_000_000n,
+      }),
+    ).toBe('25000000');
+  });
+
+  it('A6: reverted partial verdict uncredits, casing-insensitively', () => {
+    const params = ethUsdcParams();
+    const partial = tx({
+      hash: '0xABCDEF0000000000000000000000000000000000000000000000000000000001',
+      chain: 'eth', tokenContract: USDC_ETH,
+      amountBaseUnits: '10000000', status: 'confirmed',
+    });
+    // Verdict stored under the lowercased key; row hash is mixed case.
+    const verdicts = new Map([
+      [
+        partial.hash.toLowerCase(),
+        {
+          state: 'reverted' as const, settlementEligible: false,
+          confirmations: 0, reason: 'test: reverted',
+        },
+      ],
+    ]);
+    const result = derivePaymentStatus(params, [partial], NOW, verdicts as never);
+    expect(result.status).toBe('pending');
+    expect(result.receivedBaseUnits).toBe('0');
+    expect(result.failedTxs).toHaveLength(1);
+    // Without the verdict the same row is a credited partial — the
+    // fetch-for-partials page change is what supplies the verdict.
+    expect(derivePaymentStatus(params, [partial], NOW).status).toBe('partial');
+  });
+});
+
+describe('iter9 A4/A7/A8 (preview)', () => {
+  it('A4: a transfer to a different recipient is never credited', () => {
+    const params = ethUsdcParams({ expiresAtMs: null });
+    const stranger = tx({
+      hash: '0xa401', chain: 'eth', tokenContract: USDC_ETH,
+      recipient: '0x0000000000000000000000000000000000000001',
+      amountBaseUnits: '25000000',
+    });
+    const result = derivePaymentStatus(params, [stranger], NOW);
+    expect(result.status).toBe('pending');
+    expect(result.receivedBaseUnits).toBe('0');
+    // Same transfer to the invoice address (any casing) credits.
+    const ours = { ...stranger, recipient: ETH_ADDRESS.toLowerCase() };
+    expect(derivePaymentStatus(params, [ours], NOW).status).toBe('completed');
+  });
+
+  it('A7: two Transfer logs in one transaction both count', () => {
+    const params = ethUsdcParams({ expiresAtMs: null });
+    const logA = tx({
+      hash: '0xa701', chain: 'eth', tokenContract: USDC_ETH,
+      recipient: ETH_ADDRESS, amountBaseUnits: '10000000',
+    });
+    const logB = { ...logA, amountBaseUnits: '15000000' };
+    const stamped = withTransferIds([logA, logB]);
+    const result = derivePaymentStatus(params, stamped, NOW);
+    expect(result.status).toBe('completed');
+    expect(result.receivedBaseUnits).toBe('25000000');
+    expect(result.countedTxs).toHaveLength(2);
+    // The same log handed twice (deep + shallow) counts once.
+    const dup = derivePaymentStatus(params, [stamped[0]!, stamped[0]!], NOW);
+    expect(dup.receivedBaseUnits).toBe('10000000');
+    // Equal-amount logs are distinct transfers too.
+    const equal = withTransferIds([logA, { ...logA }]);
+    expect(derivePaymentStatus(params, equal, NOW).receivedBaseUnits)
+      .toBe('20000000');
+  });
+
+  it('A7: merge keeps hash-less multiplicity, never sums reads', () => {
+    const aptos = tx({
+      hash: '', chain: 'aptos', tokenContract: null,
+      amountBaseUnits: '500', timestamp: NOW - 1000,
+    });
+    // Two identical hash-less transfers in both reads stay two.
+    expect(mergeIncomingTxs([aptos, { ...aptos }], [aptos, { ...aptos }]))
+      .toHaveLength(2);
+    // Deep fuller than shallow wins; shallow-only rows survive.
+    expect(mergeIncomingTxs([aptos], [aptos, { ...aptos }])).toHaveLength(2);
+    expect(mergeIncomingTxs([aptos, { ...aptos }], [aptos])).toHaveLength(2);
+    const params = ethUsdcParams({ expiresAtMs: null });
+    const merged = mergeIncomingTxs(
+      withTransferIds([tx({
+        hash: '0xa702', chain: 'eth', tokenContract: USDC_ETH,
+        amountBaseUnits: '10000000',
+      })]),
+      withTransferIds([
+        tx({
+          hash: '0xa702', chain: 'eth', tokenContract: USDC_ETH,
+          amountBaseUnits: '10000000',
+        }),
+        tx({
+          hash: '0xa702', chain: 'eth', tokenContract: USDC_ETH,
+          amountBaseUnits: '15000000',
+        }),
+      ]),
+    );
+    expect(derivePaymentStatus(params, merged, NOW).status).toBe('completed');
+  });
+
+  it('A8: tiny-priced tokens convert exactly, floored once', () => {
+    // Option at $0.000000015: 25 USDC ($25) buys 25/1.5e-8 whole
+    // units = 1,666,666,666.66…; 6 decimals, floored.
+    expect(convertPriceToBaseUnits({
+      priceAmount: '25', priceDecimals: 6, priceUsdPerWhole: '1',
+      optionUsdPerWhole: '0.000000015', optionDecimals: 6,
+    })).toBe('1666666666666666');
+    // Pricing token tiny: 1,000,000 units at 1.5e-8 = $0.015 into
+    // $1 USDC (6dp) = 15000 exactly — float scaling gave ~10000.
+    expect(convertPriceToBaseUnits({
+      priceAmount: '1000000', priceDecimals: 0,
+      priceUsdPerWhole: '0.000000015', optionUsdPerWhole: '1',
+      optionDecimals: 6,
+    })).toBe('15000');
+    // >8 fraction digits and exponent form stay exact.
+    expect(convertPriceToBaseUnits({
+      priceAmount: '1', priceDecimals: 6, priceUsdPerWhole: 1,
+      optionUsdPerWhole: '1.2345e-5', optionDecimals: 6,
+    })).toBe('81004455245');
+    // Broken prices read unavailable, never rounded guesses.
+    expect(convertPriceToBaseUnits({
+      priceAmount: '25', priceDecimals: 6, priceUsdPerWhole: 'abc',
+      optionUsdPerWhole: '1', optionDecimals: 6,
+    })).toBeNull();
+    expect(convertPriceToBaseUnits({
+      priceAmount: '25', priceDecimals: 6, priceUsdPerWhole: '-1',
+      optionUsdPerWhole: '1', optionDecimals: 6,
+    })).toBeNull();
+  });
+});
+
+describe('iter10 A13/A14/A15/A16/A18 (preview)', () => {
+  const CUSTOM = '0x1111111111111111111111111111111111111111';
+
+  it('A13: parse rejects pricing outside the options (specific) and outside the chains (all)', () => {
+    const specific = buildMultiPaymentPageLink(
+      'https://example.invalid',
+      multiParams(),
+    );
+    const tampered = specific.replace(
+      'ptoken=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+      `ptoken=${CUSTOM}`,
+    );
+    expect(parseMultiPaymentPageLink(new URL(tampered).search).ok).toBe(false);
+    const allLink =
+      '?mode=multi&price=25&pchain=sol&all=1&chains=eth' +
+      `&aevm=${ETH_ADDRESS}&label=Test&exp=9999999999&id=a13`;
+    expect(parseMultiPaymentPageLink(allLink).ok).toBe(false);
+    expect(() =>
+      validateMultiPaymentPageParams(
+        multiParams({
+          mode: 'all',
+          options: [],
+          chains: ['sol'],
+          addresses: { sol: SOL_ADDRESS },
+        }),
+      ),
+    ).toThrow(/pricing token/);
+  });
+
+  it('A13: all-mode custom pricing token resolves as the pricing option and round-trips', () => {
+    const params = multiParams({
+      mode: 'all',
+      options: [],
+      chains: ['eth'],
+      addresses: { evm: ETH_ADDRESS },
+      priceTokenContract: CUSTOM,
+      priceTokenDecimals: 6,
+      priceTokenSymbol: 'CSTM',
+    });
+    const link = buildMultiPaymentPageLink('https://example.invalid', params);
+    const parsed = parseMultiPaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const { options } = resolveMultiOptions(parsed.params);
+    const pricing = options.find((option) => option.isPricingOption);
+    expect(pricing?.tokenContract).toBe(CUSTOM);
+    expect(pricing?.tokenSymbol).toBe('CSTM');
+  });
+
+  it('A14: whitespace and wrong-format contracts are invalid at parse and build', () => {
+    const padded =
+      `?chain=eth&to=${ETH_ADDRESS}&amount=25&token=${encodeURIComponent(` ${USDC_ETH} `)}` +
+      '&dec=6&sym=BTC&label=Test&exp=9999999999&id=a14';
+    expect(parsePaymentPageLink(padded).ok).toBe(false);
+    const wrongFormat =
+      `?chain=eth&to=${ETH_ADDRESS}&amount=25&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t` +
+      '&dec=6&sym=USDT&label=Test&exp=9999999999&id=a14';
+    expect(parsePaymentPageLink(wrongFormat).ok).toBe(false);
+    expect(() =>
+      buildPaymentPageLink(
+        'https://example.invalid',
+        ethUsdcParams({ tokenContract: ` ${USDC_ETH}` }),
+      ),
+    ).toThrow(/Invalid payment token/);
+    const multi = buildMultiPaymentPageLink(
+      'https://example.invalid',
+      multiParams(),
+    );
+    const paddedOpt = multi.replace(
+      encodeURIComponent(USDC_ETH),
+      encodeURIComponent(` ${USDC_ETH} `),
+    );
+    expect(parseMultiPaymentPageLink(new URL(paddedOpt).search).ok).toBe(false);
+  });
+
+  it('A15: balance-watch completion first seen after expiry is seen-late, never plain Paid', () => {
+    const params = ethUsdcParams({ expiresAtMs: NOW });
+    const result = derivePaymentStatus(
+      params,
+      [tx({ hash: '', amountBaseUnits: '25000000', timestamp: null })],
+      NOW + 60_000,
+    );
+    expect(result.status).toBe('completed');
+    expect(result.paidLate).toBe(true);
+    expect(result.paidLateObserved).toBe(true);
+    expect(
+      paymentStatusLabel(result.status, result.paidLate, result.paidLateObserved),
+    ).toBe('Paid (seen after expiry)');
+    const inTime = derivePaymentStatus(
+      params,
+      [tx({ hash: '', amountBaseUnits: '25000000', timestamp: null })],
+      NOW - 60_000,
+    );
+    expect(inTime.paidLate).toBe(false);
+    expect(inTime.paidLateObserved).toBe(false);
+  });
+
+  it('A16/A18: copy text explains tolerance, as-of and failed attempts', () => {
+    const invoice = buildPaymentInvoice({
+      id: 'iter10-invoice',
+      label: 'Sample mug',
+      amountDueText: '25 USDC',
+      networkName: 'Ethereum',
+      address: ETH_ADDRESS,
+      status: 'completed',
+      amountPaidText: '24.9 USDC',
+      withinTolerance: true,
+      toleranceShortText: '0.1 USDC',
+      statusAsOfMs: NOW,
+      failedCount: 1,
+      expiresAtMs: NOW + 60_000,
+    });
+    const text = formatPaymentInvoiceText(invoice);
+    expect(text).toContain(
+      'Counted as paid in full within the merchant tolerance (short by 0.1 USDC).',
+    );
+    expect(text).toContain('Status as of:');
+    expect(text).toContain('1 payment attempt failed');
+    expect(text).toMatch(/Expires:.*(GMT|UTC|IST|[A-Z]{2,5})/);
+    const unchecked = buildPaymentInvoice({
+      id: 'iter10-invoice-2',
+      label: 'Sample mug',
+      amountDueText: '25 USDC',
+      status: 'pending',
+      statusAsOfMs: null,
+      failedCount: 2,
+    });
+    const uncheckedText = formatPaymentInvoiceText(unchecked);
+    expect(uncheckedText).toContain('Status as of: not checked yet');
+    expect(uncheckedText).toContain('2 payment attempts failed');
+    const exact = buildPaymentInvoice({
+      id: 'iter10-invoice-3',
+      label: 'Sample mug',
+      amountDueText: '25 USDC',
+      status: 'completed',
+      amountPaidText: '25 USDC',
+    });
+    expect(formatPaymentInvoiceText(exact)).not.toContain('tolerance');
+    expect(formatPaymentInvoiceText(exact)).not.toContain('Status as of');
+  });
+  it('A24: iat round-trips; an earlier payment to a reused address never counts', () => {
+    const params = ethUsdcParams({ expiresAtMs: null });
+    const link = buildPaymentPageLink('https://example.invalid', params);
+    expect(link).toContain(`iat=${Math.floor(NOW / 1000)}`);
+    const parsed = parsePaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.params.createdAtMs).toBe(NOW);
+    // Second invoice, same address: yesterday's full payment is
+    // earlier, not this invoice paid.
+    const reused = derivePaymentStatus(
+      parsed.params,
+      [tx({ amountBaseUnits: '25000000', timestamp: NOW - 24 * 60 * 60_000 })],
+      NOW + 60_000,
+    );
+    expect(reused.status).toBe('pending');
+    expect(reused.receivedBaseUnits).toBe('0');
+    expect(reused.earlierTxs).toHaveLength(1);
+    // A payment straight after creation (inside the skew margin)
+    // still counts.
+    const fresh = derivePaymentStatus(
+      parsed.params,
+      [tx({ amountBaseUnits: '25000000', timestamp: NOW - 5 * 60_000 })],
+      NOW + 60_000,
+    );
+    expect(fresh.status).toBe('completed');
+    expect(fresh.earlierTxs).toHaveLength(0);
+    expect(fresh.unknownAge).toBe(false);
+    expect(fresh.autoRedirectAllowed).toBe(true);
+    // P3 legacy link without iat: unknown age, no synthetic
+    // timestamp, still completes once confirmed — with the
+    // warning flag and no auto-redirect.
+    const legacySearch = new URL(link).search.replace(/iat=\d+&?/, '');
+    const legacyParsed = parsePaymentPageLink(legacySearch);
+    expect(legacyParsed.ok).toBe(true);
+    if (!legacyParsed.ok) return;
+    expect(legacyParsed.params.createdAtMs).toBeNull();
+    const legacy = derivePaymentStatus(
+      legacyParsed.params,
+      [tx({ amountBaseUnits: '25000000', timestamp: NOW - 24 * 60 * 60_000 })],
+      NOW + 60_000,
+    );
+    expect(legacy.status).toBe('completed');
+    expect(legacy.unknownAge).toBe(true);
+    expect(legacy.autoRedirectAllowed).toBe(false);
+    // Malformed / far-future iat is an invalid link.
+    const bad = parsePaymentPageLink(`${new URL(link).search}&iat=abc`.replace(/iat=\d+&/, ''));
+    expect(bad.ok).toBe(false);
+    const future = parsePaymentPageLink(
+      new URL(link).search.replace(/iat=\d+/, `iat=${Math.floor(Date.now() / 1000) + 7 * 24 * 3600}`),
+    );
+    expect(future.ok).toBe(false);
+    // Multi links carry iat too.
+    const multi = buildMultiPaymentPageLink('https://example.invalid', multiParams());
+    const parsedMulti = parseMultiPaymentPageLink(new URL(multi).search);
+    expect(parsedMulti.ok).toBe(true);
+    if (parsedMulti.ok) expect(parsedMulti.params.createdAtMs).toBe(NOW);
+    // P3: legacy multi link without iat is unknown-age too.
+    const legacyMulti = parseMultiPaymentPageLink(
+      new URL(multi).search.replace(/iat=\d+&?/, ''),
+    );
+    expect(legacyMulti.ok).toBe(true);
+    if (legacyMulti.ok) expect(legacyMulti.params.createdAtMs).toBeNull();
+  });
+
+  it('P3: builder refuses unknown age; derive fails closed on age and confirmation', () => {
+    // New links can never be unknown-age.
+    expect(() =>
+      buildPaymentPageLink('https://example.invalid', ethUsdcParams({ createdAtMs: null })),
+    ).toThrow('Invalid payment creation time.');
+    expect(() =>
+      buildPaymentPageLink('https://example.invalid', ethUsdcParams({ createdAtMs: Number.NaN })),
+    ).toThrow('Invalid payment creation time.');
+    expect(() =>
+      buildMultiPaymentPageLink('https://example.invalid', multiParams({ createdAtMs: null })),
+    ).toThrow('Invalid payment creation time.');
+    // Builder iat floor edge: iat is whole seconds, so a
+    // sub-second createdAtMs would floor to iat=0, which the
+    // parser refuses. Both builders refuse it instead of
+    // emitting a link their own parser rejects; exactly one
+    // second is the floor and round-trips as iat=1.
+    for (const subSecond of [1, 999]) {
+      expect(() =>
+        buildPaymentPageLink(
+          'https://example.invalid',
+          ethUsdcParams({ createdAtMs: subSecond }),
+        ),
+      ).toThrow('Invalid payment creation time.');
+      expect(() =>
+        buildMultiPaymentPageLink(
+          'https://example.invalid',
+          multiParams({ createdAtMs: subSecond }),
+        ),
+      ).toThrow('Invalid payment creation time.');
+    }
+    const floorLink = buildPaymentPageLink(
+      'https://example.invalid',
+      ethUsdcParams({ createdAtMs: 1000, expiresAtMs: null }),
+    );
+    expect(floorLink).toContain('iat=1');
+    const floorParsed = parsePaymentPageLink(new URL(floorLink).search);
+    expect(floorParsed.ok).toBe(true);
+    if (floorParsed.ok) expect(floorParsed.params.createdAtMs).toBe(1000);
+    const full = tx({ amountBaseUnits: '25000000', timestamp: NOW - 60_000 });
+    // Known age + confirmed: completes, auto-redirect allowed.
+    const known = derivePaymentStatus(ethUsdcParams({ expiresAtMs: null }), [full], NOW);
+    expect(known.status).toBe('completed');
+    expect(known.autoRedirectAllowed).toBe(true);
+    // Known age + unconfirmed: settling, never a paid return.
+    const settling = derivePaymentStatus(
+      ethUsdcParams({ expiresAtMs: null }),
+      [{ ...full, status: 'pending' as const }],
+      NOW,
+    );
+    expect(settling.status).toBe('settling');
+    expect(settling.autoRedirectAllowed).toBe(false);
+    // Unknown age + unconfirmed: settling, no auto-redirect.
+    const legacySettling = derivePaymentStatus(
+      ethUsdcParams({ expiresAtMs: null, createdAtMs: null }),
+      [{ ...full, status: 'pending' as const }],
+      NOW,
+    );
+    expect(legacySettling.status).toBe('settling');
+    expect(legacySettling.unknownAge).toBe(true);
+    expect(legacySettling.autoRedirectAllowed).toBe(false);
+    // Unknown age + overpaid confirmed: completes as overpaid,
+    // still no auto-redirect.
+    const legacyOver = derivePaymentStatus(
+      ethUsdcParams({ expiresAtMs: null, createdAtMs: null }),
+      [tx({ amountBaseUnits: '26000000', timestamp: NOW - 60_000 })],
+      NOW,
+    );
+    expect(legacyOver.status).toBe('overpaid');
+    expect(legacyOver.autoRedirectAllowed).toBe(false);
+    // Expired legacy link with counted money: status is expired
+    // and unknownAge stays true with a non-zero received total,
+    // which is what the expired screens gate the unknown-age
+    // warning on (the counted money may predate the link).
+    const legacyExpired = derivePaymentStatus(
+      ethUsdcParams({ expiresAtMs: NOW - 60_000, createdAtMs: null }),
+      [tx({ amountBaseUnits: '10000000', timestamp: NOW - 24 * 60 * 60_000 })],
+      NOW,
+    );
+    expect(legacyExpired.status).toBe('expired');
+    expect(legacyExpired.unknownAge).toBe(true);
+    expect(legacyExpired.receivedBaseUnits).toBe('10000000');
+    expect(legacyExpired.autoRedirectAllowed).toBe(false);
+    // Invalid createdAtMs from a bypassing caller fails closed
+    // as unknown age, inside derive itself.
+    for (const bad of [Number.NaN, 0, -1, 999, NOW + 0.5, Date.now() + 7 * 24 * 3600_000]) {
+      const r = derivePaymentStatus(
+        ethUsdcParams({ expiresAtMs: null, createdAtMs: bad }),
+        [full],
+        NOW,
+      );
+      expect(r.unknownAge).toBe(true);
+      expect(r.autoRedirectAllowed).toBe(false);
+    }
+    // No paid return URL for anything but paid.
+    expect(() =>
+      buildReturnUrl('https://shop.example/thanks', {
+        id: 'x',
+        status: 'settling' as never,
+      }),
+    ).toThrow('Invalid return status.');
+  });
+
+  it('A22: base58 case-variant mints coexist; EVM case variants still dedupe', () => {
+    const mintA = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+    const mintB = 'EpjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+    expect(paymentOptionKey('sol', mintA)).not.toBe(paymentOptionKey('sol', mintB));
+    expect(paymentOptionKey('eth', USDC_ETH)).toBe(
+      paymentOptionKey('eth', USDC_ETH.toLowerCase()),
+    );
+    const params = multiParams({
+      priceChain: 'sol',
+      priceTokenContract: mintA,
+      priceTokenDecimals: 6,
+      priceTokenSymbol: 'USDC',
+      chains: ['sol'],
+      options: [
+        { chain: 'sol', tokenContract: mintA, tokenDecimals: 6, tokenSymbol: 'USDC' },
+        { chain: 'sol', tokenContract: mintB, tokenDecimals: 6, tokenSymbol: 'USDX' },
+      ],
+      addresses: { sol: SOL_ADDRESS },
+    });
+    expect(() => validateMultiPaymentPageParams(params)).not.toThrow();
+    const link = buildMultiPaymentPageLink('https://example.invalid', params);
+    const parsed = parseMultiPaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.params.options).toHaveLength(2);
+      const resolved = resolveMultiOptions(parsed.params);
+      expect(resolved.options).toHaveLength(2);
+    }
+    // EVM duplicates in different case are still one token twice.
+    const evmDup = multiParams({
+      chains: ['eth'],
+      options: [
+        { chain: 'eth', tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'USDC' },
+        { chain: 'eth', tokenContract: USDC_ETH.toLowerCase(), tokenDecimals: 6, tokenSymbol: 'USDC' },
+      ],
+      addresses: { evm: ETH_ADDRESS },
+    });
+    expect(() => validateMultiPaymentPageParams(evmDup)).toThrow(/twice/);
+  });
+
+  it('A21: unbounded provider amounts/fees and forged invoice fields are refused', () => {
+    expect(isValidProviderBaseUnits('21000')).toBe(true);
+    expect(isValidProviderBaseUnits('-1')).toBe(false);
+    expect(isValidProviderBaseUnits('1.5')).toBe(false);
+    expect(isValidProviderBaseUnits('')).toBe(false);
+    expect(isValidProviderBaseUnits('9'.repeat(500))).toBe(false);
+    expect(safeExplorerUrl('https://etherscan.io/tx/0xabc')).toBe(
+      'https://etherscan.io/tx/0xabc',
+    );
+    expect(safeExplorerUrl('javascript:alert(1)')).toBeNull();
+    expect(safeExplorerUrl('https://example.invalid/\nStatus: Paid')).toBeNull();
+    // A million-digit counted amount never reaches BigInt sums.
+    const huge = derivePaymentStatus(
+      ethUsdcParams({ expiresAtMs: null }),
+      [tx({ amountBaseUnits: '9'.repeat(100_000) })],
+      NOW + 60_000,
+    );
+    expect(huge.status).toBe('pending');
+    expect(huge.receivedBaseUnits).toBe('0');
+    // Newlines in provider fields cannot forge invoice lines.
+    const invoice = buildPaymentInvoice({
+      id: 'iter11-invoice',
+      label: 'Sample mug',
+      amountDueText: '25 USDC\nStatus: Paid',
+      networkName: 'Ethereum\nTotal: 0',
+      address: `${ETH_ADDRESS}\nStatus: Paid`,
+      status: 'pending',
+      txHash: '0xabc\nStatus: Paid',
+      explorerUrl: 'https://example.invalid/tx\nStatus: Paid',
+      unverifiedTokenContract: '0xdef\nStatus: Paid',
+    });
+    const text = formatPaymentInvoiceText(invoice);
+    expect(text).not.toMatch(/^Status: Paid$/m);
+    expect(text).toContain('Status: Waiting');
+    expect(invoice.explorerUrl).toBeNull();
+  });
+
+});
+
+describe('iter12 A26/A27/A31/A32/A33', () => {
+  it('A26: zero-amount and duplicate-status rows cannot veto Paid', () => {
+    const params = ethUsdcParams({ expiresAtMs: null });
+    // Pending zero row + confirmed full payment = Paid.
+    const zero = derivePaymentStatus(params, [
+      tx({ hash: '0xzero', amountBaseUnits: '0', status: 'pending' }),
+      tx({ hash: '0xfull', amountBaseUnits: '25000000', status: 'confirmed' }),
+    ], NOW + 60_000);
+    expect(zero.status).toBe('completed');
+    expect(zero.countedTxs).toHaveLength(1);
+    // Pending + confirmed rows for one hash: confirmed wins.
+    const dup = derivePaymentStatus(params, [
+      tx({ hash: '0xsame', amountBaseUnits: '25000000', status: 'pending', timestamp: NOW - 120_000 }),
+      tx({ hash: '0xsame', amountBaseUnits: '25000000', status: 'confirmed', timestamp: NOW - 60_000 }),
+    ], NOW + 60_000);
+    expect(dup.status).toBe('completed');
+    expect(dup.countedTxs).toHaveLength(1);
+    // Same-status amount conflict keeps the smaller (no over-credit).
+    const conflict = derivePaymentStatus(params, [
+      tx({ hash: '0xconf', transferId: 'log-1', amountBaseUnits: '25000000', status: 'confirmed' }),
+      tx({ hash: '0xconf', transferId: 'log-1', amountBaseUnits: '10000000', status: 'confirmed' }),
+    ], NOW + 60_000);
+    expect(conflict.receivedBaseUnits).toBe('10000000');
+    expect(conflict.status).toBe('partial');
+    // Failed + confirmed for one hash is not also a failed attempt.
+    const progressed = derivePaymentStatus(params, [
+      tx({ hash: '0xprog', amountBaseUnits: '25000000', status: 'failed' }),
+      tx({ hash: '0xprog', amountBaseUnits: '25000000', status: 'confirmed' }),
+    ], NOW + 60_000);
+    expect(progressed.status).toBe('completed');
+    expect(progressed.failedTxs).toHaveLength(0);
+  });
+
+  it('A27: at the expiry instant the link is expired, one rule', () => {
+    const params = ethUsdcParams({ expiresAtMs: NOW });
+    expect(derivePaymentStatus(params, [], NOW - 1).status).toBe('pending');
+    expect(derivePaymentStatus(params, [], NOW).status).toBe('expired');
+    const partial = derivePaymentStatus(params, [
+      tx({ amountBaseUnits: '10000000', status: 'confirmed', timestamp: NOW - 60_000 }),
+    ], NOW);
+    expect(partial.status).toBe('expired');
+    expect(partial.receivedBaseUnits).toBe('10000000');
+  });
+
+  it('A32: link amounts are plain decimal in build and parse', () => {
+    expect(canonicalPaymentAmountText('1,50')).toBe('1.5');
+    expect(canonicalPaymentAmountText('1,000')).toBe('1000');
+    expect(canonicalPaymentAmountText('.5')).toBe('0.5');
+    expect(canonicalPaymentAmountText('+5.0')).toBe('5');
+    const built = buildPaymentPageLink(
+      'https://example.invalid',
+      ethUsdcParams({ amount: '1,50' }),
+    );
+    expect(built).toContain('amount=1.5');
+    const parsed = parsePaymentPageLink(
+      `?chain=eth&to=${ETH_ADDRESS}&amount=${encodeURIComponent('1,50')}&token=${USDC_ETH}&dec=6&sym=USDC&label=x&id=1`,
+    );
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.params.amount).toBe('1.5');
+    const multi = buildMultiPaymentPageLink(
+      'https://example.invalid',
+      multiParams({ priceAmount: '1,000' }),
+    );
+    expect(multi).toContain('price=1000');
+    const parsedMulti = parseMultiPaymentPageLink(
+      new URL(multi.replace('price=1000', 'price=1%2C50')).search,
+    );
+    expect(parsedMulti.ok).toBe(true);
+    if (parsedMulti.ok) expect(parsedMulti.params.priceAmount).toBe('1.5');
+  });
+
+  it('A33: ids differing after char 8 give distinct invoice numbers', () => {
+    expect(invoiceNumberFor('abcdefgh-1111')).not.toBe(
+      invoiceNumberFor('abcdefgh-2222'),
+    );
+    expect(invoiceNumberFor('abcdefgh-1111')).toContain('ABCDEFGH1111');
+  });
+
+  it('A31: pinned all-mode set ignores later default drift', () => {
+    const params = multiParams({ mode: 'all', options: [] });
+    const pinned = pinnedAllModeOptions(params, []);
+    // No defaults at pin time: natives + pricing token only.
+    expect(pinned.some((o) => o.tokenContract === USDC_ETH)).toBe(true);
+    const link = buildMultiPaymentPageLink('https://example.invalid', {
+      ...params,
+      pinnedOptions: pinned,
+    });
+    const parsed = parseMultiPaymentPageLink(new URL(link).search);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    // Resolving against today's full defaults must not add tokens.
+    const { options } = resolveMultiOptions(parsed.params);
+    const keys = options.map(
+      (o) => `${o.chain}:${o.tokenContract ?? 'native'}`,
+    );
+    expect(keys).toContain(`eth:${USDC_ETH}`);
+    expect(options.length).toBeLessThanOrEqual(pinned.length);
+    // A pin beside specific options is a second token list: refused.
+    const specific = buildMultiPaymentPageLink(
+      'https://example.invalid',
+      multiParams(),
+    );
+    expect(
+      parseMultiPaymentPageLink(
+        `${new URL(specific).search}&pin=${encodeURIComponent('eth|||')}`,
+      ).ok,
+    ).toBe(false);
+  });
+});
+
+describe('iter14 adversarial interactions', () => {
+  it('A31xA13: pinned set without the pricing token is refused at parse and build', () => {
+    const params = multiParams({ mode: 'all', options: [] });
+    // Build: pinning only natives (pricing token is USDC) must throw.
+    expect(() =>
+      buildMultiPaymentPageLink('https://example.invalid', {
+        ...params,
+        pinnedOptions: [{ chain: 'eth', tokenSymbol: 'ETH' }],
+      }),
+    ).toThrow(/pricing token/);
+    // Build: an empty pin set would parse back as legacy defaults.
+    expect(() =>
+      buildMultiPaymentPageLink('https://example.invalid', {
+        ...params,
+        pinnedOptions: [],
+      }),
+    ).toThrow(/empty/);
+    // Parse: hand-edited link whose pins drop the pricing token.
+    const link = buildMultiPaymentPageLink('https://example.invalid', params);
+    const url = new URL(link);
+    const pins = url.searchParams.getAll('pin');
+    url.searchParams.delete('pin');
+    for (const pin of pins) {
+      if (!pin.toLowerCase().includes(USDC_ETH.toLowerCase())) {
+        url.searchParams.append('pin', pin);
+      }
+    }
+    const parsed = parseMultiPaymentPageLink(url.search);
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) expect(parsed.reason).toContain('does not accept');
+  });
+
+  it('A31 long link: copied invoice carries a >4096-char payment link whole', () => {
+    const longLink =
+      'https://example.invalid/pay?mode=multi&all=1&pin=' +
+      'eth%7CUSDC%7C0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48%7C6&pin='.repeat(90) +
+      'id=iter14long';
+    expect(longLink.length).toBeGreaterThan(4096);
+    const text = formatPaymentInvoiceText(
+      buildPaymentInvoice({
+        id: 'iter14long',
+        label: 'Sample mug',
+        amountDueText: '25 USDC',
+        networkName: 'Ethereum',
+        address: ETH_ADDRESS,
+        status: 'pending',
+        paymentLink: longLink,
+      }),
+    );
+    expect(text).toContain(longLink);
+  });
+});
+
+describe('iter15 create wizard end-to-end (records + round-trip property)', () => {
+  it('a >4096-char pinned link survives save/read, remove and clear', () => {
+    // A31 pins make real all-mode links longer than the old
+    // record cap: the record was written and reported persisted,
+    // then filtered out on read, so Recent never showed the
+    // just-created page.
+    const pinnedOptions = [
+      { chain: 'eth' as const, tokenContract: USDC_ETH, tokenDecimals: 6, tokenSymbol: 'USDC' },
+      ...Array.from({ length: 90 }, (_, i) => ({
+        chain: 'eth' as const,
+        tokenContract: `0x${(i + 1).toString(16).padStart(40, '0')}`,
+        tokenDecimals: 6,
+        tokenSymbol: 'TKN',
+      })),
+    ];
+    const params = multiParams({
+      mode: 'all',
+      options: [],
+      chains: ['eth'],
+      addresses: { evm: ETH_ADDRESS },
+      pinnedOptions,
+      expiresAtMs: null,
+    });
+    const link = buildMultiPaymentPageLink('https://example.invalid', params);
+    expect(link.length).toBeGreaterThan(4096);
+    expect(link).not.toContain('exp=');
+    const record = {
+      id: params.id,
+      chain: 'eth' as const,
+      address: ETH_ADDRESS,
+      amount: '25',
+      tokenContract: USDC_ETH,
+      tokenDecimals: 6,
+      tokenSymbol: 'USDC',
+      label: params.label,
+      expiresAtMs: null,
+      createdAtMs: NOW,
+      keyLast4: '0001',
+      link,
+    };
+    expect(savePaymentPageRecord(record)).toBe(true);
+    const read = readPaymentPageRecords();
+    expect(read.map((entry) => entry.id)).toContain(params.id);
+    expect(read.find((entry) => entry.id === params.id)?.link).toBe(link);
+    removePaymentPageRecord(params.id);
+    expect(readPaymentPageRecords().map((entry) => entry.id)).not.toContain(params.id);
+    savePaymentPageRecord(record);
+    clearPaymentPageRecords();
+    expect(readPaymentPageRecords()).toEqual([]);
+  });
+
+  it('parse(build(x)) is stable across chains, tokens and amount shapes', () => {
+    const optionFields = {
+      reference: 'ORD-15',
+      merchantName: 'Test Merchant',
+      redirectUrl: 'https://example.invalid/thanks?order=15',
+      supportContact: 'help@example.invalid',
+      toleranceBps: 37,
+    };
+    const singleCases: Array<{
+      params: PaymentPageParams;
+      canonicalAmount: string;
+    }> = [
+      // Tiny: one satoshi.
+      { params: btcParams({ amount: '0.00000001', expiresAtMs: null, ...optionFields }), canonicalAmount: '0.00000001' },
+      // Grouped as typed/pasted.
+      { params: btcParams({ amount: '1,000.5', expiresAtMs: null }), canonicalAmount: '1000.5' },
+      // Huge native, full 18-decimal precision.
+      {
+        params: {
+          id: 'test-huge-eth', chain: 'eth', address: ETH_ADDRESS,
+          amount: '123456789.123456789123456789', label: 'Huge',
+          expiresAtMs: null, createdAtMs: NOW,
+        },
+        canonicalAmount: '123456789.123456789123456789',
+      },
+      // Tiny token: one USDC base unit.
+      { params: ethUsdcParams({ amount: '0.000001', expiresAtMs: null }), canonicalAmount: '0.000001' },
+      // Grouped token amount with trailing zero.
+      { params: ethUsdcParams({ amount: '1,000.50', expiresAtMs: null, ...optionFields }), canonicalAmount: '1000.5' },
+    ];
+    for (const { params, canonicalAmount } of singleCases) {
+      const link = buildPaymentPageLink('https://example.invalid', params);
+      expect(link).not.toContain('exp=');
+      const parsed = parsePaymentPageLink(new URL(link).search);
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok) continue;
+      expect(parsed.params.amount).toBe(canonicalAmount);
+      expect(parsed.params.chain).toBe(params.chain);
+      expect(parsed.params.address).toBe(params.address);
+      expect(parsed.params.label).toBe(params.label);
+      expect(parsed.params.expiresAtMs).toBeNull();
+      expect(parsed.params.reference).toBe(params.reference);
+      expect(parsed.params.toleranceBps).toBe(params.toleranceBps);
+      // Rebuilding the parsed params parses to the same params.
+      const rebuilt = parsePaymentPageLink(
+        new URL(buildPaymentPageLink('https://example.invalid', parsed.params)).search,
+      );
+      expect(rebuilt.ok).toBe(true);
+      if (rebuilt.ok) {
+        expect(rebuilt.params.amount).toBe(canonicalAmount);
+        expect(rebuilt.params.address).toBe(params.address);
+        expect(rebuilt.params.reference).toBe(params.reference);
+        expect(rebuilt.params.redirectUrl).toBe(params.redirectUrl);
+        expect(rebuilt.params.supportContact).toBe(params.supportContact);
+      }
+    }
+    // Multi specific + all, grouped price, options carried.
+    for (const params of [
+      multiParams({ priceAmount: '1,000.50', expiresAtMs: null, ...optionFields }),
+      multiParams({ mode: 'all', options: [], priceAmount: '0.000001', expiresAtMs: null, ...optionFields }),
+    ]) {
+      const link = buildMultiPaymentPageLink('https://example.invalid', params);
+      expect(link).not.toContain('exp=');
+      const parsed = parseMultiPaymentPageLink(new URL(link).search);
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok) continue;
+      expect(parsed.params.priceAmount).toBe(
+        params.priceAmount === '1,000.50' ? '1000.5' : '0.000001',
+      );
+      expect(parsed.params.mode).toBe(params.mode);
+      expect(parsed.params.chains).toEqual(params.chains);
+      expect(parsed.params.addresses).toEqual(params.addresses);
+      expect(parsed.params.toleranceBps).toBe(37);
+      expect(parsed.params.redirectUrl).toBe(optionFields.redirectUrl);
+      const rebuilt = parseMultiPaymentPageLink(
+        new URL(buildMultiPaymentPageLink('https://example.invalid', parsed.params)).search,
+      );
+      expect(rebuilt.ok).toBe(true);
+      if (rebuilt.ok) {
+        expect(rebuilt.params.priceAmount).toBe(parsed.params.priceAmount);
+        expect(rebuilt.params.addresses).toEqual(params.addresses);
+        expect(rebuilt.params.options).toEqual(parsed.params.options);
+        expect(rebuilt.params.pinnedOptions).toEqual(parsed.params.pinnedOptions);
+      }
+    }
+  });
+
+  it('build refuses a below-unit tiny amount and a past-bound huge amount', () => {
+    expect(() =>
+      buildPaymentPageLink('https://example.invalid', ethUsdcParams({ amount: '0.0000001' })),
+    ).toThrow();
+    expect(() =>
+      buildPaymentPageLink('https://example.invalid', btcParams({ amount: '21000001' })),
+    ).toThrow(/too large/);
+  });
+
+  it('purchase prefill keeps a non-preset tolerance and drops over-bound fields', () => {
+    const kept = parsePurchasePrefill('?amount=25&label=Mug&tol=37&auto=1');
+    expect(kept.toleranceBps).toBe(37);
+    expect(kept.autoCreate).toBe(true);
+    const dropped = parsePurchasePrefill(
+      `?amount=25&label=${'x'.repeat(81)}&ref=${'r'.repeat(65)}&tol=501` +
+        '&redirect=http://example.invalid/thanks&support=javascript:alert(1)',
+    );
+    expect(dropped.label).toBeNull();
+    expect(dropped.reference).toBeNull();
+    expect(dropped.toleranceBps).toBeNull();
+    expect(dropped.redirectUrl).toBeNull();
+    expect(dropped.supportContact).toBeNull();
   });
 });

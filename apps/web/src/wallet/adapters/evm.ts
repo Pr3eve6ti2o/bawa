@@ -333,6 +333,7 @@ function blockscoutV2Tx(
   failed: boolean,
   opts: BlockscoutV2ParseOpts,
   token?: { symbol: string; decimals: number },
+  tokenContract?: string | null,
 ): AdapterTx {
   const lower = opts.address.toLowerCase();
   const from = fromRaw.toLowerCase();
@@ -354,6 +355,11 @@ function blockscoutV2Tx(
         ? `${opts.explorerBase}/tx/${encodeURIComponent(hash)}`
         : null,
     ...(token !== undefined ? { token } : {}),
+    // A4: actual recipient + token contract travel with the row;
+    // direction defaults to 'in' for a stranger-to-stranger row,
+    // so the payer page needs the recipient to refuse it.
+    recipient: toRaw || null,
+    ...(tokenContract !== undefined ? { tokenContract } : {}),
   };
 }
 
@@ -432,6 +438,8 @@ export function parseBlockscoutV2TxList(
         parsedTime,
         item['status'] === 'error',
         opts,
+        undefined,
+        null,
       ),
     );
   }
@@ -488,6 +496,7 @@ export function parseBlockscoutV2TokenTransfers(
         false,
         opts,
         historyToken(token?.['symbol'], token?.['decimals']),
+        tokenAddress,
       ),
     );
   }
@@ -1639,6 +1648,16 @@ export function createEvmAdapter(
           ...(tokenInfo !== undefined
             ? { token: tokenInfo }
             : {}),
+          // A4: actual recipient, and for tokentx the actual
+          // contract the entry names (absent field = unknown,
+          // never stamped from the query here).
+          recipient: toRaw || null,
+          ...(action === 'tokentx'
+            ? typeof entry['contractAddress'] === 'string' &&
+              entry['contractAddress'] !== ''
+              ? { tokenContract: entry['contractAddress'] }
+              : {}
+            : { tokenContract: null }),
         });
       }
       return { status: 'ok', data: txs, source: historySource, fetchedAt: Date.now() };

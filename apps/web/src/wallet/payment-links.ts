@@ -53,7 +53,10 @@
 // links is platform behaviour outside this app; in-app, the Send
 // screen's chain picker is the wallet chooser.
 import { CHAINS, SUPPORTED_CHAINS, type ChainId } from './chains';
-import { decimalToBaseUnits } from './chain-amount-format';
+import {
+  canonicalDecimalAmountText,
+  decimalToBaseUnits,
+} from './chain-amount-format';
 import {
   DEFAULT_TOKENS,
   isValidTronAddress,
@@ -73,6 +76,7 @@ import {
 } from '../engine/address-codecs';
 import { isValidKaspaAddress } from '../engine/kaspa-address';
 import { isValidStarknetAddress } from '../engine/starknet-derive';
+import { isValidProvenanceAddress } from '../engine/provenance-address';
 import { sameContract } from './identity';
 
 interface PaymentRequest {
@@ -88,6 +92,14 @@ interface PaymentRequest {
   tokenDecimals?: number;
   label?: string;
   message?: string;
+  /**
+   * A35: merchant reference / order id. Carried where the URI
+   * standard supports it (Solana Pay memo, TON text comment,
+   * BIP-21 message fallback) so the wallet shows which invoice
+   * is being paid. EIP-681 has no label/reference field — the
+   * payer page keeps the reference beside Open in wallet there.
+   */
+  reference?: string;
   /**
    * S6 devnet: build the URI for a devnet payment. BTC accepts the
    * testnet address forms (tb1 / m/n base58) and EVM eth uses the
@@ -216,13 +228,32 @@ function isValidPaymentAddress(chain: ChainId, address: string, devnet = false):
   if (chain === 'trx') return isValidTronAddress(value);
   if (chain === 'kaspa') return isValidKaspaAddress(value);
   if (chain === 'starknet') return isValidStarknetAddress(value);
+  // Iter16 matrix: Aptos/Sui/Provenance are payable, so a garbage
+  // recipient must refuse here (build + send-link parse) instead of
+  // the old any-non-empty fallthrough prefilling Send with it.
+  // Shapes mirror payment-pages' link validators.
+  if (chain === 'aptos') return /^0x[0-9a-fA-F]{1,64}$/.test(value);
+  if (chain === 'sui') return /^0x[0-9a-fA-F]{64}$/.test(value);
+  if (chain === 'provenance') return isValidProvenanceAddress(value);
   if (CHAINS[chain].evmChainId !== null) {
+    // Iter16: Ronin's derived form is ronin:<40 hex>; it is the
+    // same account as 0x<40 hex> and valid only on Ronin.
+    if (chain === 'ronin' && /^ronin:[0-9a-fA-F]{40}$/.test(value)) {
+      return validateEvmContractAddress(`0x${value.slice(6)}`).ok;
+    }
     return validateEvmContractAddress(value).ok;
   }
   return true;
 }
 
-function isValidPaymentToken(chain: ChainId, token: string): boolean {
+/**
+ * A14: chain-format check for a token contract (EVM 0x address,
+ * SPL mint, Jetton master, TRC-20 address; other chains keep
+ * their own forms). Exported so link parse/build refuse a
+ * contract the URI builder would refuse, instead of the payer
+ * page silently degrading to a broken send link.
+ */
+export function isValidPaymentToken(chain: ChainId, token: string): boolean {
   const value = token.trim();
   if (value === '') return false;
   if (CHAINS[chain].evmChainId !== null) {
@@ -231,7 +262,21 @@ function isValidPaymentToken(chain: ChainId, token: string): boolean {
   if (chain === 'sol') return validateSolMintAddress(value).ok;
   if (chain === 'ton') return validateTonJettonAddress(value).ok;
   if (chain === 'trx') return isValidTronAddress(value);
+  if (chain === 'starknet') return isValidStarknetAddress(value);
+  if (chain === 'sui') return /^0x[0-9a-fA-F]{64}$/.test(value);
+  if (chain === 'aptos') {
+    return /^0x[0-9a-fA-F]{1,64}(::[A-Za-z_][A-Za-z0-9_]*::[A-Za-z_][A-Za-z0-9_]*)?$/.test(value);
+  }
   return true;
+}
+
+/** Iter16: ronin:<hex> -> 0x<hex> for EIP-681 (same account). */
+function normalizeEvmAddress(chain: ChainId, address: string): string {
+  const value = address.trim();
+  if (chain === 'ronin' && /^ronin:[0-9a-fA-F]{40}$/.test(value)) {
+    return `0x${value.slice(6)}`;
+  }
+  return address;
 }
 
 function isValidLinkAmount(amount: string): boolean {
@@ -263,8 +308,124 @@ function validAmount(amount: string, decimals: number): boolean {
   return baseUnits !== null && baseUnits !== '0';
 }
 
+/**
+ * A12: the largest base-unit amount a payment on this chain can
+ * honestly name. Above it the QR is unpayable (wallets reject or
+ * truncate) while the page still claimed "exact amount". Bounds are
+ * the chain word size or supply where one exists (EVM/TRC-20/
+ * Starknet uint256, Solana/Sui/Aptos u64, BTC/LTC supply, Jetton
+ * varuint120) and a generous supply-multiple cap where supply is
+ * uncapped (DOGE/TRX/TON native) — far above any real payment, far
+ * below a crafted 90-digit amount. Token amounts on chains not
+ * listed keep the uint256 bound.
+ */
+export function maxPaymentBaseUnits(
+  chain: ChainId,
+  tokenContract?: string,
+): bigint {
+  const uint256 = (1n << 256n) - 1n;
+  const u64 = (1n << 64n) - 1n;
+  if (tokenContract !== undefined) {
+    if (chain === 'sol' || chain === 'sui' || chain === 'aptos') return u64;
+    if (chain === 'ton') return (1n << 120n) - 1n;
+    return uint256;
+  }
+  switch (chain) {
+    case 'btc':
+      return 21_000_000n * 100_000_000n;
+    case 'ltc':
+      return 84_000_000n * 100_000_000n;
+    case 'doge':
+      return 1_000_000_000_000n * 100_000_000n;
+    case 'sol':
+    case 'sui':
+    case 'aptos':
+      return u64;
+    case 'ton':
+      return 100_000_000_000n * 1_000_000_000n;
+    case 'trx':
+      return 1_000_000_000_000n * 1_000_000n;
+    default:
+      return uint256;
+  }
+}
+
+/** A12: true when a base-unit amount is past the chain bound above. */
+export function isPaymentAmountTooLarge(
+  chain: ChainId,
+  baseUnits: string,
+  tokenContract?: string,
+): boolean {
+  if (!/^\d+$/.test(baseUnits)) return true;
+  return BigInt(baseUnits) > maxPaymentBaseUnits(chain, tokenContract);
+}
+
+/**
+ * A1: the amount as it may appear inside a URI or link — canonical
+ * plain decimal, grouping stripped ("1,000.5" -> "1000.5"). Null
+ * when the text is not a decimal amount at all.
+ */
+export function machineAmountText(amount: string): string | null {
+  const canonical = canonicalDecimalAmountText(amount);
+  if (canonical === null) return null;
+  const [whole, fraction] = canonical.split('.');
+  const wholePart = (whole ?? '').replace(/^0+(?=\d)/, '') || '0';
+  const trimmedFraction = (fraction ?? '').replace(/0+$/, '');
+  return trimmedFraction === '' ? wholePart : `${wholePart}.${trimmedFraction}`;
+}
+
 export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
-  const { chain, address, amount, tokenContract, tokenDecimals, label, message, devnet } = request;
+  const { chain, address, tokenContract, tokenDecimals, label, message, reference, devnet } = request;
+  // A1: a grouped display amount ("1,000.5") must never reach a URI
+  // verbatim — BIP-21/Solana Pay amounts are plain decimals. The
+  // canonical machine form is used from here on; an amount that is
+  // not a decimal at all is refused by the per-chain checks below
+  // (machineAmountText returns null and the raw text fails them).
+  const amount =
+    request.amount === undefined
+      ? undefined
+      : (machineAmountText(request.amount) ?? request.amount);
+  // Iter16 decimals extremes: a fractional/NaN/huge tokenDecimals
+  // silently corrupted base units (1.5 at decimals 1.5 -> uint256
+  // 15) or made padEnd allocate without bound. Token decimals are
+  // a u8 on every family here; refuse anything outside 0..255.
+  if (
+    tokenContract !== undefined &&
+    tokenDecimals !== undefined &&
+    (!Number.isSafeInteger(tokenDecimals) ||
+      tokenDecimals < 0 ||
+      tokenDecimals > 255)
+  ) {
+    return { ok: false, reason: `Invalid token decimals: ${tokenDecimals}` };
+  }
+  // A12: refuse an amount past the chain bound instead of emitting
+  // an unpayable QR labelled exact. Decimals for the bound: the
+  // token's when a token is named, else the chain's native count
+  // for the URI-standard chains (EVM 18, BIP-21 8, SOL/TON 9).
+  if (amount !== undefined) {
+    const boundDecimals =
+      tokenContract !== undefined
+        ? tokenDecimals
+        : chain === 'btc' || chain === 'ltc' || chain === 'doge'
+          ? 8
+          : chain === 'sol' || chain === 'ton'
+            ? 9
+            : CHAINS[chain].evmChainId !== null
+              ? 18
+              : undefined;
+    if (boundDecimals !== undefined) {
+      const baseUnits = decimalToBaseUnits(amount, boundDecimals);
+      if (
+        baseUnits !== null &&
+        isPaymentAmountTooLarge(chain, baseUnits, tokenContract)
+      ) {
+        return {
+          ok: false,
+          reason: `Amount too large for ${chain}: ${amount.slice(0, 80)}`,
+        };
+      }
+    }
+  }
   if (address.trim() === '') return { ok: false, reason: 'Missing recipient address.' };
   if (!isValidPaymentAddress(chain, address, devnet === true)) {
     return { ok: false, reason: `Invalid ${chain} address: ${address.slice(0, 80)}` };
@@ -278,19 +439,26 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
     if (amount !== undefined && !validAmount(amount, 8)) {
       return { ok: false, reason: `Invalid amount for ${chain}: ${amount.slice(0, 80)}` };
     }
-    if ((label !== undefined && label.length > 500) || (message !== undefined && message.length > 500)) {
+    if ((label !== undefined && label.length > 500) || (message !== undefined && message.length > 500) || (reference !== undefined && reference.length > 500)) {
       return { ok: false, reason: 'The payment label or message is too long.' };
     }
     const scheme = chain === 'btc' ? 'bitcoin' : chain === 'ltc' ? 'litecoin' : 'dogecoin';
     const params = new URLSearchParams();
     if (amount !== undefined) params.set('amount', amount);
     if (label !== undefined) params.set('label', label);
-    if (message !== undefined) params.set('message', message);
+    // A35: the reference rides as the message when no explicit
+    // message was given, so the wallet names the invoice.
+    const bipMessage = message ?? reference;
+    if (bipMessage !== undefined) params.set('message', bipMessage);
     const query = params.toString();
     return { ok: true, uri: `${scheme}:${address}${query === '' ? '' : `?${query}`}` };
   }
 
   // EIP-681 (all EVM chains): native value in wei, token as transfer().
+  // A35: EIP-681 defines no label/message/reference parameter, so
+  // none is invented here — an unknown query key could make a
+  // wallet refuse the URI. The page wording carries the
+  // reference beside Open in wallet instead.
   // Devnet EVM is Sepolia only (chain id 11155111) — the other EVM
   // chains have no devnet, so a devnet request for them is refused
   // rather than emitting a mainnet chain id.
@@ -315,14 +483,14 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
       }
       return {
         ok: true,
-        uri: `ethereum:${tokenContract}@${chainId}/transfer?address=${address}&uint256=${baseUnits}`,
+        uri: `ethereum:${normalizeEvmAddress(chain, tokenContract)}@${chainId}/transfer?address=${normalizeEvmAddress(chain, address)}&uint256=${baseUnits}`,
       };
     }
     if (amount !== undefined && !validAmount(amount, 18)) {
       return { ok: false, reason: `Invalid amount for ${chain}: ${amount.slice(0, 80)}` };
     }
     const query = amount === undefined ? '' : `?value=${decimalToBaseUnits(amount, 18)}`;
-    return { ok: true, uri: `ethereum:${address}@${chainId}${query}` };
+    return { ok: true, uri: `ethereum:${normalizeEvmAddress(chain, address)}@${chainId}${query}` };
   }
 
   // Solana Pay: amount in SOL (user units), scientific notation refused.
@@ -341,13 +509,23 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
       const params = new URLSearchParams();
       if (amount !== undefined) params.set('amount', amount);
       params.set('spl-token', tokenContract);
+      // A35: Solana Pay label/message/memo name the invoice in
+      // the wallet before signing.
+      if (label !== undefined && label.length <= 500) params.set('label', label);
+      if (message !== undefined && message.length <= 500) params.set('message', message);
+      if (reference !== undefined && reference.length <= 500) params.set('memo', reference);
       return { ok: true, uri: `solana:${address}?${params.toString()}` };
     }
     if (amount !== undefined && !validAmount(amount, 9)) {
       return { ok: false, reason: `Invalid amount for sol: ${amount.slice(0, 80)}` };
     }
-    const query = amount === undefined ? '' : `?amount=${amount}`;
-    return { ok: true, uri: `solana:${address}${query}` };
+    const params = new URLSearchParams();
+    if (amount !== undefined) params.set('amount', amount);
+    if (label !== undefined && label.length <= 500) params.set('label', label);
+    if (message !== undefined && message.length <= 500) params.set('message', message);
+    if (reference !== undefined && reference.length <= 500) params.set('memo', reference);
+    const query = params.toString();
+    return { ok: true, uri: `solana:${address}${query === '' ? '' : `?${query}`}` };
   }
 
   // TON: amount in nanotons (1 TON = 10^9 nanotons). A Jetton adds
@@ -369,6 +547,10 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
         }
         params.set('amount', baseUnits);
       }
+      // A35: TON text comment names the invoice (label +
+      // reference), bounded like the other standards.
+      const tonText = [label, reference].filter(Boolean).join(' · ');
+      if (tonText !== '' && tonText.length <= 500) params.set('text', tonText);
       return { ok: true, uri: `ton://transfer/${address}?${params.toString()}` };
     }
     if (amount !== undefined) {
@@ -376,20 +558,23 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
       if (nanotons === null || nanotons === '0') {
         return { ok: false, reason: `Invalid amount for ton: ${amount.slice(0, 80)}` };
       }
-      return { ok: true, uri: `ton://transfer/${address}?amount=${nanotons}` };
+      const params = new URLSearchParams();
+      params.set('amount', nanotons);
+      const tonText = [label, reference].filter(Boolean).join(' · ');
+      if (tonText !== '' && tonText.length <= 500) params.set('text', tonText);
+      return { ok: true, uri: `ton://transfer/${address}?${params.toString()}` };
     }
     return { ok: true, uri: `ton://transfer/${address}` };
   }
 
-  // TRON and Starknet have no bare payment-request URI standard —
-  // refuse, never invent. The payer page QR falls back to the Bawa
-  // send link for both.
+  // TRON, Starknet, Aptos, Sui, Provenance (and any other
+  // non-URI family) have no bare payment-request URI standard —
+  // refuse, never invent, and name THIS chain (iter16: Aptos/Sui/
+  // Provenance refusals used to say TRON). The payer page QR
+  // falls back to the Bawa send link for all of them.
   return {
     ok: false,
-    reason:
-      chain === 'starknet'
-        ? 'Starknet has no standard payment-request URI: share the Bawa web link instead.'
-        : 'TRON has no standard payment-request URI: share the Bawa web link instead.',
+    reason: `${CHAINS[chain].displayName} has no standard payment-request URI: share the Bawa web link instead.`,
   };
 }
 
@@ -410,6 +595,12 @@ export function parsePaymentUri(
     const rest = trimmed.slice('ton://transfer/'.length);
     const [address, queryString] = rest.split('?');
     if (!address || address.length > 512) return fail('Missing TON address.');
+    // Iter16: a scanned QR with a bad-checksum recipient, a zero
+    // amount or a past-bound amount must refuse here, not prefill
+    // Send (the L-15 rule the send-link parser already follows).
+    if (!isValidPaymentAddress('ton', address)) {
+      return fail('Invalid TON address in the payment link.');
+    }
     const params = new URLSearchParams(queryString ?? '');
     const amountRaw = params.get('amount');
     const jetton = params.get('jetton');
@@ -437,7 +628,13 @@ export function parsePaymentUri(
         };
       }
       const amount = baseUnitsToDecimal(amountRaw, token.decimals);
-      if (amount === null) return fail('Invalid Jetton amount.');
+      if (
+        amount === null ||
+        !/[1-9]/.test(amountRaw) ||
+        isPaymentAmountTooLarge('ton', amountRaw, jetton)
+      ) {
+        return fail('Invalid Jetton amount.');
+      }
       return {
         ok: true,
         request: {
@@ -452,7 +649,13 @@ export function parsePaymentUri(
     const nanotons = amountRaw;
     if (nanotons === null) return { ok: true, request: { chain: 'ton', address } };
     const amount = baseUnitsToDecimal(nanotons, 9);
-    if (amount === null) return fail('Invalid TON amount.');
+    if (
+      amount === null ||
+      !/[1-9]/.test(nanotons) ||
+      isPaymentAmountTooLarge('ton', nanotons)
+    ) {
+      return fail('Invalid TON amount.');
+    }
     return { ok: true, request: { chain: 'ton', address, amount } };
   }
 
@@ -466,10 +669,19 @@ export function parsePaymentUri(
     const { chain, decimals } = BIP21[scheme]!;
     const [address, queryString] = rest.split('?');
     if (!address || address.length > 512) return fail('Missing address.');
+    if (!isValidPaymentAddress(chain, address)) {
+      return fail('Invalid address in the payment link.');
+    }
     const params = new URLSearchParams(queryString ?? '');
     const amount = params.get('amount') ?? undefined;
     if (amount !== undefined && !validAmount(amount, decimals)) {
       return fail('Invalid amount.');
+    }
+    if (amount !== undefined) {
+      const baseUnits = decimalToBaseUnits(amount, decimals);
+      if (baseUnits === null || isPaymentAmountTooLarge(chain, baseUnits)) {
+        return fail('Invalid amount.');
+      }
     }
     return { ok: true, request: { chain, address, amount } };
   }
@@ -480,6 +692,9 @@ export function parsePaymentUri(
   if (scheme === 'solana') {
     const [address, queryString] = rest.split('?');
     if (!address || address.length > 512) return fail('Missing Solana address.');
+    if (!isValidPaymentAddress('sol', address)) {
+      return fail('Invalid Solana address in the payment link.');
+    }
     const params = new URLSearchParams(queryString ?? '');
     const splToken = params.get('spl-token');
     if (splToken !== null && splToken.length > 512) {
@@ -495,6 +710,15 @@ export function parsePaymentUri(
         const amount = params.get('amount') ?? undefined;
         if (amount !== undefined && !validAmount(amount, token.decimals)) {
           return fail('Invalid SPL token amount.');
+        }
+        if (amount !== undefined) {
+          const baseUnits = decimalToBaseUnits(amount, token.decimals);
+          if (
+            baseUnits === null ||
+            isPaymentAmountTooLarge('sol', baseUnits, splToken)
+          ) {
+            return fail('Invalid SPL token amount.');
+          }
         }
         return {
           ok: true,
@@ -516,12 +740,19 @@ export function parsePaymentUri(
       if (!mint.ok) {
         return fail('Unknown SPL token mint in the payment link.');
       }
+      // Iter16: decimals are unknown, but the amount text itself
+      // must still be a positive plain decimal — 'abc' or '0'
+      // used to prefill Send verbatim.
+      const unknownAmount = params.get('amount') ?? undefined;
+      if (unknownAmount !== undefined && !isValidLinkAmount(unknownAmount)) {
+        return fail('Invalid SPL token amount.');
+      }
       return {
         ok: true,
         request: {
           chain: 'sol',
           address,
-          amount: params.get('amount') ?? undefined,
+          amount: unknownAmount,
           tokenContract: mint.normalized,
         },
       };
@@ -529,6 +760,12 @@ export function parsePaymentUri(
     const amount = params.get('amount') ?? undefined;
     if (amount !== undefined && !validAmount(amount, 9)) {
       return fail('Invalid Solana Pay amount.');
+    }
+    if (amount !== undefined) {
+      const baseUnits = decimalToBaseUnits(amount, 9);
+      if (baseUnits === null || isPaymentAmountTooLarge('sol', baseUnits)) {
+        return fail('Invalid Solana Pay amount.');
+      }
     }
     return { ok: true, request: { chain: 'sol', address, amount } };
   }
@@ -557,6 +794,9 @@ export function parsePaymentUri(
     if (chain === null) return fail(`Unsupported EIP-681 chain id ${chainId}.`);
     const target = targetPart.replace(/^pay-/, '');
     if (target === '' || target.length > 512) return fail('Missing EIP-681 target.');
+    if (!validateEvmContractAddress(target).ok) {
+      return fail('Invalid EIP-681 target in the payment link.');
+    }
     if (functionName !== undefined && functionName !== '') {
       // Only the transfer function is accepted (erc681.org audit pattern).
       if (functionName !== 'transfer') {
@@ -567,6 +807,9 @@ export function parsePaymentUri(
       if (recipient === null || recipient.length > 512 || uint256 === null) {
         return fail('An ERC-20 transfer needs address and uint256.');
       }
+      if (!validateEvmContractAddress(recipient).ok) {
+        return fail('Invalid ERC-20 recipient in the payment link.');
+      }
       const token = tokens.find(
         (candidate) =>
           candidate.chain === chain &&
@@ -576,7 +819,13 @@ export function parsePaymentUri(
         return fail('Unknown token contract in the payment link.');
       }
       const amount = baseUnitsToDecimal(uint256, token.decimals);
-      if (amount === null) return fail('Invalid ERC-20 amount.');
+      if (
+        amount === null ||
+        !/[1-9]/.test(uint256) ||
+        isPaymentAmountTooLarge(chain, uint256, target)
+      ) {
+        return fail('Invalid ERC-20 amount.');
+      }
       return {
         ok: true,
         request: {
@@ -591,7 +840,13 @@ export function parsePaymentUri(
     const value = params.get('value');
     if (value === null) return { ok: true, request: { chain, address: target } };
     const amount = baseUnitsToDecimal(value, 18);
-    if (amount === null) return fail('Invalid EIP-681 value.');
+    if (
+      amount === null ||
+      !/[1-9]/.test(value) ||
+      isPaymentAmountTooLarge(chain, value)
+    ) {
+      return fail('Invalid EIP-681 value.');
+    }
     return { ok: true, request: { chain, address: target, amount } };
   }
 
@@ -636,9 +891,15 @@ export function buildBawaSendLink(origin: string, params: BawaSendLinkParams): s
   query.set('to', params.to);
   // Iter37: never emit an amount the parser refuses (zero, signed,
   // exponent) — dropping it keeps the recipient prefill instead of
-  // losing the whole link to a null parse.
-  if (params.amount !== undefined && isValidLinkAmount(params.amount)) {
-    query.set('amount', params.amount);
+  // losing the whole link to a null parse. A1: a grouped display
+  // amount ("1,000.5") is canonicalised to "1000.5" instead of
+  // being dropped — dropping it silently turned the TRON/Starknet
+  // QR into a recipient-only link under an "exact amount" caption.
+  if (params.amount !== undefined) {
+    const machine = machineAmountText(params.amount);
+    if (machine !== null && isValidLinkAmount(machine)) {
+      query.set('amount', machine);
+    }
   }
   if (params.token !== undefined) query.set('token', params.token);
   return `${origin.replace(/\/$/, '')}${appBasePath()}/send?${query.toString()}`;

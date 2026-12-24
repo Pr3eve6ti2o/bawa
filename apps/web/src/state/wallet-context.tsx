@@ -15,7 +15,7 @@ import {
 import { isRecord } from '../wallet/guards';
 import type { ChainId, DerivedAddress, UiState, WatchOnlyWallet } from '@bawa/contracts';
 import { availableFor, canRotateReceiveAddress, CHAINS, SUPPORTED_CHAINS } from '../wallet/chains';
-import { watchOnlyFamilyChains } from '../engine/watch-only-families';
+import { EVM_TX_CHAINS, isEvmTxChain, watchOnlyFamilyChains } from '../engine/watch-only-families';
 import { reconcilePendingBroadcastsNow } from './pending-broadcast-reconcile';
 import type { AdapterBalance, AdapterResult, AdapterTx, ChainAdapter } from '../wallet/adapters/types';
 import { messageOf } from '../wallet/adapters/types';
@@ -1171,22 +1171,34 @@ export function readReceiveIndices(): ReceiveIndices {
   }
 }
 
-export function writeReceiveIndices(indices: ReceiveIndices): void {
+export function writeReceiveIndices(indices: ReceiveIndices): boolean {
   try {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined') return false;
     window.localStorage.setItem(
       RECEIVE_INDEX_KEY,
       JSON.stringify({ version: 1, ...indices }),
     );
+    return true;
   } catch {
-    // Persistence is best-effort; the in-memory indices still work.
+    // Deep programme: a failed counter write must fail issuance
+    // closed — issuing anyway reuses the index after reload.
+    return false;
   }
 }
 
-/** Next unused index for a chain: one past the stored index (0 when none is stored yet). */
-export function nextReceiveIndex(chain: ChainId, current: ReceiveIndices): number {
+/** Next unused index: one past max(stored, discovered floor).
+ * Refuses at the 100,000 cap instead of wrapping to 1 on reload. */
+export function nextReceiveIndex(
+  chain: ChainId,
+  current: ReceiveIndices,
+  discoveredFloor = 0,
+): number {
   const stored = current[chain];
-  return (typeof stored === 'number' ? stored : 0) + 1;
+  const next = Math.max(typeof stored === 'number' ? stored : 0, discoveredFloor) + 1;
+  if (next > 100_000) {
+    throw new RangeError('Receive address index limit reached for this chain.');
+  }
+  return next;
 }
 
 export function resetReceiveIndices(): void {
@@ -4311,8 +4323,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   // Switch the derived vault account. Validates like deriveAddressesAt
   // (which re-validates), stores the selection, then re-derives with the
-  // NEW selection passed explicitly — never with captured state. A new
-  // account starts its HD receive rotation over (index 0 on every chain).
+  // NEW selection passed explicitly — never with captured state.
+  // Deep programme: the receive counter is NOT reset on account
+  // switch. It is one monotonic map; deleting it destroyed the
+  // previous account's counter and switching back reissued index 1
+  // (same address, two live payment pages). Gaps are harmless.
   const setVaultAccount = useCallback(async (account: number, index: number, options?: VaultRefreshOptions) => {
     if (!Number.isSafeInteger(account) || account < 0) {
       throw new RangeError('account must be a non-negative safe integer');
@@ -4323,13 +4338,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       );
     }
     const selection = { account, index };
-    resetReceiveIndices();
     update(previous => ({
       ...previous,
       vaultAccount: selection,
-      receiveIndices: readReceiveIndices(),
+      receiveIndices: previous.receiveIndices,
       receiveAddresses: perChain<string | null>(() => null),
-      // W-03: a new account starts its receive rotation over, and its
+      // W-03: discovered addresses belong to the account alone —
       // discovered addresses belong to it alone — refreshVaultAccounts
       // below restores the new account's own record (or nothing).
       discoveredReceiveAddresses: perChain<DiscoveredReceiveAddress[]>(() => []),
@@ -4526,11 +4540,33 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // the refresh below runs so the new address's (zero) balance lands
   // with the aggregate instead of lagging a poll behind.
   const nextReceiveAddress = useCallback(async (chain: ChainId) => {
-    const indices = {
-      ...current.current.receiveIndices,
-      [chain]: nextReceiveIndex(chain, current.current.receiveIndices),
-    };
-    writeReceiveIndices(indices);
+    const indices = { ...current.current.receiveIndices };
+    if (isEvmTxChain(chain)) {
+      // One EVM-group index: same 0x derivation on every EVM
+      // chain, so per-chain counters issued the same address on
+      // two networks. Allocate max over the group + 1 for all.
+      let groupNext = 0;
+      for (const evmChain of EVM_TX_CHAINS) {
+        groupNext = Math.max(
+          groupNext,
+          nextReceiveIndex(
+            evmChain,
+            indices,
+            maxDiscoveredIndex(current.current.discoveredReceiveAddresses, evmChain),
+          ),
+        );
+      }
+      for (const evmChain of EVM_TX_CHAINS) indices[evmChain] = groupNext;
+    } else {
+      indices[chain] = nextReceiveIndex(
+        chain,
+        indices,
+        maxDiscoveredIndex(current.current.discoveredReceiveAddresses, chain),
+      );
+    }
+    if (!writeReceiveIndices(indices)) {
+      throw new Error('Could not save the new address on this device. Retry.');
+    }
     update(previous => ({ ...previous, receiveIndices: indices }));
     await refreshReceiveAddresses();
     const index = indices[chain] as number;
@@ -4595,10 +4631,31 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   ): Promise<Partial<Record<ChainId, string | null>>> => {
     const unique = [...new Set(chains)];
     const indices = { ...current.current.receiveIndices };
-    for (const chain of unique) {
-      indices[chain] = nextReceiveIndex(chain, indices);
+    if (unique.some((chain) => isEvmTxChain(chain))) {
+      let groupNext = 0;
+      for (const evmChain of EVM_TX_CHAINS) {
+        groupNext = Math.max(
+          groupNext,
+          nextReceiveIndex(
+            evmChain,
+            indices,
+            maxDiscoveredIndex(current.current.discoveredReceiveAddresses, evmChain),
+          ),
+        );
+      }
+      for (const evmChain of EVM_TX_CHAINS) indices[evmChain] = groupNext;
     }
-    writeReceiveIndices(indices);
+    for (const chain of unique) {
+      if (isEvmTxChain(chain)) continue;
+      indices[chain] = nextReceiveIndex(
+        chain,
+        indices,
+        maxDiscoveredIndex(current.current.discoveredReceiveAddresses, chain),
+      );
+    }
+    if (!writeReceiveIndices(indices)) {
+      throw new Error('Could not save the new address on this device. Retry.');
+    }
     update(previous => ({ ...previous, receiveIndices: indices }));
     await refreshReceiveAddresses();
     const out: Partial<Record<ChainId, string | null>> = {};

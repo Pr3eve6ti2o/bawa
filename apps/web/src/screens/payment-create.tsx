@@ -48,9 +48,9 @@ import { isDoubleTap } from '../ui/components/double-tap';
 import { useArmedDisarm } from '../ui/components/use-armed-disarm';
 import { useHideOnLeave } from '../ui/components/use-hide-on-leave';
 import { cleanDisplayText } from '../ui/components/display-text';
+import { isSafeHttpsUrl } from '../wallet/guards';
 import { Link, useSearchParams } from 'react-router';
 import {
-  QrFrame,
   SafeQrCode,
   QR_PAYLOAD_MAX_BYTES,
   fitsQrPayload,
@@ -81,9 +81,15 @@ import {
   type TokenRecord,
 } from '../wallet/tokens';
 import { contractIdentity, sameContract } from '../wallet/identity';
-import { normalizeSearchText, searchTextMatches } from '../wallet/search';
-import { deriveApiKeyForVault, maskApiKey } from '../wallet/api-key';
 import {
+  identifierSearchPrefixMatches,
+  normalizeSearchText,
+  searchTextMatches,
+} from '../wallet/search';
+import { deriveApiKeyForVault, maskApiKey } from '../wallet/api-key';
+import { signPaymentLinkForVault } from '../wallet/payment-link-signing';
+import {
+  PAYMENT_AMOUNT_MAX_LENGTH,
   PAYMENT_LABEL_MAX_LENGTH,
   PAYMENT_MERCHANT_NAME_MAX_LENGTH,
   PAYMENT_REDIRECT_MAX_LENGTH,
@@ -96,9 +102,12 @@ import {
   buildPaymentPageLink,
   convertPriceToBaseUnits,
   groupPaymentAddresses,
+  isSupportContact,
+  multiPriceSymbol,
   newPaymentId,
   parsePurchasePrefill,
   paymentPageExpiryState,
+  paymentSymbol,
   clearPaymentPageRecords,
   PAYMENT_PAGE_RECORDS_KEY,
   readPaymentPageRecords,
@@ -108,7 +117,12 @@ import {
   type PaymentPageMultiParams,
   type PaymentPageRecord,
 } from '../wallet/payment-pages';
-import { DEVNET_PAYMENT_CHAINS, payablePaymentChains } from '../wallet/payment-chains';
+import {
+  DEVNET_PAYMENT_CHAINS,
+  payablePaymentChains,
+  payableSpendability,
+} from '../wallet/payment-chains';
+import { isPaymentAmountTooLarge } from '../wallet/payment-links';
 import { ChainLogo, TokenLogo } from './token-logo';
 import { Alert, AlertDescription } from '../ui/components/alert';
 import { Button } from '../ui/components/button';
@@ -154,18 +168,23 @@ export function PaymentQr({ link }: { link: string }) {
   );
   if (!shouldRenderPaymentQr(link)) return tooLong;
   return (
-    <div className="flex justify-center py-4">
-      <QrFrame>
+    <div className="space-y-2 py-4">
+      <div className="flex justify-center">
+      <div className="rounded-2xl border border-ink/10 bg-white p-3">
         <SafeQrCode
           value={link}
           size={200}
           level="M"
           fgColor="#2B2B2B"
-          bgColor="#FFFDF7"
+          bgColor="#FFFFFF"
           title="Scan to open the payment page"
           fallback={tooLong}
         />
-      </QrFrame>
+      </div>
+      </div>
+      <p className="text-center text-sm text-muted-foreground">
+        Scan to open the payment page.
+      </p>
     </div>
   );
 }
@@ -245,6 +264,17 @@ export function PaymentCreateScreen() {
   const purchaseFilled =
     purchase.amount !== null || purchase.label !== null || purchase.reference !== null;
   const [step, setStep] = useState<1 | 2 | 3>(() => (purchaseFilled ? 2 : 1));
+  // Iter56: a step change kept the old scroll — Continue at
+  // the foot of step 1 landed on step 2 with the heading
+  // clipped (scrollY 92 at 412). A new step starts at its top.
+  const stepFirstRender = useRef(true);
+  useEffect(() => {
+    if (stepFirstRender.current) {
+      stepFirstRender.current = false;
+      return;
+    }
+    window.scrollTo(0, 0);
+  }, [step]);
   const [mode, setMode] = useState<'all' | 'specific'>(
     () => (prefill !== null ? 'specific' : 'all'),
   );
@@ -263,6 +293,7 @@ export function PaymentCreateScreen() {
   // when it holds a selection, when the filter matches inside it, or
   // when the merchant opened it; everything else starts collapsed.
   const [expandedChains, setExpandedChains] = useState<ReadonlySet<ChainId>>(new Set());
+  const [collapsedChains, setCollapsedChains] = useState<ReadonlySet<ChainId>>(new Set());
   const [priceChain, setPriceChain] = useState<ChainId>(
     () => prefill?.chain ?? (payableChains.includes('eth') ? 'eth' : payableChains[0] ?? 'eth'),
   );
@@ -277,41 +308,68 @@ export function PaymentCreateScreen() {
       return raw.length <= 8_192 ? JSON.parse(raw) : {};
     } catch { return {}; }
   });
+  // A19: a purchase link must never inherit draft options — a
+  // stale redirect/tolerance/merchant name (possibly typed under
+  // another account or mode) used to merge into the purchase and
+  // auto-create before any merchant click. Any purchase field
+  // present ignores the whole draft. A stamp mismatch likewise
+  // clears EVERY draft field, not only the amount: the surviving
+  // fields were re-stamped to the current account/mode by the
+  // draft effect below, laundering another context's options.
+  const purchasePresent =
+    purchaseFilled ||
+    purchase.merchantName !== null ||
+    purchase.redirectUrl !== null ||
+    purchase.supportContact !== null ||
+    purchase.toleranceBps !== null;
+  const draftHasFields =
+    ['amount', 'label', 'reference', 'merchantName', 'redirectUrl', 'supportContact'].some(
+      (field) =>
+        typeof payDraft[field] === 'string' && payDraft[field].trim() !== '',
+    ) ||
+    (typeof payDraft.toleranceBps === 'number' && payDraft.toleranceBps !== 0);
   const payDraftCleared =
-    purchase.amount === null &&
-    typeof payDraft.amount === 'string' &&
-    payDraft.amount.trim() !== '' &&
+    !purchasePresent &&
+    draftHasFields &&
     !draftStampMatches(payDraft, devnetEnabled, vaultAccount?.account ?? null);
+  const draftIgnored = purchasePresent || payDraftCleared;
   // Iter43: draft fields are untrusted session storage — a
   // non-string or over-long value starts empty instead of
   // breaking trim or input rendering downstream.
   const draftString = (value: unknown, max: number): string =>
     typeof value === 'string' && value.length <= max ? value : '';
   const [amount, setAmount] = useState(
-    () => purchase.amount ?? (payDraftCleared ? '' : draftString(payDraft.amount, 100)),
+    () => purchase.amount ?? (draftIgnored ? '' : draftString(payDraft.amount, 100)),
   );
   const [label, setLabel] = useState(
-    () => purchase.label ?? draftString(payDraft.label, PAYMENT_LABEL_MAX_LENGTH),
+    () =>
+      purchase.label ??
+      (draftIgnored ? '' : draftString(payDraft.label, PAYMENT_LABEL_MAX_LENGTH)),
   );
   const [reference, setReference] = useState(
-    () => purchase.reference ?? draftString(payDraft.reference, PAYMENT_REFERENCE_MAX_LENGTH),
+    () =>
+      purchase.reference ??
+      (draftIgnored ? '' : draftString(payDraft.reference, PAYMENT_REFERENCE_MAX_LENGTH)),
   );
   // Launch-loop-again iter13: merchant/return/support/tolerance
   // draft with amount/label/reference; they used to vanish on
   // navigation while the other typed fields survived.
   const [merchantName, setMerchantName] = useState(
-    () => purchase.merchantName ?? draftString(payDraft.merchantName, PAYMENT_MERCHANT_NAME_MAX_LENGTH),
+    () =>
+      purchase.merchantName ??
+      (draftIgnored ? '' : draftString(payDraft.merchantName, PAYMENT_MERCHANT_NAME_MAX_LENGTH)),
   );
   const [redirectUrl, setRedirectUrl] = useState(
-    () => purchase.redirectUrl ?? draftString(payDraft.redirectUrl, 2_048),
+    () => purchase.redirectUrl ?? (draftIgnored ? '' : draftString(payDraft.redirectUrl, 2_048)),
   );
   const [supportContact, setSupportContact] = useState(
-    () => purchase.supportContact ?? draftString(payDraft.supportContact, 256),
+    () => purchase.supportContact ?? (draftIgnored ? '' : draftString(payDraft.supportContact, 256)),
   );
   const [toleranceBps, setToleranceBps] = useState(
     () =>
       purchase.toleranceBps ??
-      (typeof payDraft.toleranceBps === 'number' &&
+      (!draftIgnored &&
+      typeof payDraft.toleranceBps === 'number' &&
       Number.isSafeInteger(payDraft.toleranceBps) &&
       payDraft.toleranceBps >= 0 &&
       payDraft.toleranceBps <= 500
@@ -329,15 +387,20 @@ export function PaymentCreateScreen() {
   }, [amount, label, reference, merchantName, redirectUrl, supportContact, toleranceBps, devnetEnabled, vaultAccount?.account]);
   const [modeChangeNote, setModeChangeNote] = useState(
     payDraftCleared
-      ? 'Network mode or account changed while you were away. Amount cleared — check the label before creating a payment page.'
+      ? 'Network mode or account changed while you were away. The saved draft was cleared — fill the form again before creating a payment page.'
       : '',
   );
+  // Iter15: open when ANY optional field arrives prefilled —
+  // a purchase tol= (or a restored draft) used to apply
+  // invisibly behind the collapsed disclosure, so the page
+  // was created with options the merchant never saw.
   const [optionsOpen, setOptionsOpen] = useState(
     () =>
-      purchase.reference !== null ||
-      purchase.merchantName !== null ||
-      purchase.redirectUrl !== null ||
-      purchase.supportContact !== null,
+      reference !== '' ||
+      merchantName !== '' ||
+      redirectUrl !== '' ||
+      supportContact !== '' ||
+      toleranceBps !== 0,
   );
   const [demoPending, setDemoPending] = useState(false);
   const autoCreateTriedRef = useRef(false);
@@ -349,6 +412,22 @@ export function PaymentCreateScreen() {
   // Iter79: leaving re-masks the key (see use-hide-on-leave).
   useHideOnLeave(revealed, () => setRevealed(false));
   const [isCreating, setIsCreating] = useState(false);
+  // A20: synchronous in-flight guard — isCreating state settles
+  // a render later, so a double-click (or auto-create racing a
+  // click) ran two creations. The ref closes that window.
+  const creatingRef = useRef(false);
+  // A20: the account/mode a creation started under, tracked live
+  // so a switch during address derivation is caught on return.
+  const createContextRef = useRef({
+    account: vaultAccount?.account ?? null,
+    devnet: devnetEnabled,
+  });
+  useEffect(() => {
+    createContextRef.current = {
+      account: vaultAccount?.account ?? null,
+      devnet: devnetEnabled,
+    };
+  }, [vaultAccount?.account, devnetEnabled]);
   const [createError, setCreateError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ params: PaymentPageMultiParams; link: string } | null>(
     null,
@@ -453,20 +532,30 @@ export function PaymentCreateScreen() {
     setKeyLoading(true);
     setKeyError(false);
     void (async () => {
-      try {
-        const issued = await deriveApiKeyForVault();
-        if (cancelled) return;
-        setKeyFull(issued.key);
-        setKeyCreatedAt(issued.createdAt);
-        setKeyError(false);
-      } catch {
-        if (cancelled) return;
-        setKeyFull(null);
-        setKeyCreatedAt(null);
-        setKeyError(true);
-      } finally {
-        if (!cancelled) setKeyLoading(false);
+      // First open can race seed/WASM readiness; retry a few
+      // times before showing the error + manual Retry.
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        try {
+          const issued = await deriveApiKeyForVault();
+          if (cancelled) return;
+          setKeyFull(issued.key);
+          setKeyCreatedAt(issued.createdAt);
+          setKeyError(false);
+          setKeyLoading(false);
+          return;
+        } catch {
+          if (cancelled) return;
+          if (attempt < 5) {
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            if (cancelled) return;
+          }
+        }
       }
+      if (cancelled) return;
+      setKeyFull(null);
+      setKeyCreatedAt(null);
+      setKeyError(true);
+      setKeyLoading(false);
     })();
     return () => {
       cancelled = true;
@@ -501,7 +590,13 @@ export function PaymentCreateScreen() {
     if (filter === '') return true;
     return (
       searchTextMatches(token.symbol, tokenFilter) ||
-      searchTextMatches(token.name, tokenFilter)
+      searchTextMatches(token.name, tokenFilter) ||
+      // Iter15: the row shows the short contract so same-symbol
+      // tokens can be told apart — searching that contract (or
+      // a pasted full one) must find the row it identifies.
+      // Identifier spelling rules (base58 stays case-exact),
+      // prefix form so a ticker cannot match inside a contract.
+      identifierSearchPrefixMatches(token.contract, tokenFilter.trim())
     );
   }
 
@@ -534,6 +629,23 @@ export function PaymentCreateScreen() {
     [selectedOptions],
   );
   const pageChains: ChainId[] = mode === 'all' ? payableChains : selectedChains;
+  // Iter80 (preview): payable is not the same as usable. A page can
+  // take payment on every history-verified chain, but Bawa can only
+  // sign on SIGNING_CHAINS and only broadcast on EVM chains (non-EVM
+  // broadcast stays disabled). Name the gap before creation, while
+  // the merchant can still choose different networks.
+  // Single source: payableSpendability (pinned 23/4/6 lists).
+  const noSignChains = pageChains.filter(
+    (chain) => payableSpendability(chain) === 'no-signing',
+  );
+  const signOnlyChains = pageChains.filter(
+    (chain) => payableSpendability(chain) === 'sign-only',
+  );
+  const chainNames = (chains: ChainId[]) =>
+    chains
+      .map((chain) => chainConfig(chain).displayName)
+      .sort((a, b) => a.localeCompare(b, 'en-GB'))
+      .join(', ');
   const selectedSummary =
     mode === 'all'
       ? `All payable tokens on ${payableChains.length} network${payableChains.length === 1 ? '' : 's'}`
@@ -599,7 +711,7 @@ export function PaymentCreateScreen() {
     effectivePriceToken?.contract,
   );
   const amountBaseUnits =
-    amount.trim() === '' ? null : decimalToBaseUnits(amount, priceDecimals);
+    amount.trim() === '' ? null : decimalToBaseUnits(amount.trim(), priceDecimals);
   const amountFiatText = useMemo(() => {
     if (amountBaseUnits === null || devnetEnabled) return null;
     if (priceUsd === null) return null;
@@ -656,18 +768,46 @@ export function PaymentCreateScreen() {
     }
   }, [created]);
 
+  // A30: an over-long amount (typed, or a purchase prefill of
+  // ~1,000 digits) used to pass here, burn a fresh-address set
+  // on every chain, then throw in the link builder. Name it
+  // up front; canCreate stays false, so nothing derives and
+  // auto-create is not marked tried on an unfixable form.
   const amountError =
     amount.trim() === ''
       ? null
-      : amountBaseUnits === null
-        ? 'Enter a valid amount.'
-        : amountBaseUnits === '0'
-          ? 'The amount must be more than zero.'
-          : null;
+      : amount.trim().length > PAYMENT_AMOUNT_MAX_LENGTH
+        ? `Keep the amount under ${PAYMENT_AMOUNT_MAX_LENGTH} characters.`
+        : amountBaseUnits === null
+          ? 'Enter a valid amount.'
+          : amountBaseUnits === '0'
+            ? 'The amount must be more than zero.'
+            : // Iter15: past the chain bound (A12) used to pass
+              // here, burn a fresh-address set, then fail in
+              // the builder. Name it on the field up front.
+              isPaymentAmountTooLarge(
+                  effectivePriceChain,
+                  amountBaseUnits,
+                  effectivePriceToken?.contract,
+                )
+              ? 'That amount is too large for this network.'
+              : null;
   // Iter76: a label of only zero-width characters passed the
   // required check, then cleaned to empty in the payment link.
   // Judge the cleaned label, the one the payer will see.
   const cleanedLabel = cleanDisplayText(label, PAYMENT_LABEL_MAX_LENGTH);
+  // Optional display fields judge the cleaned form too: a
+  // bidi-only reference or merchant name cleans to empty in the
+  // link, so it counts as not supplied (auto reference / no
+  // merchant) instead of failing creation after addresses derive.
+  const cleanedReference = cleanDisplayText(
+    reference,
+    PAYMENT_REFERENCE_MAX_LENGTH,
+  );
+  const cleanedMerchantName = cleanDisplayText(
+    merchantName,
+    PAYMENT_MERCHANT_NAME_MAX_LENGTH,
+  );
   const labelError =
     cleanedLabel === ''
       ? // The label is required (it names the invoice) — once an
@@ -683,22 +823,56 @@ export function PaymentCreateScreen() {
   // showed no error and left Create enabled; the builder
   // then threw a generic invalid-options error after fresh
   // addresses were derived. Name the length up front.
+  // Same validators the link builder uses: a credential URL or a
+  // mailto-header email must fail here with a named error, not
+  // after fresh addresses are derived.
   const redirectError =
     redirectUrl.trim().length > PAYMENT_REDIRECT_MAX_LENGTH
       ? `Keep the return URL under ${PAYMENT_REDIRECT_MAX_LENGTH} characters.`
-      : redirectUrl.trim() === '' || /^https:\/\/[^\s]+$/.test(redirectUrl.trim())
+      : redirectUrl.trim() === '' ||
+          isSafeHttpsUrl(redirectUrl.trim(), PAYMENT_REDIRECT_MAX_LENGTH)
         ? null
-        : 'Return URL must start with https://';
+        : 'Return URL must be an https:// link with no sign-in details.';
   const supportError =
     supportContact.trim().length > PAYMENT_SUPPORT_MAX_LENGTH
       ? `Keep the support contact under ${PAYMENT_SUPPORT_MAX_LENGTH} characters.`
       : supportContact.trim() === '' ||
-          /^https:\/\/[^\s]+$/.test(supportContact.trim()) ||
-          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportContact.trim())
+          isSupportContact(supportContact.trim())
         ? null
         : 'Support must be an https:// link or an email.';
+  // In specific mode the pricing token must be one of the
+  // allowed tokens (the builder's rule); the price selects list
+  // every token on the chain, so name it here instead of
+  // failing after fresh addresses are derived.
+  const pricingAllowed =
+    mode === 'all' ||
+    selectedOptions.some(
+      (option) =>
+        option.chain === effectivePriceChain &&
+        (option.tokenContract ?? undefined) ===
+          (effectivePriceToken?.contract ?? undefined),
+    );
+  const pricingError = pricingAllowed
+    ? null
+    : 'The price token must be one of the allowed tokens. Select it below, or price in a token you selected.';
+  // Iter35 P0: a disabled Create must name what is missing.
+  const createBlockedReason =
+    vaultState !== 'unlocked'
+      ? 'Unlock your wallet to create the page.'
+      : mode === 'specific' && selected.length === 0
+        ? 'Select a token to continue.'
+        : !pricingAllowed
+          ? 'Select the price token, or price in a token you selected.'
+          : amount.trim() === ''
+            ? 'Enter an amount to continue.'
+            : amountError !== null
+              ? amountError
+              : cleanedLabel === ''
+                ? 'Add a label to continue.'
+                : (labelError ?? redirectError ?? supportError);
   const canCreate =
     vaultState === 'unlocked' &&
+    pricingAllowed &&
     (mode === 'all' || selected.length > 0) &&
     amountError === null &&
     amount.trim() !== '' &&
@@ -718,7 +892,10 @@ export function PaymentCreateScreen() {
   }
 
   async function handleCreate(): Promise<void> {
-    if (!canCreate) return;
+    if (!canCreate || creatingRef.current) return;
+    creatingRef.current = true;
+    const startedAccount = vaultAccount?.account ?? null;
+    const startedDevnet = devnetEnabled;
     setCreateError(null);
     setIsCreating(true);
     try {
@@ -737,22 +914,53 @@ export function PaymentCreateScreen() {
       // never reached the ready state in live preview (SG-QA L-02).
       // One batched call bumps every page chain's index and runs a
       // single refresh — the same work as a single-chain creation.
-      const fresh = await createFreshReceiveAddresses(pageChains);
-      const entries: Array<{ chain: ChainId; address: string | null }> =
-        pageChains.map((chain) => ({
-          chain,
-          address: fresh[chain] ?? null,
-        }));
-      for (const entry of entries) {
-        if (entry.address === null || entry.address === '') {
-          setCreateError('Could not make a new address. Retry.');
+      // Iter40: All-mode creation failed once with "Invalid
+      // payment address." (iter39 gaps) and succeeded on every
+      // later attempt — one fresh address in the batch was
+      // missing or in a form the validator refuses, most likely
+      // a derivation refresh that had not settled for every
+      // chain. Derive once more before giving up: the retry
+      // bumps every index again, so it can only issue newer
+      // addresses, never reuse one. A second failure surfaces
+      // with the network named (groupPaymentAddresses).
+      let addresses: Record<string, string> | null = null;
+      let lastDeriveError: Error | null = null;
+      for (let attempt = 0; attempt < 2 && addresses === null; attempt++) {
+        const fresh = await createFreshReceiveAddresses(pageChains);
+        // A20: account or network mode switched while deriving —
+        // the fresh addresses belong to the old context. Present
+        // nothing and save no record under the new one.
+        if (
+          createContextRef.current.account !== startedAccount ||
+          createContextRef.current.devnet !== startedDevnet
+        ) {
+          setCreateError(
+            'Account or network mode changed while creating — nothing was created. Check the form and create again.',
+          );
           return;
         }
+        const entries: Array<{ chain: ChainId; address: string | null }> =
+          pageChains.map((chain) => ({
+            chain,
+            address: fresh[chain] ?? null,
+          }));
+        if (entries.some((entry) => entry.address === null || entry.address === '')) {
+          lastDeriveError = new Error('Could not make a new address. Retry.');
+          continue;
+        }
+        try {
+          addresses = groupPaymentAddresses(
+            entries as Array<{ chain: ChainId; address: string }>,
+            devnetEnabled,
+          );
+        } catch (cause) {
+          lastDeriveError =
+            cause instanceof Error ? cause : new Error('Invalid payment address.');
+        }
       }
-      const addresses = groupPaymentAddresses(
-        entries as Array<{ chain: ChainId; address: string }>,
-        devnetEnabled,
-      );
+      if (addresses === null) {
+        throw lastDeriveError ?? new Error('Could not make a new address. Retry.');
+      }
       const now = Date.now();
       const paymentId = newPaymentId();
       const params: PaymentPageMultiParams = {
@@ -762,10 +970,10 @@ export function PaymentCreateScreen() {
         // reference. A supplied reference wins; otherwise one is
         // generated from the payment id itself.
         reference:
-          reference.trim() === ''
+          cleanedReference === ''
             ? `ORD-${paymentId.replace(/[^A-Za-z0-9]/g, '').slice(0, 8).toUpperCase()}`
-            : reference.trim(),
-        merchantName: merchantName.trim() === '' ? undefined : merchantName.trim(),
+            : cleanedReference,
+        merchantName: cleanedMerchantName === '' ? undefined : cleanedMerchantName,
         redirectUrl: redirectUrl.trim() === '' ? undefined : redirectUrl.trim(),
         supportContact:
           supportContact.trim() === '' ? undefined : supportContact.trim(),
@@ -784,7 +992,12 @@ export function PaymentCreateScreen() {
         options: mode === 'specific' ? selectedOptions : [],
         addresses,
       };
-      const link = buildMultiPaymentPageLink(window.location.origin, params);
+      // Signed link: payer page can prove params were not altered
+      // after creation. Signing failure fails creation loudly —
+      // never a silent unsigned fallback.
+      const link = await signPaymentLinkForVault(
+        buildMultiPaymentPageLink(window.location.origin, params),
+      );
       const persisted = savePaymentPageRecord({
         id: params.id,
         chain: effectivePriceChain,
@@ -816,6 +1029,7 @@ export function PaymentCreateScreen() {
         cause instanceof Error ? cause.message : 'Could not create the payment page.',
       );
     } finally {
+      creatingRef.current = false;
       setIsCreating(false);
     }
   }
@@ -825,6 +1039,10 @@ export function PaymentCreateScreen() {
     setAmount('');
     setLabel('');
     setReference('');
+    // No invisible carry-over into the next order.
+    setRedirectUrl('');
+    setSupportContact('');
+    setToleranceBps(0);
     setCreateError(null);
     setStep(2);
   }
@@ -849,20 +1067,35 @@ export function PaymentCreateScreen() {
     setDemoPending(true);
   }
 
-  // Auto-generate: a purchase link that already carries amount,
-  // label or reference creates the payment link on its own as
-  // soon as the form is valid and the wallet unlocked (owner
-  // order 2026-12-14: automatic, not manual). The demo purchase
-  // does the same. A bare visit with no purchase details stays
-  // manual, because there is nothing to generate from.
+  // Auto-generate only when the merchant's own system asked for
+  // it (auto=1, owner order 2026-12-14: automatic generation) or
+  // the demo purchase was clicked. A19: a purchase link WITHOUT
+  // auto=1 used to auto-create too, so any third-party link to
+  // /pay/create?amount=…&redir=https://… issued a page with
+  // attacker-chosen options before the merchant saw the form.
+  // It now lands on the filled form ("Check them, then create");
+  // the merchant's system adds auto=1 for hands-free creation.
   useEffect(() => {
-    if (!demoPending && !purchase.autoCreate && !purchaseFilled) return;
-    if (autoCreateTriedRef.current || created !== null || !canCreate) return;
+    if (!demoPending && !purchase.autoCreate) return;
+    if (autoCreateTriedRef.current || created !== null) return;
+    if (!canCreate) {
+      // Iter15: auto=1 with a missing/invalid field stayed
+      // armed while the merchant fixed the form, then created
+      // on the first keystroke that made it valid — a
+      // one-character label, a half-typed return URL. Once
+      // unlocked with an invalid form, auto disarms and the
+      // merchant creates by hand. Locked still waits: auto
+      // generates once the wallet is unlocked, as documented.
+      if (!demoPending && vaultState === 'unlocked') {
+        autoCreateTriedRef.current = true;
+      }
+      return;
+    }
     autoCreateTriedRef.current = true;
     setDemoPending(false);
     void handleCreate();
     // handleCreate reads the settled form state; canCreate is the gate.
-  }, [demoPending, purchase.autoCreate, purchaseFilled, canCreate, created]);
+  }, [demoPending, purchase.autoCreate, canCreate, created, vaultState]);
 
   function retryKey(): void {
     // Re-run the derive effect by toggling through the vault state
@@ -890,7 +1123,7 @@ export function PaymentCreateScreen() {
 
   if (vaultState === 'no-vault') {
     return (
-      <div className="space-y-4">
+      <div className="pay-wizard space-y-4">
         <h1 className="text-2xl font-semibold text-ink">Create a payment page</h1>
         <p className="text-base leading-6 text-ink">Create a wallet first.</p>
         <div>
@@ -907,7 +1140,7 @@ export function PaymentCreateScreen() {
 
   if (vaultState === 'locked') {
     return (
-      <div className="space-y-4">
+      <div className="pay-wizard space-y-4">
         <h1 className="text-2xl font-semibold text-ink">Create a payment page</h1>
         <p className="text-base leading-6 text-ink">
           Unlock to create a payment page.
@@ -921,11 +1154,17 @@ export function PaymentCreateScreen() {
     );
   }
 
+  // Iter15: escape & in the href — raw, the snippet is invalid
+  // HTML and a parameter sequence an HTML parser reads as a
+  // character reference would change the link a visitor gets.
+  // &amp; decodes back to the exact created link.
   const websiteSnippet =
-    created === null ? '' : `<a href="${created.link}">Pay with crypto</a>`;
+    created === null
+      ? ''
+      : `<a href="${created.link.replace(/&/g, '&amp;')}">Pay with crypto</a>`;
 
   return (
-    <div className="mx-auto w-full max-w-[560px] space-y-4">
+    <div className="pay-wizard mx-auto w-full max-w-[560px] space-y-4 pb-28">
       <div>
         <h1 className="text-xl font-semibold text-ink desktop:text-2xl">
           {created !== null ? 'Payment page ready' : 'Create a payment page'}
@@ -935,7 +1174,7 @@ export function PaymentCreateScreen() {
       {/* Stepper (S5's pattern): numbered circles + labels, visited
           steps clickable back. Step 3 opens only after creation. */}
       <nav aria-label="Create a payment page steps">
-        <ol className="flex flex-wrap gap-2">
+        <ol className="flex flex-wrap gap-1.5">
           {STEPS.map((item) => {
             const reached = item.number <= step || (item.number === 3 && created !== null);
             const current = item.number === step;
@@ -951,20 +1190,29 @@ export function PaymentCreateScreen() {
                   }
                   aria-current={current ? 'step' : undefined}
                   onClick={() => {
-                    if (item.number === 3) return;
-                    setStep(item.number as 1 | 2);
+                    // Iter15: step 3 was an enabled dead button
+                    // once reached — going back to check step
+                    // 1/2 trapped the merchant off the ready
+                    // page, and only creating a second page
+                    // (new addresses) got back to a link.
+                    if (item.number === 3 && created === null) return;
+                    setStep(item.number as 1 | 2 | 3);
                   }}
-                  className={`flex min-h-11 items-center gap-2 rounded-flat-sm border border-ink px-3 text-base text-ink ${
-                    current ? 'bg-sun font-semibold' : 'bg-paper'
-                  } ${reached ? '' : 'opacity-50'}`}
+                  className={`flex min-h-11 items-center gap-1.5 rounded-full border px-2.5 text-sm ${
+                    current
+                      ? 'border-ink bg-ink text-white font-semibold'
+                      : 'border-ink/15 bg-white'
+                  } ${reached ? 'text-ink' : 'text-muted-foreground'}`}
                 >
                   <span
                     aria-hidden="true"
-                    className="flex size-6 items-center justify-center rounded-full border border-ink text-sm font-semibold"
+                    className={`flex size-5 items-center justify-center rounded-full text-xs font-bold ${
+                      current ? 'bg-white text-ink' : 'bg-ink/10 text-ink'
+                    }`}
                   >
                     {item.number}
                   </span>
-                  {item.label}
+                  <span className={current ? undefined : 'max-[480px]:sr-only'}>{item.label}</span>
                   <span className="sr-only">
                     {current ? '(current step)' : `Step ${item.number} of 3`}
                   </span>
@@ -980,20 +1228,22 @@ export function PaymentCreateScreen() {
         // space-y-4 below desktop — the same mobile compaction F1
         // used on Dashboard/Assets — so step 1's Continue sits
         // closer to the fold.
-        <div className="space-y-6 max-desktop:space-y-4">
+        <div className="flex min-h-[calc(100dvh-300px)] flex-col space-y-6 max-desktop:space-y-4">
           {/* Deep Audit 2 (D-F5): the heading takes programmatic focus
               on step change, and on first load the browser paints the
               :focus-visible ring as a full-width box around it. The
               outline is suppressed — focus still lands here for
               screen readers and keyboard users. */}
-          <h2 ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
+          <h2 ref={stepHeadingRef} tabIndex={-1} className="sr-only focus:outline-none">
             Your key
           </h2>
-          <p className="text-base leading-6 text-ink">
+          {/* Iter45: balanced wrap — "it private." orphaned on
+              line two at 412. Wording unchanged. */}
+          <p className="text-base leading-6 text-ink [text-wrap:balance]">
 Identifies your pages. It cannot move funds. Keep it private.
           </p>
           {keyLoading && (
-            <p className="text-base text-muted-foreground">Loading…</p>
+            <p className="pay-card-soft p-4 text-base text-muted-foreground">Loading…</p>
           )}
           {keyError && (
             <Alert>
@@ -1010,7 +1260,7 @@ Couldn't load your API key. You can still continue.
             </div>
           )}
           {keyFull !== null && (
-            <section aria-label="Your payment API key" className="space-y-3" data-print-hide>
+            <section aria-label="Your payment API key" className="pay-card-soft space-y-3 p-4" data-print-hide>
               <Label htmlFor="payment-api-key">API key</Label>
               <div className="flex items-center gap-2">
                 <Input
@@ -1025,7 +1275,7 @@ Couldn't load your API key. You can still continue.
                   aria-label={revealed ? 'Hide API key' : 'Show API key'}
                   title={revealed ? 'Hide API key' : 'Show API key'}
                   onClick={() => setRevealed((current) => !current)}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-flat-sm border border-ink bg-paper text-ink"
+                  className="flex h-12 min-w-11 items-center justify-center rounded-xl border border-ink/20 bg-paper text-ink"
                 >
                   {revealed ? (
                     <BawaIcon name="eye-off" className="size-5" aria-hidden="true" />
@@ -1033,17 +1283,27 @@ Couldn't load your API key. You can still continue.
                     <BawaIcon name="eye" className="size-5" aria-hidden="true" />
                   )}
                 </button>
-                <CopyButton value={keyFull} label="Copy API key" sensitive />
+                <CopyButton value={keyFull} label="Copy API key" sensitive className="h-12" />
               </div>
               <p>
-                <Link to="/security" className="inline-flex min-h-11 items-center text-base font-semibold text-link underline">
-                  Manage key
+                {/* Iter40: soft pill like the wizard's other
+                    secondary actions, and it says where it goes
+                    — a bare underlined "Manage key" left the
+                    wizard without warning. */}
+                <Link to="/security" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-ink/5 px-4 text-base font-semibold text-ink">
+                  Manage key in Security
+                  <span aria-hidden="true">›</span>
                 </Link>
               </p>
             </section>
           )}
-          <div>
-            <Button type="button" variant="primary" onClick={() => setStep(2)}>
+          {/* Iter35 P2-9: step 1 ended mid-viewport with dead white
+              below; Continue sits at the foot of the step instead. */}
+          {/* Iter40: Continue pins to the foot of the step
+              (thumb reach); the old centred layout left the
+              void below the button instead. */}
+          <div className="mt-auto pt-2">
+            <Button type="button" variant="primary" className="w-full sm:w-auto" onClick={() => setStep(2)}>
               Continue
             </Button>
           </div>
@@ -1057,8 +1317,8 @@ Couldn't load your API key. You can still continue.
         // and the Create action sticks above the mobile nav, so
         // Create is visible in an 800px viewport at 412 and 1280 —
         // it sat at 996/1100px before.
-        <div className="space-y-3">
-          <h2 ref={stepHeadingRef} tabIndex={-1} className="text-xl font-semibold text-ink focus:outline-none">
+        <div className="space-y-3 pb-8">
+          <h2 ref={stepHeadingRef} tabIndex={-1} className="sr-only focus:outline-none">
             Chains &amp; tokens
           </h2>
           {devnetEnabled && (
@@ -1081,23 +1341,9 @@ Couldn't load your API key. You can still continue.
               </AlertDescription>
             </Alert>
           )}
-          <section
-            aria-label="Demo purchase"
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-flat-lg border border-ink bg-paper p-2.5"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold text-ink">Demo purchase</p>
-              <p className="text-sm leading-5 text-ink">
-                Sample item — 0.01 {chainConfig(payableChains.includes('eth') ? 'eth' : (payableChains[0] ?? 'eth')).symbol},
-                invoice + page in one click.
-              </p>
-            </div>
-            <Button type="button" variant="secondary" onClick={handleDemoPurchase}>
-              Buy demo item
-            </Button>
-          </section>
           <fieldset className="space-y-2">
             <legend className="font-semibold text-ink">Allowed tokens</legend>
+            <div className="pay-segmented">
             <SegmentedControl
               ariaLabel="Allowed tokens"
               value={mode}
@@ -1107,6 +1353,7 @@ Couldn't load your API key. You can still continue.
                 { value: 'specific', label: 'Choose tokens' },
               ]}
             />
+            </div>
             {mode === 'specific' && (
               <p className="text-sm text-muted-foreground">{selectedSummary}</p>
             )}
@@ -1119,7 +1366,7 @@ Couldn't load your API key. You can still continue.
                 <h3 id="pay-create-price-heading" className="font-semibold text-ink">
                   Price
                 </h3>
-                <p className="text-sm leading-5 text-ink">
+                <p className="text-sm leading-5 text-muted-foreground">
                   Converted per token, never rounded up.
                 </p>
               </div>
@@ -1168,11 +1415,11 @@ Couldn't load your API key. You can still continue.
                   className="h-11 w-full rounded-flat-sm border border-ink bg-paper px-3 text-base text-ink"
                 >
                   <option value="">
-{chainConfig(effectivePriceChain).symbol} · Native
+{chainConfig(effectivePriceChain).symbol} (native)
                   </option>
                   {pricingTokens.map((candidate) => (
                     <option key={contractIdentity(candidate.chain, candidate.contract)} value={contractIdentity(candidate.chain, candidate.contract)}>
-                      {candidate.name} · {candidate.symbol}
+                      {candidate.symbol} · {candidate.name}
                     </option>
                   ))}
                 </select>
@@ -1202,7 +1449,7 @@ Couldn't load your API key. You can still continue.
                   <p id="payment-amount-fiat" className="text-sm text-muted-foreground">{amountFiatText}</p>
                 )}
                 {amountError !== null && (
-                  <p id="payment-amount-error" role="alert" className="text-base text-destructive">
+                  <p id="payment-amount-error" role="alert" className="text-base text-error-text">
                     {amountError}
                   </p>
                 )}
@@ -1222,7 +1469,7 @@ Couldn't load your API key. You can still continue.
                   aria-describedby={labelError !== null ? 'payment-label-error' : undefined}
                 />
                 {labelError !== null && (
-                  <p id="payment-label-error" role="alert" className="text-base text-destructive">
+                  <p id="payment-label-error" role="alert" className="text-base text-error-text">
                     {labelError}
                   </p>
                 )}
@@ -1233,6 +1480,11 @@ Couldn't load your API key. You can still continue.
                 )}
               </div>
               </div>
+              {pricingError !== null && (
+                <p role="alert" className="text-base text-error-text">
+                  {pricingError}
+                </p>
+              )}
               {amountBaseUnits !== null && amountBaseUnits !== '0' && (
                 <div className="space-y-0.5">
                   <ul className="space-y-0.5 text-sm leading-5 text-ink">
@@ -1252,6 +1504,191 @@ Couldn't load your API key. You can still continue.
             </section>
           )}
 
+          {mode === 'specific' && (
+            <section aria-labelledby="pay-token-list-heading" className="space-y-3">
+              <h3 id="pay-token-list-heading" className="sr-only">
+                Tokens
+              </h3>
+              <div className="space-y-1">
+                <Label htmlFor="payment-token-filter" className="sr-only">
+                  Find a token by ticker or name
+                </Label>
+                <Input
+                  id="payment-token-filter"
+                  type="search"
+                  enterKeyHint="search"
+                  value={tokenFilter}
+                  onChange={(event) => setTokenFilter(event.target.value)}
+                  placeholder="Find a token — e.g. USDC"
+                  height="md"
+                />
+              </div>
+              {devnetEnabled && (
+                <p className="text-sm text-muted-foreground">
+Devnet: native coins + your Sepolia tokens only.
+                </p>
+              )}
+              {filter !== '' &&
+                payableChains.every(
+                  (chain) =>
+                    !chainMatchesFilter(chain) &&
+                    tokensForChain(chain).filter(tokenMatchesFilter).length === 0,
+                ) && (
+                  <p className="text-sm text-muted-foreground">
+                    No tokens match your search.
+                  </p>
+                )}
+              {[...payableChains].sort((a, b) => chainConfig(a).displayName.localeCompare(chainConfig(b).displayName, 'en-GB')).map((chain) => {
+                const config = chainConfig(chain);
+                const nativeMatches = chainMatchesFilter(chain);
+                // Iter15: searching a chain name showed only its
+                // native coin ("Ethereum — 1 token") and hid
+                // every token on it. A chain match lists the
+                // chain's tokens; a token match still filters.
+                const tokens =
+                  filter !== '' && nativeMatches
+                    ? tokensForChain(chain)
+                    : tokensForChain(chain).filter(tokenMatchesFilter);
+                if (!nativeMatches && tokens.length === 0) return null;
+                const nativeKey = tokenOptionKey(chain);
+                // Deep Audit 2 (D U4): a group is open when it holds a
+                // selection, when the filter matches inside it, or
+                // when the merchant opened it — otherwise collapsed.
+                const selectedOnChain = selected.filter(
+                  (key) => key.split(':')[0] === chain,
+                ).length;
+                const expanded =
+                  !collapsedChains.has(chain) &&
+                  (filter !== '' || selectedOnChain > 0 || expandedChains.has(chain));
+                const optionCount = tokens.length + (nativeMatches ? 1 : 0);
+                return (
+                  <section key={chain} aria-label={`${config.displayName} tokens`} className="scroll-mb-44 space-y-2">
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      aria-label={`${config.displayName} tokens${selectedOnChain > 0 ? `, ${selectedOnChain} selected` : ''}`}
+                      onClick={() => {
+                        if (expanded) {
+                          setCollapsedChains((current) => new Set(current).add(chain));
+                          setExpandedChains((current) => {
+                            const next = new Set(current);
+                            next.delete(chain);
+                            return next;
+                          });
+                        } else {
+                          setCollapsedChains((current) => {
+                            const next = new Set(current);
+                            next.delete(chain);
+                            return next;
+                          });
+                          setExpandedChains((current) => new Set(current).add(chain));
+                        }
+                      }}
+                      className="flex min-h-11 w-full items-center gap-2 text-left text-base font-semibold text-ink"
+                    >
+                      <ChainLogo chain={chain} size={24} />
+                      <span className="min-w-0 flex-1 truncate">{config.displayName}</span>
+                      <span className="shrink-0 text-sm font-normal text-muted-foreground">
+                        {selectedOnChain > 0
+                          ? `${selectedOnChain} selected`
+                          : `${optionCount} token${optionCount === 1 ? '' : 's'}`}
+                      </span>
+                      <BawaIcon
+                        name="chevron-down"
+                        aria-hidden="true"
+                        className={expanded ? 'size-5 shrink-0 rotate-180' : 'size-5 shrink-0'}
+                      />
+                    </button>
+                    {expanded && (
+                    <>
+                    <div>
+                      <button
+                        type="button"
+                        className="inline-flex min-h-11 items-center rounded-full bg-ink/5 px-4 text-sm font-semibold text-ink"
+                        onClick={() =>
+                          setSelected((current) => {
+                            const keys = [
+                              tokenOptionKey(chain),
+                              ...tokensForChain(chain).map((candidate) =>
+                                tokenOptionKey(chain, candidate.contract),
+                              ),
+                            ];
+                            const next = new Set(current);
+                            if (keys.every((key) => next.has(key))) {
+                              for (const key of keys) next.delete(key);
+                            } else {
+                              for (const key of keys) next.add(key);
+                            }
+                            return [...next];
+                          })
+                        }
+                      >
+                        {selectedOnChain >= optionCount && optionCount > 0
+                          ? `Clear ${config.displayName}`
+                          : `Select all on ${config.displayName}`}
+                      </button>
+                    </div>
+                    <ul className="space-y-2">
+                      {nativeMatches && (
+                        <li>
+                          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper hover:bg-ink/[0.04] px-2 text-base text-ink">
+                            <input
+                              type="checkbox"
+                              checked={selected.includes(nativeKey)}
+                              onChange={() => toggleSelected(chain)}
+                              aria-label={`${config.displayName} · ${config.symbol} · Native coin`}
+                              className="size-5 shrink-0 accent-ink"
+                            />
+                            <span className="min-w-0 flex-1 truncate font-semibold">
+                              {config.symbol} · Native coin
+                            </span>
+                          </label>
+                        </li>
+                      )}
+                      {tokens.map((candidate) => {
+                        const key = tokenOptionKey(chain, candidate.contract);
+                        return (
+                          <li key={key}>
+                            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper hover:bg-ink/[0.04] px-2 text-base text-ink">
+                              <input
+                                type="checkbox"
+                                checked={selected.includes(key)}
+                                onChange={() => toggleSelected(chain, candidate.contract)}
+                                aria-label={`${candidate.name} · ${candidate.symbol} · ${config.displayName}`}
+                                className="size-5 shrink-0 accent-ink"
+                              />
+                              <TokenLogo
+                                symbol={candidate.symbol}
+                                size={24}
+                                iconUrl={candidate.iconUrl ?? null}
+                                allowSymbolLogo={isVerifiedToken(candidate)}
+                              />
+                              <span className="min-w-0 flex-1 truncate">
+                                {candidate.name} · {candidate.symbol}
+                                <span className="font-normal text-ink">
+                                  {` · ${shortContract(candidate.contract)}`}
+                                </span>
+                              </span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    </>
+                    )}
+                  </section>
+                );
+              })}
+              {selected.length > 0 && (
+                <div>
+                  <Button type="button" variant="secondary" onClick={() => setSelected([])}>
+                    Clear selection
+                  </Button>
+                </div>
+              )}
+            </section>
+          )}
+
           {/* Batch 4 merchant options (Tier 1): reference, merchant
               name, return URL, support, tolerance. All optional, all
               carried in the link; no expiry, no server, no webhook. */}
@@ -1261,7 +1698,7 @@ Couldn't load your API key. You can still continue.
               aria-expanded={optionsOpen}
               aria-controls="pay-options-body"
               onClick={() => setOptionsOpen(!optionsOpen)}
-              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
+              className="pay-disclosure flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left text-base font-semibold text-ink"
             >
               <span>Optional details</span>
               <span aria-hidden="true">{optionsOpen ? '▾' : '▸'}</span>
@@ -1316,7 +1753,7 @@ Couldn't load your API key. You can still continue.
                   aria-describedby={redirectError !== null ? 'payment-redirect-error' : undefined}
                 />
                 {redirectError !== null && (
-                  <p id="payment-redirect-error" role="alert" className="text-base text-destructive">
+                  <p id="payment-redirect-error" role="alert" className="text-base text-error-text">
                     {redirectError}
                   </p>
                 )}
@@ -1334,7 +1771,7 @@ Couldn't load your API key. You can still continue.
                   aria-describedby={supportError !== null ? 'payment-support-error' : undefined}
                 />
                 {supportError !== null && (
-                  <p id="payment-support-error" role="alert" className="text-base text-destructive">
+                  <p id="payment-support-error" role="alert" className="text-base text-error-text">
                     {supportError}
                   </p>
                 )}
@@ -1352,144 +1789,63 @@ Couldn't load your API key. You can still continue.
                       {bps === 0 ? 'Exact amount only' : `Count paid within ${bps / 100}%`}
                     </option>
                   ))}
+                  {/* Iter15: a merchant system (tol=37) or a
+                      restored draft can carry a tolerance that
+                      is not a preset. Without its own option
+                      the select displayed "Exact amount only"
+                      while the link was created with tol=37. */}
+                  {!PAYMENT_TOLERANCE_OPTIONS_BPS.includes(toleranceBps) && (
+                    <option value={toleranceBps}>
+                      {`Count paid within ${toleranceBps / 100}%`}
+                    </option>
+                  )}
                 </select>
               </div>
             </div>
           </section>
 
-          {mode === 'specific' && (
-            <section aria-labelledby="pay-token-list-heading" className="space-y-3">
-              <h3 id="pay-token-list-heading" className="sr-only">
-                Tokens
-              </h3>
-              <div className="space-y-1">
-                <Label htmlFor="payment-token-filter" className="sr-only">
-                  Find a token by ticker or name
-                </Label>
-                <Input
-                  id="payment-token-filter"
-                  type="search"
-                  enterKeyHint="search"
-                  value={tokenFilter}
-                  onChange={(event) => setTokenFilter(event.target.value)}
-                  placeholder="Find a token — e.g. USDC"
-                  height="md"
-                />
-              </div>
-              {devnetEnabled && (
-                <p className="text-sm text-muted-foreground">
-Devnet: native coins + your Sepolia tokens only.
-                </p>
-              )}
-              {[...payableChains].sort((a, b) => chainConfig(a).displayName.localeCompare(chainConfig(b).displayName, 'en-GB')).map((chain) => {
-                const config = chainConfig(chain);
-                const tokens = tokensForChain(chain).filter(tokenMatchesFilter);
-                const nativeMatches = chainMatchesFilter(chain);
-                if (!nativeMatches && tokens.length === 0) return null;
-                const nativeKey = tokenOptionKey(chain);
-                // Deep Audit 2 (D U4): a group is open when it holds a
-                // selection, when the filter matches inside it, or
-                // when the merchant opened it — otherwise collapsed.
-                const selectedOnChain = selected.filter(
-                  (key) => key.split(':')[0] === chain,
-                ).length;
-                const expanded =
-                  filter !== '' || selectedOnChain > 0 || expandedChains.has(chain);
-                const optionCount = tokens.length + (nativeMatches ? 1 : 0);
-                return (
-                  <section key={chain} aria-label={`${config.displayName} tokens`} className="space-y-2">
-                    <button
-                      type="button"
-                      aria-expanded={expanded}
-                      aria-label={`${config.displayName} tokens${selectedOnChain > 0 ? `, ${selectedOnChain} selected` : ''}`}
-                      onClick={() =>
-                        setExpandedChains((current) => {
-                          const next = new Set(current);
-                          if (next.has(chain)) next.delete(chain);
-                          else next.add(chain);
-                          return next;
-                        })
-                      }
-                      className="flex min-h-11 w-full items-center gap-2 text-left text-base font-semibold text-ink"
-                    >
-                      <ChainLogo chain={chain} size={24} />
-                      <span className="min-w-0 flex-1 truncate">{config.displayName}</span>
-                      <span className="shrink-0 text-sm font-normal text-muted-foreground">
-                        {selectedOnChain > 0
-                          ? `${selectedOnChain} selected`
-                          : `${optionCount} token${optionCount === 1 ? '' : 's'}`}
-                      </span>
-                      <BawaIcon
-                        name="chevron-down"
-                        aria-hidden="true"
-                        className={expanded ? 'size-5 shrink-0 rotate-180' : 'size-5 shrink-0'}
-                      />
-                    </button>
-                    {expanded && (
-                    <ul className="space-y-2">
-                      {nativeMatches && (
-                        <li>
-                          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper hover:bg-sun px-2 text-base text-ink">
-                            <input
-                              type="checkbox"
-                              checked={selected.includes(nativeKey)}
-                              onChange={() => toggleSelected(chain)}
-                              aria-label={`${config.displayName} · ${config.symbol} · Native coin`}
-                              className="size-5 shrink-0 accent-ink"
-                            />
-                            <span className="min-w-0 flex-1 truncate font-semibold">
-                              {config.symbol} · Native
-                            </span>
-                          </label>
-                        </li>
-                      )}
-                      {tokens.map((candidate) => {
-                        const key = tokenOptionKey(chain, candidate.contract);
-                        return (
-                          <li key={key}>
-                            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-flat-sm border border-ink bg-paper hover:bg-sun px-2 text-base text-ink">
-                              <input
-                                type="checkbox"
-                                checked={selected.includes(key)}
-                                onChange={() => toggleSelected(chain, candidate.contract)}
-                                aria-label={`${candidate.name} · ${candidate.symbol} · ${config.displayName}`}
-                                className="size-5 shrink-0 accent-ink"
-                              />
-                              <TokenLogo
-                                symbol={candidate.symbol}
-                                size={24}
-                                iconUrl={candidate.iconUrl ?? null}
-                                allowSymbolLogo={isVerifiedToken(candidate)}
-                              />
-                              <span className="min-w-0 flex-1 truncate">
-                                {candidate.name} · {candidate.symbol}
-                                <span className="font-normal text-ink">
-                                  {` · ${shortContract(candidate.contract)}`}
-                                </span>
-                              </span>
-                            </label>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    )}
-                  </section>
-                );
-              })}
-              {selected.length > 0 && (
-                <div>
-                  <Button type="button" variant="secondary" onClick={() => setSelected([])}>
-                    Clear selection
-                  </Button>
-                </div>
-              )}
-            </section>
-          )}
-
           {/* Batch 1 (owner order 2026-12-13): the Expires-after
               control is removed entirely — payment pages and the
               API key have no expiration validity. New links carry
               no exp; already-issued links keep theirs. */}
+          {!devnetEnabled &&
+            (noSignChains.length > 0 ||
+              signOnlyChains.length > 0 ||
+              mode === 'all' ||
+              selectedOptions.some(
+                (option) => option.tokenContract !== undefined,
+              )) && (
+            <Alert className="mb-2">
+              <AlertDescription>
+                <span className="font-semibold">
+                  Payable is not always spendable from Bawa.{' '}
+                </span>
+                {noSignChains.length > 0 && (
+                  <>
+                    No sending yet from {chainNames(noSignChains)} — moving
+                    those funds needs another wallet with your recovery
+                    phrase.{' '}
+                  </>
+                )}
+                {signOnlyChains.length > 0 && (
+                  <>
+                    {chainNames(signOnlyChains)} can be signed offline, not
+                    broadcast yet.{' '}
+                  </>
+                )}
+                {(mode === 'all' ||
+                  selectedOptions.some(
+                    (option) => option.tokenContract !== undefined,
+                  )) && (
+                  <>
+                    Token payments need the network coin on the receiving
+                    address before they can be moved.
+                  </>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
+
           {/* Fix loop 2: the action row sticks above the mobile
               bottom nav (69px, app.tsx) and at the viewport bottom
               on desktop, so Create is always visible in an 800px
@@ -1498,11 +1854,16 @@ Devnet: native coins + your Sepolia tokens only.
               fold either. */}
           <div
             data-pay-create-actions
-            className="sticky bottom-[69px] z-[5] flex flex-wrap items-center justify-between gap-2 rounded-flat-sm border border-ink bg-paper p-2 desktop:bottom-0"
+            className="pay-card-soft sticky bottom-[69px] z-[5] flex flex-wrap items-center gap-x-2 gap-y-1 p-1.5 shadow-[0_-6px_16px_rgba(0,0,0,0.08)] desktop:bottom-0"
           >
             {createError !== null && (
-              <p role="alert" className="w-full text-base text-destructive">
+              <p role="alert" className="w-full text-base text-error-text">
                 {createError}
+              </p>
+            )}
+            {!canCreate && !isCreating && createBlockedReason !== null && (
+              <p role="status" className="min-w-0 flex-1 text-sm font-medium leading-5 text-ink">
+                {createBlockedReason}
               </p>
             )}
             <Button type="button" variant="secondary" onClick={() => setStep(1)}>
@@ -1518,18 +1879,34 @@ Devnet: native coins + your Sepolia tokens only.
             </Button>
           </div>
 
+          {/* Iter38 declutter: demo moved below the create actions —
+              it sat above Allowed tokens, before the actual task. */}
+          <details className="pay-card-soft px-3 py-1">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink">
+              Try a demo purchase instead
+            </summary>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-2.5">
+              <p className="min-w-0 flex-1 text-sm leading-5 text-ink">
+                Sample item — 0.01 {chainConfig(payableChains.includes('eth') ? 'eth' : (payableChains[0] ?? 'eth')).symbol},
+                invoice + page in one click.
+              </p>
+              <Button type="button" variant="secondary" onClick={handleDemoPurchase}>
+                Buy demo item
+              </Button>
+            </div>
+          </details>
           <RecentPaymentPages records={records} sessionOnly={recordsSessionOnly} onChange={() => setRecords(readPaymentPageRecords())} />
         </div>
       )}
 
       {step === 3 && created !== null && (
         // Deep Audit 5 (F3, D-N6): same mobile compaction as step 1.
-        <div className="space-y-6 max-desktop:space-y-4">
+        <div className="space-y-6 pb-24 max-desktop:space-y-4">
           <h2
             id="payment-ready-heading"
             ref={stepHeadingRef}
             tabIndex={-1}
-            className="text-xl font-semibold text-ink focus:outline-none"
+            className="sr-only focus:outline-none"
           >
             Embed &amp; share
           </h2>
@@ -1545,7 +1922,7 @@ Devnet: native coins + your Sepolia tokens only.
               <AlertDescription>{modeChangeNote}</AlertDescription>
             </Alert>
           )}
-          <section aria-label="Payment link" className="space-y-3">
+          <section aria-label="Payment link" className="pay-card space-y-3 p-5">
             <Label htmlFor="payment-page-link">Payment link</Label>
             <div className="flex items-center gap-2">
               <Input
@@ -1554,7 +1931,7 @@ Devnet: native coins + your Sepolia tokens only.
                 value={created.link}
                 className="min-w-0 flex-1 font-mono text-base"
               />
-              <CopyButton value={created.link} label="Copy payment link" />
+              <CopyButton value={created.link} label="Copy payment link" className="h-12" />
             </div>
             <PaymentQr link={created.link} />
             <p>
@@ -1562,31 +1939,30 @@ Devnet: native coins + your Sepolia tokens only.
                 href={created.link}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-11 items-center text-base font-semibold text-link underline"
+                className="pay-disclosure inline-flex min-h-11 items-center rounded-full bg-ink/5 px-4 text-base font-semibold text-ink"
               >
                 Open payment page
               {/* Iter65: a new-tab link did not say so. */}
               <span className="sr-only"> (opens in a new tab)</span>
               </a>
             </p>
-          </section>
-          <section aria-label="Payment details" className="space-y-1 text-base">
-            <p className="text-ink [overflow-wrap:anywhere]">
-              {created.params.label} — {created.params.priceAmount}{' '}
-              {created.params.priceTokenSymbol ??
-                chainConfig(created.params.priceChain).symbol}
-            </p>
-            <p className="text-muted-foreground">
+            {/* Iter43: token scope + expiry merged into the link
+                card as one muted line — iter42 left it as a lone
+                one-line card between link and invoice. The invoice
+                still repeats label/amount/reference, so only scope
+                (which the invoice network row alone would misstate
+                for an all-tokens page) is kept, here. */}
+            {/* Iter44: balanced wrap — "expiry" orphaned alone
+                on the second line at 412. Iter45: secondary size
+                — at text-base this muted scope line wrapped to
+                two lines and outranked the 14px invoice rows;
+                at text-sm it is one line at 412. */}
+            <p className="text-sm text-muted-foreground [text-wrap:balance]">
               {created.params.mode === 'all'
                 ? `All payable tokens on ${created.params.chains.length} network${created.params.chains.length === 1 ? '' : 's'}`
                 : `${created.params.options.length} token${created.params.options.length === 1 ? '' : 's'} on ${created.params.chains.length} network${created.params.chains.length === 1 ? '' : 's'}`}{' '}
               · No expiry
             </p>
-            {created.params.reference !== undefined && (
-              <p className="text-muted-foreground">
-                Reference {created.params.reference}
-              </p>
-            )}
           </section>
           <InvoiceCard
             invoice={buildPaymentInvoice({
@@ -1594,10 +1970,7 @@ Devnet: native coins + your Sepolia tokens only.
               label: created.params.label,
               reference: created.params.reference,
               merchantName: created.params.merchantName,
-              amountDueText: `${created.params.priceAmount} ${
-                created.params.priceTokenSymbol ??
-                chainConfig(created.params.priceChain).symbol
-              }`,
+              amountDueText: `${created.params.priceAmount} ${multiPriceSymbol(created.params)}`,
               networkName: chainConfig(created.params.priceChain).displayName,
               address:
                 addressForMultiOption(created.params, {
@@ -1609,7 +1982,7 @@ Devnet: native coins + your Sepolia tokens only.
               paymentLink: created.link,
             })}
           />
-          <section aria-label="Embed on your website" className="space-y-3">
+          <section aria-label="Embed on your website" className="pay-card-soft space-y-3 p-2">
             {/* Deep Audit 5 (F3, D-N6): starts collapsed — the snippet
                 is secondary to the link + QR above, and keeping it
                 open pushed step 3 to 2.58 viewports. The F2 Send
@@ -1619,7 +1992,7 @@ Devnet: native coins + your Sepolia tokens only.
               aria-expanded={embedOpen}
               aria-controls="pay-embed-body"
               onClick={() => setEmbedOpen(!embedOpen)}
-              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
+              className="pay-disclosure flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left text-base font-semibold text-ink"
             >
               <span>Embed on your website</span>
               <span aria-hidden="true">{embedOpen ? '▾' : '▸'}</span>
@@ -1634,7 +2007,7 @@ Devnet: native coins + your Sepolia tokens only.
                   spellCheck={false}
                   autoCapitalize="off"
                   autoCorrect="off"
-                  rows={3}
+                  rows={5}
                   value={websiteSnippet}
                   className="w-full rounded-flat-sm border border-ink bg-paper px-3 py-2 font-mono text-base text-ink"
                 />
@@ -1644,33 +2017,37 @@ Devnet: native coins + your Sepolia tokens only.
               </div>
             </div>
           </section>
-          <section aria-label="Share with a bot" className="space-y-3">
+          <section aria-label="Share with a bot" className="pay-card-soft space-y-3 p-2">
             {/* Deep Audit 5 (F3, D-N6): same as Embed above. */}
             <button
               type="button"
               aria-expanded={botOpen}
               aria-controls="pay-bot-body"
               onClick={() => setBotOpen(!botOpen)}
-              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
+              className="pay-disclosure flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left text-base font-semibold text-ink"
             >
               <span>Share with a bot</span>
               <span aria-hidden="true">{botOpen ? '▾' : '▸'}</span>
             </button>
-            <div id="pay-bot-body" hidden={!botOpen} className="space-y-3 pt-1">
+            <div id="pay-bot-body" hidden={!botOpen} className="space-y-3 px-3 pb-2 pt-1">
+              <p className="text-sm leading-5 text-muted-foreground">
+                Copy the payment link and send it from your bot. The
+                payer opens it and pays — no account needed.
+              </p>
               <div>
                 <CopyButton value={created.link} label="Copy link for a bot" />
               </div>
             </div>
           </section>
           {keyMasked !== null && keyFull !== null && (
-            <section aria-label="Your payment API key" className="space-y-1" data-print-hide>
+            <section aria-label="Your payment API key" className="pay-card-soft space-y-1 p-2" data-print-hide>
               {/* Deep Audit 5 (F3, D-N6): same as Embed above. */}
               <button
                 type="button"
                 aria-expanded={step3KeyOpen}
                 aria-controls="pay-step3-key-body"
                 onClick={() => setStep3KeyOpen(!step3KeyOpen)}
-                className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
+                className="pay-disclosure flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left text-base font-semibold text-ink"
               >
                 <span>Your payment API key</span>
                 <span aria-hidden="true">{step3KeyOpen ? '▾' : '▸'}</span>
@@ -1718,18 +2095,40 @@ function RecentPaymentPages({
     setArmNote('Clear all cancelled.');
   });
   const recent = records.slice(0, 5);
+  // Iter15: Remove/Clear unmount the focused button (Clear
+  // unmounts the whole section), dropping keyboard focus to
+  // the body. Land on the Recent heading, or the page heading
+  // when the section is gone.
+  const focusAfterChange = (): void => {
+    window.setTimeout(() => {
+      const heading = document.getElementById('pay-recent-heading');
+      if (heading !== null) {
+        heading.focus();
+        return;
+      }
+      const pageHeading = document.querySelector('h1');
+      if (pageHeading !== null) {
+        pageHeading.tabIndex = -1;
+        pageHeading.focus();
+      }
+    }, 0);
+  };
   if (recent.length === 0) return null;
   const now = Date.now();
   return (
     <section aria-labelledby="pay-recent-heading" className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="pay-recent-heading" className="font-semibold text-ink">
+        <h2
+          id="pay-recent-heading"
+          tabIndex={-1}
+          className="font-semibold text-ink focus:outline-none"
+        >
           Recent payment links
         </h2>
         <button
           type="button"
           id="payment-clear-all"
-          className="min-h-11 text-sm font-semibold text-link underline"
+          className="min-h-11 text-sm font-semibold text-ink underline underline-offset-4"
           onClick={(event) => {
             // Iter75: a double-tap must not confirm the clear
             // its first tap armed (see double-tap).
@@ -1739,6 +2138,7 @@ function RecentPaymentPages({
             setClearArmed(false);
             setArmNote('');
             onChange();
+            focusAfterChange();
           }}
         >
           {clearArmed ? 'Confirm clear' : 'Clear all'}
@@ -1746,7 +2146,7 @@ function RecentPaymentPages({
         {clearArmed && (
           <button
             type="button"
-            className="min-h-11 text-sm font-semibold text-link underline"
+            className="min-h-11 text-sm font-semibold text-ink underline underline-offset-4"
             onClick={() => {
               setClearArmed(false);
               setArmNote('Clear all cancelled.');
@@ -1767,7 +2167,7 @@ function RecentPaymentPages({
       <p className="text-sm text-muted-foreground">
         {sessionOnly
           ? 'Not saved on this device — storage is full or blocked. These links are kept for this session only and will disappear on reload. Copy any link you need. Removing one here does not switch the link off — it still works.'
-          : 'Links created on this device. Removing one here does not switch the link off — it still works. This device keeps the newest 20 records and shows 5.'}
+          : 'Removing one here does not switch the link off. Newest 20 kept, 5 shown.'}
       </p>
       {records.length > recent.length && (
         <p className="text-sm text-muted-foreground">
@@ -1791,12 +2191,12 @@ function RecentPaymentPages({
             >
               <p className="text-base font-semibold text-ink [overflow-wrap:anywhere]">{record.label}</p>
               <p className="text-sm text-muted-foreground">
-                {record.amount} {record.tokenSymbol ?? recordConfig.symbol} ·{' '}
+                {record.amount} {paymentSymbol(record)} ·{' '}
                 {recordConfig.displayName} ·{' '}
                 {state === 'expired'
                   ? 'Expired'
                   : record.expiresAtMs === null
-                    ? 'Active · No expiry'
+                    ? 'Link active · no expiry'
                     : Number.isFinite(record.expiresAtMs) &&
                         !Number.isNaN(new Date(record.expiresAtMs).getTime())
                       ? `Active until ${formatDateTime(record.expiresAtMs)}`
@@ -1808,7 +2208,7 @@ function RecentPaymentPages({
                   target="_blank"
                   rel="noreferrer"
                   aria-label={`Open ${record.label} payment page (opens in a new tab)`}
-                  className="inline-flex min-h-11 items-center text-base font-semibold text-link underline"
+                  className="inline-flex min-h-11 items-center rounded-full bg-ink/5 px-4 text-base font-semibold text-ink"
                 >
                   Open
                 </a>
@@ -1816,10 +2216,11 @@ function RecentPaymentPages({
                 <button
                   type="button"
                   aria-label={`Remove ${record.label} from this device. The link still works.`}
-                  className="min-h-11 text-sm font-semibold text-link underline"
+                  className="inline-flex min-h-11 items-center rounded-full bg-ink/5 px-4 text-sm font-semibold text-ink"
                   onClick={() => {
                     removePaymentPageRecord(record.id);
                     onChange();
+                    focusAfterChange();
                   }}
                 >
                   Remove from device
