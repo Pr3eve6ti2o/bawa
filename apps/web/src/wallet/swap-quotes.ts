@@ -247,9 +247,10 @@ function parseExecutionRequest(
   if (!isPinnedLifiDiamond(fromChainId, to)) return null;
   // Lane B calldata guard: pinning proves where the call goes, not
   // what it asks. Empty/selector-only payloads, ERC-20
-  // approve/transfer selectors, and payloads carrying neither the
-  // reviewed amount nor the reviewed recipient are refused
-  // execution (the quote stays display-only).
+  // approve/transfer selectors (top-level or nested), and
+  // payloads not carrying the reviewed amount and recipient as
+  // head argument words are refused execution (the quote stays
+  // display-only). Presence check, not a facet decode.
   if (
     !isBoundSwapCalldata(data, {
       fromAmountBaseUnits: bound.fromAmountBaseUnits,

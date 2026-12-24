@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 47eaed21e42bdf13f8c77c5635e9b35086a00ac8 (through 2026-12-24). Days are calendar days (author date);
+// Source: git history at dfdbabb067b8819a3737f7728c98a75e8a927076 (through 2026-12-24). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "47eaed21e42bdf13f8c77c5635e9b35086a00ac8",
+  "generatedFrom": "dfdbabb067b8819a3737f7728c98a75e8a927076",
   "generatedAt": "2026-12-24",
   "days": [
     {
@@ -995,51 +995,51 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-23",
-      "commits": 13,
-      "filesChanged": 70,
-      "insertions": 3191,
-      "deletions": 359,
+      "commits": 26,
+      "filesChanged": 145,
+      "insertions": 4528,
+      "deletions": 3492,
       "labels": [
         {
           "label": "Documentation",
-          "commits": 2
+          "commits": 14
         },
         {
           "label": "Swap",
           "commits": 2
         },
         {
-          "label": "Captcha guides",
+          "label": "Android app",
           "commits": 1
         },
         {
-          "label": "P1.1: broadcast-unknown covers already-known…",
+          "label": "Captcha guides",
           "commits": 1
         }
       ]
     },
     {
       "date": "2026-12-24",
-      "commits": 17,
-      "filesChanged": 50,
-      "insertions": 15165,
-      "deletions": 2021,
+      "commits": 36,
+      "filesChanged": 124,
+      "insertions": 17194,
+      "deletions": 2306,
       "labels": [
         {
+          "label": "Documentation",
+          "commits": 4
+        },
+        {
           "label": "Swap",
+          "commits": 4
+        },
+        {
+          "label": "Captcha guides",
           "commits": 2
         },
         {
-          "label": "Documentation",
-          "commits": 1
-        },
-        {
-          "label": "Fix CI bigint-buffer dist and passphrase unlock",
-          "commits": 1
-        },
-        {
-          "label": "Interface polish",
-          "commits": 1
+          "label": "Security",
+          "commits": 2
         }
       ]
     }

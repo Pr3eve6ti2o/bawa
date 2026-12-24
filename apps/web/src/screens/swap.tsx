@@ -2990,6 +2990,9 @@ export function SwapScreen() {
         fromAddress,
         valueBaseUnits:
           fromToken.kind === 'native' ? amountBaseUnits : '0',
+        fromAmountBaseUnits: amountBaseUnits,
+        toAmountMinBaseUnits: executableMinBaseUnits,
+        recipient: recipient.trim(),
       });
     } else {
       if (veloraState?.status !== 'ok') return;
@@ -3018,6 +3021,9 @@ export function SwapScreen() {
         // not merely the address the price route named — so the
         // approval spender is pinned too.
         to: VELORA_ROUTER_ADDRESS,
+        fromAmountBaseUnits: amountBaseUnits,
+        toAmountMinBaseUnits: executableMinBaseUnits,
+        recipient: recipient.trim(),
       });
     }
     if (exec === null) {
@@ -3380,6 +3386,9 @@ export function SwapScreen() {
           valueBaseUnits:
             fromToken.kind === 'native' ? amountBaseUnits : '0',
           to: exec.to,
+          fromAmountBaseUnits: amountBaseUnits,
+          toAmountMinBaseUnits,
+          recipient: recipient.trim(),
         });
         freshMin = fresh.quote.toAmountMinBaseUnits;
       }
@@ -3411,6 +3420,9 @@ export function SwapScreen() {
             valueBaseUnits:
               fromToken.kind === 'native' ? amountBaseUnits : '0',
             to: exec.to,
+            fromAmountBaseUnits: amountBaseUnits,
+            toAmountMinBaseUnits,
+            recipient: recipient.trim(),
           });
           freshMin = fresh.quote.toAmountMinBaseUnits;
         }
@@ -4825,9 +4837,11 @@ export function SwapScreen() {
                     pinned — Velora to the live-fixture
                     AugustusSwapper, LI.FI to the published
                     LiFiDiamond for the source chain
-                    (wallet/lifi-diamond.ts). Calldata is bound to
-                    the reviewed amount/recipient (swap-calldata.ts);
-                    facet internals stay provider-trusted. */}
+                    (wallet/lifi-diamond.ts). Calldata is checked
+                    to carry the reviewed amount/recipient and no
+                    nested ERC-20 drain selector (swap-calldata.ts)
+                    — a presence check, not a decode; facet
+                    internals stay provider-trusted. */}
                 <span className="block text-xs text-muted-foreground">
                   {execState.provider === 'velora'
                     ? 'Pinned Velora router — the contract the swap calls. The approval spender, the contract allowed to spend your token, is pinned to this same address. Bawa refuses any other router, and separately refuses any other approval spender.'

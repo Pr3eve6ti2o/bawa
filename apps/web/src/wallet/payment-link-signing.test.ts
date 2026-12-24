@@ -207,9 +207,129 @@ describe('merchant identity pinning (Lane B)', () => {
     ).toBe('ok');
     const signed = signPaymentLink(SINGLE, derivePaymentSigningSeed(SEED));
     rememberPaymentIdentityPin(paramsOf(signed), check(signed), storage);
-    const other = SINGLE.replace('Test+Merchant', 'Other+Shop');
+    // A genuinely different merchant: different name AND recipient.
+    const other = SINGLE.replace('Test+Merchant', 'Other+Shop').replace(
+      '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
+      '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
+    );
     expect(
       checkPaymentIdentityPin(paramsOf(other), check(other), storage).state,
     ).toBe('ok');
+  });
+
+  it('H1: omitting the name cannot escape the pin (dual scope)', async () => {
+    const { checkPaymentIdentityPin, rememberPaymentIdentityPin } =
+      await import('./payment-link-signing');
+    const storage = memoryStorage();
+    const signed = signPaymentLink(SINGLE, derivePaymentSigningSeed(SEED));
+    rememberPaymentIdentityPin(paramsOf(signed), check(signed), storage);
+    // Stripped link with the name omitted entirely: the recipient
+    // scope alone must still hard-stop.
+    const nameless = new URL(SINGLE);
+    nameless.searchParams.delete('name');
+    expect(
+      checkPaymentIdentityPin(
+        nameless.searchParams,
+        check(nameless.toString()),
+        storage,
+      ).state,
+    ).toBe('downgrade');
+    // Renamed merchant, same recipient, unsigned: still a downgrade.
+    const renamed = SINGLE.replace('Test+Merchant', 'Other+Shop');
+    expect(
+      checkPaymentIdentityPin(paramsOf(renamed), check(renamed), storage)
+        .state,
+    ).toBe('downgrade');
+    // Same name, different recipient, unsigned: name scope stops it.
+    const redirected = SINGLE.replace(
+      '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
+      '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
+    );
+    expect(
+      checkPaymentIdentityPin(paramsOf(redirected), check(redirected), storage)
+        .state,
+    ).toBe('downgrade');
+    // Adding an extra recipient param does not change the scope set
+    // out from under the pin.
+    const padded = new URL(SINGLE);
+    padded.searchParams.set('a_eth', '0x1111111111111111111111111111111111111111');
+    expect(
+      checkPaymentIdentityPin(padded.searchParams, check(padded.toString()), storage)
+        .state,
+    ).toBe('downgrade');
+    // A different key signing a nameless link to the same recipient
+    // is an identity change, not a fresh merchant.
+    const impostor = signPaymentLink(
+      nameless.toString(),
+      derivePaymentSigningSeed(OTHER_SEED),
+    );
+    expect(
+      checkPaymentIdentityPin(paramsOf(impostor), check(impostor), storage)
+        .state,
+    ).toBe('identity-change');
+  });
+
+  it('H1: spacing, punctuation and homoglyph name variants share the pin', async () => {
+    const { checkPaymentIdentityPin, rememberPaymentIdentityPin } =
+      await import('./payment-link-signing');
+    const storage = memoryStorage();
+    const signed = signPaymentLink(SINGLE, derivePaymentSigningSeed(SEED));
+    rememberPaymentIdentityPin(paramsOf(signed), check(signed), storage);
+    const variants = [
+      'test merchant',
+      'Test-Merchant',
+      'Test  Merchant!',
+      'Tеst Mеrchаnt', // Cyrillic е/а homoglyphs
+      'Ｔｅｓｔ Ｍｅｒｃｈａｎｔ', // full-width, NFKC-folds
+    ];
+    for (const variant of variants) {
+      const url = new URL(SINGLE);
+      url.searchParams.set('name', variant);
+      // Different recipient too, so only the folded name can stop it.
+      url.searchParams.set('to', '1BoatSLRHtKNngkdXEeobR76b53LETtpyT');
+      expect(
+        checkPaymentIdentityPin(url.searchParams, check(url.toString()), storage)
+          .state,
+        variant,
+      ).toBe('downgrade');
+    }
+  });
+
+  it('H1: pins are never evicted to make room for a new merchant', async () => {
+    const {
+      checkPaymentIdentityPin,
+      rememberPaymentIdentityPin,
+      PAYMENT_IDENTITY_PINS_CAP,
+      PAYMENT_IDENTITY_PINS_KEY,
+    } = await import('./payment-link-signing');
+    const storage = memoryStorage();
+    const signed = signPaymentLink(SINGLE, derivePaymentSigningSeed(SEED));
+    rememberPaymentIdentityPin(paramsOf(signed), check(signed), storage);
+    // Fill the store to the cap with unrelated pins.
+    const filler = Array.from(
+      { length: PAYMENT_IDENTITY_PINS_CAP },
+      (_, i) => ({ scope: `filler-${i}`, keyId: 'x', firstSeenMs: 0 }),
+    );
+    const real = JSON.parse(
+      (storage as unknown as { dump: () => string }).dump(),
+    ) as unknown[];
+    storage.setItem(
+      PAYMENT_IDENTITY_PINS_KEY,
+      JSON.stringify([...real, ...filler].slice(0, PAYMENT_IDENTITY_PINS_CAP)),
+    );
+    // A new merchant cannot displace the known pins.
+    const newcomer = signPaymentLink(
+      SINGLE.replace('Test+Merchant', 'New+Shop').replace(
+        '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
+        '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
+      ),
+      derivePaymentSigningSeed(OTHER_SEED),
+    );
+    expect(
+      rememberPaymentIdentityPin(paramsOf(newcomer), check(newcomer), storage),
+    ).toBe(false);
+    expect(
+      checkPaymentIdentityPin(paramsOf(SINGLE), check(SINGLE), storage).state,
+    ).toBe('downgrade');
   });
 });

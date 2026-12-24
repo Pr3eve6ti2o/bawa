@@ -61,6 +61,12 @@ export interface SwapExecutionExpectation {
   valueBaseUnits?: string;
   /** Router the review approved (execution-time re-check only). */
   to?: string;
+  /** Reviewed source amount, base units (calldata presence re-check). */
+  fromAmountBaseUnits?: string;
+  /** Reviewed minimum received, base units (calldata presence re-check). */
+  toAmountMinBaseUnits?: string;
+  /** Reviewed recipient (calldata presence re-check, EVM only). */
+  recipient?: string;
 }
 
 /** Smallest gas limit a swap transaction may carry (a plain transfer). */
@@ -114,10 +120,20 @@ export function normalizeSwapExecution(
   const to = ownValue(request, 'to');
   const data = ownValue(request, 'data');
   if (!isEvmAddress(to) || !isHexData(data)) return null;
-  // Lane B: execution-time calldata shape re-check — an empty,
-  // selector-only, or ERC-20 approve/transfer payload never
-  // reaches the signer, whatever the quote parser allowed.
-  if (!isBoundSwapCalldata(data)) return null;
+  // Lane B/H2: execution-time calldata re-check with the reviewed
+  // amount/recipient, not shape alone — an empty, selector-only,
+  // ERC-20 approve/transfer (top-level or nested), or
+  // stranger-paying payload never reaches the signer, whatever
+  // the quote parser allowed.
+  if (
+    !isBoundSwapCalldata(data, {
+      fromAmountBaseUnits: expected?.fromAmountBaseUnits,
+      toAmountMinBaseUnits: expected?.toAmountMinBaseUnits,
+      recipient: expected?.recipient,
+    })
+  ) {
+    return null;
+  }
   const value = asDecimalString(ownValue(request, 'valueBaseUnits'));
   if (value === null) return null;
   // Phase 4 (3A F6): the provider transaction must match the swap it

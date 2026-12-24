@@ -74,7 +74,7 @@ import {
   RECEIVE_DISCOVERY_GAP_LIMIT,
   RECEIVE_DISCOVERY_HISTORY_PROBE_LIMIT,
   clearDiscoveredReceive,
-  isCandidateAddressUsed,
+  probeCandidateAddress,
   maxDiscoveredIndex,
   mergeHistories,
   ownerReceiveAddresses,
@@ -441,8 +441,18 @@ export interface WalletContextValue extends WalletState {
   >;
   /** (Re-)derive the HD receive addresses for the current account. */
   refreshReceiveAddresses(): Promise<void>;
-  /** Advance one chain's receive index and derive its fresh address. */
-  nextReceiveAddress(chain: ChainId): Promise<void>;
+  /**
+   * Advance one chain's receive index and derive its fresh address.
+   * The candidate is probed on-chain first (H3): an already-used
+   * index is skipped, a probe error fails closed. With
+   * requireVerifiableProbe (payment issuance) a chain whose use
+   * cannot be checked at all also fails closed; plain Receive
+   * rotation issues then, with that residual named in the code.
+   */
+  nextReceiveAddress(
+    chain: ChainId,
+    options?: { requireVerifiableProbe?: boolean },
+  ): Promise<void>;
   /**
    * S6 (payment pages): advance one chain's receive index and return
    * the fresh address for a new payment page — null when derivation
@@ -1926,6 +1936,32 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         : adapters.getAdapter(chain);
     return { adapters, resolveAdapter };
   }, []);
+
+  // H3: candidate probes share the refresh limiters — a batched
+  // payment creation probing 26 chains must not re-form the
+  // request burst the limiters exist to prevent.
+  const probeCandidate = useCallback(
+    async (
+      adapter: ReturnType<
+        Awaited<ReturnType<typeof loadAdapters>>['resolveAdapter']
+      >,
+      address: string,
+    ) =>
+      probeCandidateAddress(
+        adapter === null || adapter === undefined
+          ? adapter
+          : {
+              getBalance: (candidate: string) =>
+                refreshLimiter.current.run(() => adapter.getBalance(candidate)),
+              getHistory: (candidate: string, limit: number) =>
+                historyLimiter.current.run(() =>
+                  adapter.getHistory(candidate, limit),
+                ),
+            },
+        address,
+      ),
+    [loadAdapters],
+  );
 
   // W-03 (receive discovery): every owned address a read must cover —
   // the main address (index 0) plus each discovered receive address
@@ -4540,38 +4576,96 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // history refresh without waiting for a re-derive on reload — and
   // the refresh below runs so the new address's (zero) balance lands
   // with the aggregate instead of lagging a poll behind.
-  const nextReceiveAddress = useCallback(async (chain: ChainId) => {
-    const indices = { ...current.current.receiveIndices };
-    if (isEvmTxChain(chain)) {
-      // One EVM-group index: same 0x derivation on every EVM
-      // chain, so per-chain counters issued the same address on
-      // two networks. Allocate max over the group + 1 for all.
-      let groupNext = 0;
-      for (const evmChain of EVM_TX_CHAINS) {
-        groupNext = Math.max(
-          groupNext,
-          nextReceiveIndex(
-            evmChain,
-            indices,
-            maxDiscoveredIndex(current.current.discoveredReceiveAddresses, evmChain),
-          ),
+  const nextReceiveAddress = useCallback(async (
+    chain: ChainId,
+    options?: { requireVerifiableProbe?: boolean },
+  ) => {
+    const previousIndices = { ...current.current.receiveIndices };
+    const indices = { ...previousIndices };
+    const advance = (first: boolean) => {
+      if (isEvmTxChain(chain)) {
+        // One EVM-group index: same 0x derivation on every EVM
+        // chain, so per-chain counters issued the same address on
+        // two networks. Allocate max over the group + 1 for all.
+        let groupNext = 0;
+        for (const evmChain of EVM_TX_CHAINS) {
+          groupNext = Math.max(
+            groupNext,
+            nextReceiveIndex(
+              evmChain,
+              indices,
+              first
+                ? maxDiscoveredIndex(current.current.discoveredReceiveAddresses, evmChain)
+                : indices[evmChain] ?? 0,
+            ),
+          );
+        }
+        for (const evmChain of EVM_TX_CHAINS) indices[evmChain] = groupNext;
+      } else {
+        indices[chain] = nextReceiveIndex(
+          chain,
+          indices,
+          first
+            ? maxDiscoveredIndex(current.current.discoveredReceiveAddresses, chain)
+            : indices[chain] ?? 0,
         );
       }
-      for (const evmChain of EVM_TX_CHAINS) indices[evmChain] = groupNext;
-    } else {
-      indices[chain] = nextReceiveIndex(
-        chain,
-        indices,
-        maxDiscoveredIndex(current.current.discoveredReceiveAddresses, chain),
-      );
+    };
+    const rollback = async () => {
+      writeReceiveIndices(previousIndices);
+      update(previous => ({ ...previous, receiveIndices: { ...previousIndices } }));
+      await refreshReceiveAddresses();
+    };
+    // H3 cross-device reuse: probe the candidate before issuing,
+    // on Receive rotation as well as payment creation (the first
+    // version probed only the batched payment path and failed
+    // open on adapter errors). Used indices are skipped; a probe
+    // error fails closed with the index rolled back, so the
+    // unchecked address is never issued. 'unverifiable' (no
+    // history capability for this chain) issues for plain
+    // rotation — most chains have no history read and rotation
+    // must not break permanently; the balance read still ran.
+    // Payment issuance passes requireVerifiableProbe and fails
+    // closed there too. Devnet skips the probe.
+    const skippedUsed: Array<{ index: number; address: string }> = [];
+    let address: string | null | undefined;
+    for (let attempt = 0; ; attempt += 1) {
+      advance(attempt === 0);
+      if (!writeReceiveIndices(indices)) {
+        throw new Error('Could not save the new address on this device. Retry.');
+      }
+      update(previous => ({ ...previous, receiveIndices: { ...indices } }));
+      await refreshReceiveAddresses();
+      address = current.current.receiveAddresses[chain];
+      if (address === null || address === undefined || address === '') break;
+      if (devnetEnabledRef.current) break;
+      const { resolveAdapter } = await loadAdapters();
+      const probe = await probeCandidate(resolveAdapter(chain), address);
+      if (probe === 'used') {
+        if (attempt >= RECEIVE_DISCOVERY_GAP_LIMIT) {
+          await rollback();
+          throw new Error(
+            'Every new address checked was already used. Look for older payments on this screen, then retry.',
+          );
+        }
+        skippedUsed.push({ index: indices[chain] as number, address });
+        continue;
+      }
+      if (probe === 'unknown') {
+        await rollback();
+        throw new Error(
+          'Could not check whether the new address was already used. Check your connection and retry.',
+        );
+      }
+      if (probe === 'unverifiable' && options?.requireVerifiableProbe) {
+        await rollback();
+        throw new Error(
+          'Whether the new payment address was already used cannot be checked on this network yet, so it was not issued.',
+        );
+      }
+      break;
     }
-    if (!writeReceiveIndices(indices)) {
-      throw new Error('Could not save the new address on this device. Retry.');
-    }
-    update(previous => ({ ...previous, receiveIndices: indices }));
-    await refreshReceiveAddresses();
     const index = indices[chain] as number;
-    const address = current.current.receiveAddresses[chain];
     if (address !== null && address !== undefined && address !== '') {
       const selection = current.current.vaultAccount;
       let discovered: DiscoveredReceiveState = {};
@@ -4580,6 +4674,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         if (entries !== undefined && entries.length > 0) {
           discovered[entryChain] = [...entries];
         }
+      }
+      for (const skipped of skippedUsed) {
+        discovered = withDiscoveredAddress(discovered, chain, skipped);
       }
       discovered = withDiscoveredAddress(discovered, chain, { index, address });
       if (!devnetEnabledRef.current) {
@@ -4601,12 +4698,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           void refreshHistory().catch(() => {});
         });
     }
-  }, [update, refreshReceiveAddresses, refreshBalances, refreshHistory]);
+  }, [update, refreshReceiveAddresses, refreshBalances, refreshHistory, loadAdapters, probeCandidate]);
 
   // S6 (payment pages): the create flow needs the fresh address back,
   // not just the state update — the link is built from it at once.
   const createFreshReceiveAddress = useCallback(async (chain: ChainId) => {
-    await nextReceiveAddress(chain);
+    await nextReceiveAddress(chain, { requireVerifiableProbe: true });
     const address = current.current.receiveAddresses[chain];
     return address !== null && address !== undefined && address !== ''
       ? address
@@ -4631,7 +4728,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     chains: ChainId[],
   ): Promise<Partial<Record<ChainId, string | null>>> => {
     const unique = [...new Set(chains)];
-    const indices = { ...current.current.receiveIndices };
+    const previousIndices = { ...current.current.receiveIndices };
+    const indices = { ...previousIndices };
     if (unique.some((chain) => isEvmTxChain(chain))) {
       let groupNext = 0;
       for (const evmChain of EVM_TX_CHAINS) {
@@ -4654,14 +4752,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         maxDiscoveredIndex(current.current.discoveredReceiveAddresses, chain),
       );
     }
-    // Lane B cross-device reuse: the index counter is per-device,
-    // so the same phrase on another device re-issues the same
-    // index/address. Probe each candidate on-chain before issuing
-    // and skip indices already used (bounded by the discovery gap
-    // limit); skipped addresses join the discovered record below.
-    // A probe that cannot answer does not block creation — only
-    // definitive on-chain use skips an index. Devnet skips the
-    // probe (test addresses are expected to repeat).
+    // Lane B/H3 cross-device reuse: the index counter is
+    // per-device, so the same phrase on another device re-issues
+    // the same index/address. Probe each candidate on-chain
+    // before issuing and skip indices already used (bounded by
+    // the discovery gap limit); skipped addresses join the
+    // discovered record below. Payment issuance fails closed: a
+    // probe error ('unknown') or a chain whose use cannot be
+    // checked ('unverifiable') rolls the indices back and throws
+    // instead of issuing a possibly-used payment address — the
+    // first version failed open here. Devnet skips the probe
+    // (test addresses are expected to repeat).
     const skippedUsed: Array<{
       chain: ChainId;
       index: number;
@@ -4688,19 +4789,43 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (!anyAddress || devnetEnabledRef.current) break;
       const { resolveAdapter } = await loadAdapters();
       const usedChains: ChainId[] = [];
+      let probeFailure: 'unknown' | 'unverifiable' | null = null;
       await Promise.all(
         unique.map(async (chain) => {
           const address = out[chain];
           if (address === null || address === undefined) return;
-          if (
-            await isCandidateAddressUsed(resolveAdapter(chain), address)
-          ) {
-            usedChains.push(chain);
+          const probe = await probeCandidate(
+            resolveAdapter(chain),
+            address,
+          );
+          if (probe === 'used') usedChains.push(chain);
+          else if (probe === 'unknown') probeFailure = 'unknown';
+          else if (probe === 'unverifiable' && probeFailure === null) {
+            probeFailure = 'unverifiable';
           }
         }),
       );
+      if (probeFailure !== null) {
+        writeReceiveIndices(previousIndices);
+        update(previous => ({
+          ...previous,
+          receiveIndices: { ...previousIndices },
+        }));
+        await refreshReceiveAddresses();
+        throw new Error(
+          probeFailure === 'unknown'
+            ? 'Could not check whether the new payment address was already used. Check your connection and retry.'
+            : 'Whether the new payment address was already used cannot be checked on one of these networks yet, so it was not issued.',
+        );
+      }
       if (usedChains.length === 0) break;
       if (attempt >= RECEIVE_DISCOVERY_GAP_LIMIT) {
+        writeReceiveIndices(previousIndices);
+        update(previous => ({
+          ...previous,
+          receiveIndices: { ...previousIndices },
+        }));
+        await refreshReceiveAddresses();
         throw new Error(
           'Every new payment address checked was already used. Look for older payments on the Receive screen, then retry.',
         );
@@ -4778,7 +4903,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         });
     }
     return out;
-  }, [update, refreshReceiveAddresses, refreshBalances, refreshHistory, loadAdapters]);
+  }, [update, refreshReceiveAddresses, refreshBalances, refreshHistory, loadAdapters, probeCandidate]);
 
   // W-03 (receive discovery): scan one chain's receive indices past
   // the highest known one (the rotation index, or a previously

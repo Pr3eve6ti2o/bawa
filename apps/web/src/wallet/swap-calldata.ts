@@ -7,26 +7,37 @@
 // an ERC-20 approve/transfer selector aimed at the router all
 // passed the quote parsers and the execution normaliser.
 //
-// This guard decodes the parts of ABI calldata that are common to
+// This guard checks the parts of ABI calldata that are common to
 // every legitimate LI.FI facet and Velora Augustus method without
 // pretending to decode facet internals:
 //   - a 4-byte selector plus at least one 32-byte argument word;
 //   - never an ERC-20 approve/transfer/transferFrom/
-//     increaseAllowance/permit selector (a swap router call is
-//     none of those; approvals are built separately, exact-amount,
-//     in swap-execution.ts);
+//     increaseAllowance/permit selector — at the top level OR
+//     nested anywhere in the payload (H2 fix, 2026-12-24
+//     reverify: LI.FI SwapData carries a nested callTo/callData,
+//     and a nested approve/transfer is how a decoy payload would
+//     drain; a legitimate nested DEX call is none of those, and
+//     approvals are built separately, exact-amount, in
+//     swap-execution.ts). The scan is a raw substring search, so
+//     a coincidental 4-byte sequence inside an address/amount
+//     word also refuses — fail-closed, probability negligible;
 //   - the reviewed source amount or the reviewed minimum-out
-//     appears as an argument word (LI.FI BridgeData/SwapData and
-//     Augustus methods all carry at least one of them), so a
-//     payload built for a different amount is refused;
-//   - when the recipient is an EVM address, it appears as an
-//     argument word (BridgeData.receiver / Augustus receiver), so
-//     a payload paying a stranger is refused. Cross-chain routes
-//     to a non-EVM recipient cannot carry it as an EVM word and
-//     skip only this one check.
-// Facet-specific semantics (which pool, which bridge, fee splits)
-// remain provider-trusted and disclosed; this guard bounds the
-// payload to the reviewed amount and recipient.
+//     appears as an argument word in the head region (first
+//     HEAD_WORDS words; BridgeData/Augustus parameters live
+//     there, dynamic tails do not count), so a payload built for
+//     a different amount — or carrying the amount only as a
+//     trailing decoy — is refused;
+//   - when the recipient is an EVM address, it likewise appears
+//     as a head argument word, in a different word than the
+//     amount. Cross-chain routes to a non-EVM recipient cannot
+//     carry it as an EVM word and skip only this one check.
+// Honest limit (H2): this is a presence check, not a decode. It
+// does not prove the amount/recipient words are the fields the
+// facet will act on, and nested callTo targets with non-ERC-20
+// selectors remain provider-trusted. Facet semantics (which
+// pool, which bridge, fee splits) stay provider-trusted and
+// disclosed; the guard refuses payloads that cannot be the
+// reviewed swap, it does not certify the ones it passes.
 
 /** ERC-20 / permit selectors a swap-router call must never carry. */
 const FORBIDDEN_SELECTORS: ReadonlySet<string> = new Set([
@@ -82,9 +93,21 @@ function amountWord(amountBaseUnits: string): string | null {
 }
 
 /**
- * True when `data` is shaped like a real swap-router call and,
- * where expectations are given, is bound to the reviewed amount
- * and recipient. Fail-closed: anything unparseable is false.
+ * Argument words searched for the reviewed amount/recipient.
+ * LI.FI BridgeData (receiver, minAmount) and Augustus method
+ * parameters sit in the first ~16 words; 64 leaves generous room
+ * for SwapData arrays while excluding dynamic tails, where a
+ * decoy word would hide.
+ */
+export const SWAP_CALLDATA_HEAD_WORDS = 64;
+
+/**
+ * True when `data` is shaped like a real swap-router call, carries
+ * no forbidden ERC-20 selector at any nesting level, and — where
+ * expectations are given — carries the reviewed amount and
+ * recipient as distinct head argument words. Presence check, not
+ * a decode (see module note). Fail-closed: anything unparseable
+ * is false.
  */
 export function isBoundSwapCalldata(
   data: unknown,
@@ -95,8 +118,13 @@ export function isBoundSwapCalldata(
   // Selector + at least one full argument word. Empty and
   // selector-only payloads are transfers/no-ops, never swaps.
   if (body.length < 8 + 64) return false;
-  if (FORBIDDEN_SELECTORS.has(body.slice(0, 8))) return false;
-  const words = swapCalldataWords(data);
+  // Forbidden selector at the top level or nested in a
+  // callData tail (any byte offset: nested calldata inside a
+  // bytes argument is not word-aligned to the outer payload).
+  for (const selector of FORBIDDEN_SELECTORS) {
+    if (body.includes(selector)) return false;
+  }
+  const head = swapCalldataWords(data).slice(0, SWAP_CALLDATA_HEAD_WORDS);
   const amountWords = [
     expected.fromAmountBaseUnits,
     expected.toAmountMinBaseUnits,
@@ -104,19 +132,26 @@ export function isBoundSwapCalldata(
   ]
     .map((amount) => (amount === undefined ? null : amountWord(amount)))
     .filter((word): word is string => word !== null);
-  if (
-    amountWords.length > 0 &&
-    !amountWords.some((word) => words.includes(word))
-  ) {
-    return false;
+  let amountIndex = -1;
+  if (amountWords.length > 0) {
+    amountIndex = head.findIndex((word) => amountWords.includes(word));
+    if (amountIndex === -1) return false;
   }
   const recipient = expected.recipient;
   if (
     recipient !== undefined &&
-    /^0x[0-9a-fA-F]{40}$/.test(recipient) &&
-    !words.includes(recipient.slice(2).toLowerCase().padStart(64, '0'))
+    /^0x[0-9a-fA-F]{40}$/.test(recipient)
   ) {
-    return false;
+    const recipientWord = recipient
+      .slice(2)
+      .toLowerCase()
+      .padStart(64, '0');
+    // A different word than the amount: one word cannot be both
+    // the reviewed amount and the reviewed recipient.
+    const recipientIndex = head.findIndex(
+      (word, index) => word === recipientWord && index !== amountIndex,
+    );
+    if (recipientIndex === -1) return false;
   }
   return true;
 }

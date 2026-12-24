@@ -417,46 +417,87 @@ export interface CandidateProbeAdapter {
 }
 
 /**
- * Lane B cross-device reuse probe: is this candidate fresh
+ * Lane B/H3 cross-device reuse probe: is this candidate fresh
  * address already used on-chain? The receive index counter is
  * per-device, so the same phrase on a second device (or after a
  * storage wipe) re-issues index 1 and the same address for a new
  * payment — an earlier payment to it then sits on the new
  * invoice. Probing the candidate before issuing skips indices
- * another device already used. Definitive evidence only: a
- * non-zero balance or any history row. An unavailable/errored
- * read is `false` (cannot prove reuse; creation must not break
- * offline) — the residual is named at the call site.
+ * another device already used.
+ *
+ * Four outcomes, never collapsed (H3 fix, 2026-12-24 reverify —
+ * the first version returned `false` for every failure, so a
+ * provider error silently issued a possibly-used address):
+ *   - 'used': definitive evidence — non-zero balance or any
+ *     history row. Skip this index.
+ *   - 'unused': both reads answered and both are empty. Issue.
+ *   - 'unknown': a read errored/threw or answered malformed, so
+ *     reuse can neither be proved nor excluded. Callers must
+ *     fail closed (retry), never issue on this.
+ *   - 'unverifiable': no adapter, or a read reports the
+ *     capability itself unavailable for this chain (the codebase
+ *     semantics of 'unavailable': not configured, vs 'error':
+ *     transient). Payment issuance fails closed on this too;
+ *     plain Receive rotation may issue with the residual named
+ *     at the call site, because most chains have no history
+ *     capability and rotation must not break permanently.
  */
-export async function isCandidateAddressUsed(
+export type CandidateProbeResult =
+  | 'used'
+  | 'unused'
+  | 'unknown'
+  | 'unverifiable';
+
+export async function probeCandidateAddress(
   adapter: CandidateProbeAdapter | null | undefined,
   address: string,
-): Promise<boolean> {
-  if (!adapter || address === '') return false;
+): Promise<CandidateProbeResult> {
+  if (!adapter || address === '') return 'unverifiable';
+  let balanceState: 'zero' | 'unknown' | 'unverifiable' = 'unknown';
   try {
     const balance = await adapter.getBalance(address);
-    if (
-      balance.status === 'ok' &&
-      balance.data !== undefined &&
-      /^\d+$/.test(balance.data.valueBaseUnits) &&
-      BigInt(balance.data.valueBaseUnits) > 0n
-    ) {
-      return true;
+    if (balance.status === 'ok') {
+      if (
+        balance.data !== undefined &&
+        /^\d+$/.test(balance.data.valueBaseUnits)
+      ) {
+        if (BigInt(balance.data.valueBaseUnits) > 0n) return 'used';
+        balanceState = 'zero';
+      }
+    } else if (balance.status === 'unavailable') {
+      balanceState = 'unverifiable';
     }
   } catch {
-    // Fall through to history; a failed balance read proves nothing.
+    balanceState = 'unknown';
   }
+  let historyState: 'empty' | 'unknown' | 'unverifiable' = 'unknown';
   try {
     const history = await adapter.getHistory(
       address,
       RECEIVE_DISCOVERY_HISTORY_PROBE_LIMIT,
     );
-    return (
-      history.status === 'ok' &&
-      history.data !== undefined &&
-      history.data.length > 0
-    );
+    if (history.status === 'ok' && history.data !== undefined) {
+      if (history.data.length > 0) return 'used';
+      historyState = 'empty';
+    } else if (history.status === 'unavailable') {
+      historyState = 'unverifiable';
+    }
   } catch {
-    return false;
+    historyState = 'unknown';
   }
+  if (balanceState === 'unknown' || historyState === 'unknown') {
+    return 'unknown';
+  }
+  if (balanceState === 'unverifiable' || historyState === 'unverifiable') {
+    return 'unverifiable';
+  }
+  return 'unused';
+}
+
+/** Definitive-use check only; see probeCandidateAddress for issuance decisions. */
+export async function isCandidateAddressUsed(
+  adapter: CandidateProbeAdapter | null | undefined,
+  address: string,
+): Promise<boolean> {
+  return (await probeCandidateAddress(adapter, address)) === 'used';
 }

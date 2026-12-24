@@ -560,8 +560,9 @@ export async function buildVeloraSwapTx(
     !isPinnedVeloraRouter(execution.to) ||
     // Lane B calldata guard: the Augustus call must carry the
     // reviewed source amount (or minimum-out) and the reviewed
-    // recipient as argument words, and must never be an empty,
-    // selector-only, or ERC-20 approve/transfer payload.
+    // recipient as head argument words, and must never be an
+    // empty, selector-only, or ERC-20 approve/transfer payload
+    // (top-level or nested). Presence check, not a decode.
     !isBoundSwapCalldata(execution.data, {
       fromAmountBaseUnits: input.fromAmountBaseUnits,
       toAmountBaseUnits: input.quote.toAmountBaseUnits,

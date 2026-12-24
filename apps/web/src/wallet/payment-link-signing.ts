@@ -223,13 +223,25 @@ export async function signPaymentLinkForVault(
 //   - first-seen links (signed or legacy unsigned with no pin)
 //     behave exactly as before — the honest limit is that a
 //     first-seen stripped link cannot be detected on that device.
-// Identity scope is the merchant name when the link carries one
-// (the name is what the payer is asked to trust), otherwise the
-// recipient address set. Only a hash of the scope is stored, with
-// the kid and first-seen time; no name or address is persisted.
+// Identity scopes are BOTH the merchant name (when present) AND
+// every recipient address, each pinned separately (H1 fix,
+// 2026-12-24 reverify): pinning only the name let a stripped link
+// omit the name and fall into a different, unpinned recipient
+// scope, bypassing the downgrade stop; pinning only the recipient
+// set let an added/removed address change the scope. Checking
+// every scope a link carries means omitting the name, renaming,
+// respacing, or adding/removing one of several recipients still
+// hits a pin. Names are folded (NFKC, case, spacing/punctuation,
+// common Cyrillic/Greek homoglyphs) so visual variants share a
+// scope; exotic homoglyphs outside the fold table remain a named
+// residual. Only hashes of scopes are stored, with the kid and
+// first-seen time; no name or address is persisted. Pins are
+// never evicted to make room: when the cap is full a new merchant
+// simply stays unpinned (first-seen limit) instead of silently
+// unpinning a known merchant.
 
 export const PAYMENT_IDENTITY_PINS_KEY = 'bawa-payment-identity-pins:v1';
-export const PAYMENT_IDENTITY_PINS_CAP = 200;
+export const PAYMENT_IDENTITY_PINS_CAP = 1000;
 
 export type PaymentIdentityPinState =
   | 'ok'
@@ -260,26 +272,77 @@ function defaultPinStorage(): PaymentIdentityPinStorage | null {
   }
 }
 
-/** Hashed identity scope for a link, or null when it names neither merchant nor recipient. */
+/**
+ * Fold a merchant name for pin-scope matching: compatibility
+ * normalisation, case fold, common Cyrillic/Greek homoglyphs to
+ * their Latin lookalikes, then drop everything that is not a
+ * letter or digit (spacing, punctuation, zero-width/format
+ * characters), so "Test Merchant", "test-merchant" and a
+ * homoglyph respelling share one scope.
+ */
+const NAME_HOMOGLYPHS: Record<string, string> = {
+  а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', у: 'y', х: 'x',
+  к: 'k', м: 'm', н: 'h', т: 't', в: 'b', і: 'i', ј: 'j',
+  ѕ: 's', һ: 'h', ԁ: 'd', α: 'a', ε: 'e', ι: 'i', κ: 'k',
+  ν: 'v', ο: 'o', ρ: 'p', τ: 't', υ: 'u', χ: 'x', ω: 'w',
+  ß: 'ss', ø: 'o', đ: 'd', ł: 'l', æ: 'ae', œ: 'oe',
+};
+
+export function foldPaymentMerchantName(name: string): string {
+  const folded = name
+    .normalize('NFKC')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '');
+  let out = '';
+  for (const char of folded) out += NAME_HOMOGLYPHS[char] ?? char;
+  return out.replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
+/**
+ * Fold a recipient address for pin-scope matching. The parameter
+ * name is deliberately not part of the scope: the same address
+ * under `to`, `aevm` or `a_<chain>` is the same recipient.
+ * Hex (EVM) and bech32 addresses are case-insensitive and fold
+ * to lowercase; base58 and other case-sensitive encodings keep
+ * their case.
+ */
+export function foldPaymentRecipient(value: string): string {
+  const trimmed = value.trim();
+  if (/^0x[0-9a-fA-F]+$/.test(trimmed)) return trimmed.toLowerCase();
+  if (/^[a-zA-Z]{1,10}1[02-9ac-hj-np-zAC-HJ-NP-Z]{6,}$/.test(trimmed)) {
+    return trimmed.toLowerCase();
+  }
+  return trimmed;
+}
+
+/**
+ * Every hashed identity scope a link carries: the folded
+ * merchant name (when present) plus one scope per distinct
+ * recipient address. Empty when the link names neither.
+ */
+export function paymentIdentityScopes(
+  params: URLSearchParams,
+): string[] {
+  const scopes = new Set<string>();
+  const name = foldPaymentMerchantName(params.get('name') ?? '');
+  if (name !== '') scopes.add(`name:${name}`);
+  params.forEach((value, key) => {
+    if (key === 'to' || key === 'aevm' || key.startsWith('a_')) {
+      const recipient = foldPaymentRecipient(value);
+      if (recipient !== '') scopes.add(`to:${recipient}`);
+    }
+  });
+  return [...scopes].map((scope) =>
+    bytesToBase64Url(sha256(utf8ToBytes(scope))),
+  );
+}
+
+/** First hashed identity scope for a link, or null. Prefer paymentIdentityScopes. */
 export function paymentIdentityScope(
   params: URLSearchParams,
 ): string | null {
-  const name = (params.get('name') ?? '').trim().toLowerCase();
-  let scope: string;
-  if (name !== '') {
-    scope = `name:${name}`;
-  } else {
-    const recipients: string[] = [];
-    params.forEach((value, key) => {
-      if (key === 'to' || key === 'aevm' || key.startsWith('a_')) {
-        recipients.push(`${key}=${value.trim().toLowerCase()}`);
-      }
-    });
-    if (recipients.length === 0) return null;
-    recipients.sort();
-    scope = `to:${recipients.join('|')}`;
-  }
-  return bytesToBase64Url(sha256(utf8ToBytes(scope)));
+  return paymentIdentityScopes(params)[0] ?? null;
 }
 
 function readPins(
@@ -292,7 +355,7 @@ function readPins(
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .slice(0, PAYMENT_IDENTITY_PINS_CAP)
+      .slice(-PAYMENT_IDENTITY_PINS_CAP)
       .filter(
         (pin): pin is PaymentIdentityPin =>
           pin !== null &&
@@ -317,25 +380,32 @@ export function checkPaymentIdentityPin(
   signature: PaymentSignatureCheck,
   storage: PaymentIdentityPinStorage | null = defaultPinStorage(),
 ): PaymentIdentityPinCheck {
-  const scope = paymentIdentityScope(params);
-  if (scope === null) return { state: 'ok', pinnedKeyId: null };
-  const pin = readPins(storage).find((entry) => entry.scope === scope);
-  if (pin === undefined) return { state: 'ok', pinnedKeyId: null };
+  const scopes = new Set(paymentIdentityScopes(params));
+  if (scopes.size === 0) return { state: 'ok', pinnedKeyId: null };
+  // Any carried scope with a pin decides: omitting the name (or
+  // one recipient) cannot move the link out of a pinned scope.
+  const pins = readPins(storage).filter((entry) => scopes.has(entry.scope));
+  if (pins.length === 0) return { state: 'ok', pinnedKeyId: null };
   if (signature.state === 'unsigned') {
-    return { state: 'downgrade', pinnedKeyId: pin.keyId };
+    return { state: 'downgrade', pinnedKeyId: pins[0]?.keyId ?? null };
   }
-  if (signature.state === 'signed' && signature.keyId !== pin.keyId) {
-    return { state: 'identity-change', pinnedKeyId: pin.keyId };
+  if (signature.state === 'signed') {
+    const changed = pins.find((entry) => entry.keyId !== signature.keyId);
+    if (changed !== undefined) {
+      return { state: 'identity-change', pinnedKeyId: changed.keyId };
+    }
   }
-  return { state: 'ok', pinnedKeyId: pin.keyId };
+  return { state: 'ok', pinnedKeyId: pins[0]?.keyId ?? null };
 }
 
 /**
- * Pin the verified kid for a signed link's merchant identity.
- * First pin wins: an existing pin is never overwritten here, so a
- * later different key surfaces as identity-change instead of
- * silently re-pinning. Returns true when a pin is stored for the
- * scope after the call.
+ * Pin the verified kid for every identity scope a signed link
+ * carries (name and each recipient). First pin wins per scope:
+ * an existing pin is never overwritten here, so a later different
+ * key surfaces as identity-change instead of silently
+ * re-pinning. Pins are never evicted: if the new scopes would
+ * exceed the cap, nothing new is stored. Returns true when every
+ * carried scope is pinned after the call.
  */
 export function rememberPaymentIdentityPin(
   params: URLSearchParams,
@@ -346,16 +416,20 @@ export function rememberPaymentIdentityPin(
   if (signature.state !== 'signed' || signature.keyId === null) {
     return false;
   }
-  const scope = paymentIdentityScope(params);
-  if (scope === null || storage === null) return false;
+  const scopes = paymentIdentityScopes(params);
+  if (scopes.length === 0 || storage === null) return false;
   const pins = readPins(storage);
-  if (pins.some((entry) => entry.scope === scope)) return true;
-  pins.push({ scope, keyId: signature.keyId, firstSeenMs: nowMs });
+  const pinned = new Set(pins.map((entry) => entry.scope));
+  const fresh = scopes.filter((scope) => !pinned.has(scope));
+  if (fresh.length === 0) return true;
+  // All-or-nothing, never evicting: a partially pinned merchant
+  // (name pinned, recipient not) would reopen the omission gap.
+  if (pins.length + fresh.length > PAYMENT_IDENTITY_PINS_CAP) return false;
+  for (const scope of fresh) {
+    pins.push({ scope, keyId: signature.keyId, firstSeenMs: nowMs });
+  }
   try {
-    storage.setItem(
-      PAYMENT_IDENTITY_PINS_KEY,
-      JSON.stringify(pins.slice(-PAYMENT_IDENTITY_PINS_CAP)),
-    );
+    storage.setItem(PAYMENT_IDENTITY_PINS_KEY, JSON.stringify(pins));
     return true;
   } catch {
     return false;

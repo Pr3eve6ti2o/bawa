@@ -197,14 +197,17 @@ describe('W-03 receive discovery — provider aggregation and scan', () => {
         await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
         await latest?.refreshVaultAccounts();
       });
-      // Rotate twice: the wallet now owns receive indices 1 and 2.
+      // Rotate twice. Index 2 is already funded (another device
+      // used it), so the H3 candidate probe skips it and the
+      // second rotation lands on index 3; the skipped index 2 is
+      // recorded as discovered, never re-issued.
       await act(async () => {
         await latest?.nextReceiveAddress('eth');
       });
       await act(async () => {
         await latest?.nextReceiveAddress('eth');
       });
-      expect(latest?.receiveIndices.eth).toBe(2);
+      expect(latest?.receiveIndices.eth).toBe(3);
       await act(async () => {
         await latest?.refreshVaultAccounts();
         await latest?.refreshBalances();
@@ -212,7 +215,7 @@ describe('W-03 receive discovery — provider aggregation and scan', () => {
       });
       expect(
         (latest?.discoveredReceiveAddresses.eth ?? []).map((entry) => entry.index),
-      ).toEqual([1, 2]);
+      ).toEqual([1, 2, 3]);
       // Acceptance (W-03): the index-2 balance is in the dashboard total.
       expect(latest?.balances.eth.status).toBe('available');
       expect(latest?.balances.eth.value).toBe('3000000000000000000');
@@ -260,9 +263,9 @@ describe('W-03 receive discovery — provider aggregation and scan', () => {
         await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
         await latest?.refreshVaultAccounts();
       });
-      await act(async () => {
-        await latest?.nextReceiveAddress('eth');
-      });
+      // Rotate once only: indices 2 and 3 are funded past the
+      // rotation index for the scan to find (rotating onto them
+      // would now skip them via the H3 probe instead).
       await act(async () => {
         await latest?.nextReceiveAddress('eth');
       });
@@ -271,7 +274,7 @@ describe('W-03 receive discovery — provider aggregation and scan', () => {
         scanResult = await latest?.discoverReceiveAddresses('eth');
       });
       expect(scanResult?.stopped).toBe('gap');
-      expect((scanResult?.found ?? []).map((entry) => entry.index)).toEqual([3]);
+      expect((scanResult?.found ?? []).map((entry) => entry.index)).toEqual([2, 3]);
       expect(
         (latest?.discoveredReceiveAddresses.eth ?? []).map((entry) => entry.index),
       ).toEqual([1, 2, 3]);
@@ -377,5 +380,42 @@ describe('W-03 receive discovery — provider aggregation and scan', () => {
       await mounted.cleanup();
     }
     // See the timeout note on the test above.
+  }, 180000);
+
+  it('H3: rotation fails closed and rolls back when the probe errors', async () => {
+    const mounted = await mountProvider();
+    try {
+      const stub = ethStub({}, {});
+      stub.getBalance = async () =>
+        ({ status: 'error' as const, reason: 'provider down' }) as never;
+      registerAdapter(stub);
+      await act(async () => {
+        await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
+        await latest?.refreshVaultAccounts();
+      });
+      const before = latest?.receiveIndices.eth ?? 0;
+      let thrown: unknown;
+      await act(async () => {
+        try {
+          await latest?.nextReceiveAddress('eth');
+        } catch (cause) {
+          thrown = cause;
+        }
+      });
+      expect(thrown).toBeInstanceOf(Error);
+      expect((thrown as Error).message).toContain('Could not check');
+      // Rolled back: the unchecked candidate was never issued.
+      expect(latest?.receiveIndices.eth ?? 0).toBe(before);
+      expect(latest?.discoveredReceiveAddresses.eth ?? []).toEqual([]);
+      // Payment issuance fails closed the same way.
+      await act(async () => {
+        await expect(
+          latest?.createFreshReceiveAddresses(['eth']),
+        ).rejects.toThrow('Could not check');
+      });
+      expect(latest?.receiveIndices.eth ?? 0).toBe(before);
+    } finally {
+      await mounted.cleanup();
+    }
   }, 180000);
 });

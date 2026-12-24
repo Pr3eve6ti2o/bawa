@@ -6,6 +6,7 @@ import {
   RECEIVE_DISCOVERY_GAP_LIMIT,
   clearDiscoveredReceive,
   isCandidateAddressUsed,
+  probeCandidateAddress,
   maxDiscoveredIndex,
   mergeHistories,
   ownerReceiveAddresses,
@@ -374,5 +375,60 @@ describe('isCandidateAddressUsed (Lane B cross-device reuse)', () => {
       },
     };
     expect(await isCandidateAddressUsed(throwing, 'addr')).toBe(false);
+  });
+});
+
+describe('probeCandidateAddress (H3 fail-closed outcomes)', () => {
+  const adapter = (balance: unknown, history: unknown) => ({
+    getBalance: async () => balance as never,
+    getHistory: async () => history as never,
+  });
+  const zero = { status: 'ok', data: { valueBaseUnits: '0' } };
+  const empty = { status: 'ok', data: [] };
+
+  it('distinguishes used / unused / unknown / unverifiable', async () => {
+    expect(await probeCandidateAddress(adapter(zero, empty), 'a')).toBe('unused');
+    expect(
+      await probeCandidateAddress(
+        adapter({ status: 'ok', data: { valueBaseUnits: '5' } }, empty),
+        'a',
+      ),
+    ).toBe('used');
+    // Transient error on either read: unknown, never unused.
+    expect(
+      await probeCandidateAddress(adapter({ status: 'error' }, empty), 'a'),
+    ).toBe('unknown');
+    expect(
+      await probeCandidateAddress(adapter(zero, { status: 'error' }), 'a'),
+    ).toBe('unknown');
+    const throwing = {
+      getBalance: async () => {
+        throw new Error('offline');
+      },
+      getHistory: async () => empty as never,
+    };
+    expect(await probeCandidateAddress(throwing, 'a')).toBe('unknown');
+    // Malformed balance is unknown, not zero.
+    expect(
+      await probeCandidateAddress(
+        adapter({ status: 'ok', data: { valueBaseUnits: 'x' } }, empty),
+        'a',
+      ),
+    ).toBe('unknown');
+    // Capability unavailable: unverifiable (distinct from error).
+    expect(
+      await probeCandidateAddress(adapter(zero, { status: 'unavailable' }), 'a'),
+    ).toBe('unverifiable');
+    expect(await probeCandidateAddress(null, 'a')).toBe('unverifiable');
+    // Definitive use wins even when the other read errors.
+    expect(
+      await probeCandidateAddress(
+        adapter(
+          { status: 'error' },
+          { status: 'ok', data: [{ hash: 'x' }] },
+        ),
+        'a',
+      ),
+    ).toBe('used');
   });
 });
