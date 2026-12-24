@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "linkedom": "^0.18.0",
-    "patchright": "^1.64.3",
+    "patchright": "^1.66.1",
     "tsx": "^4.0.0"
   },
   "description": "General captcha challenge-solving runner using the vendored trawl Cloudflare solvers (patchright + headless Chromium).",
