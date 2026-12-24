@@ -51,7 +51,7 @@ function lifiBody(
     },
     transactionRequest: {
       to,
-      data: '0xdeadbeef',
+      data: '0x736eac0b000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000000000000000000000000000016345785d8a0000',
       value: '0x16345785d8a0000',
       gasPrice: '0x5f5e100',
       gasLimit: '0x30d40',

@@ -165,7 +165,7 @@ describe('fetchSwapQuote', () => {
         ...LIFI_OK_FIXTURE,
         transactionRequest: {
           to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
-          data: '0xdeadbeef',
+          data: '0x736eac0b000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000000000000000000000000000016345785d8a0000',
           value: '0x16345785d8a0000',
           gasPrice: '0x5f5e100',
           gasLimit: '0x30d40',
@@ -179,7 +179,7 @@ describe('fetchSwapQuote', () => {
     expect(result.quote.execution).toEqual({
       to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
       valueBaseUnits: '100000000000000000',
-      data: '0xdeadbeef',
+      data: '0x736eac0b000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000000000000000000000000000016345785d8a0000',
       gasLimitBaseUnits: '200000',
       gasPriceBaseUnits: '100000000',
       from: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
@@ -198,6 +198,32 @@ describe('fetchSwapQuote', () => {
     if (result.status !== 'ok') return;
     expect(result.quote.execution).toBeNull();
     expect(result.quote.toAmountBaseUnits).toBe('167627101');
+  });
+
+  it('refuses execution for empty, approve-selector, or stranger-paying calldata (Lane B)', async () => {
+    const base = {
+      to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+      value: '0x16345785d8a0000',
+      gasLimit: '0x30d40',
+      chainId: 1,
+    };
+    for (const data of [
+      '0x',
+      '0xdeadbeef',
+      // approve(spender, amount) aimed at the diamond
+      '0x095ea7b3' + '0'.repeat(24) + '742d35cc6634c0532925a3b844bc454e4438f44e' + '16345785d8a0000'.padStart(64, '0'),
+      // well-shaped but pays a stranger
+      '0x736eac0b' + '0'.repeat(24) + '1111111111111111111111111111111111111111' + '16345785d8a0000'.padStart(64, '0'),
+    ]) {
+      const result = await fetchSwapQuote(INPUT, {
+        fetchFn: fetchJson({
+          ...LIFI_OK_FIXTURE,
+          transactionRequest: { ...base, data },
+        }),
+      });
+      expect(result.status).toBe('ok');
+      if (result.status === 'ok') expect(result.quote.execution).toBeNull();
+    }
   });
 
   it('reports execution null when LI.FI returns no transactionRequest', async () => {

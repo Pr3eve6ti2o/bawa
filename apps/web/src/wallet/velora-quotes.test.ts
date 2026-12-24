@@ -44,7 +44,7 @@ const TX_FIXTURE = {
   to: '0x6a000f20005980200259b80c5102003040001068',
   from: FROM,
   value: '100000000000000000',
-  data: '0x876a02f60000000000000000000000000000000000000000000000000000000000000000',
+  data: '0x876a02f6000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000000000000000000000000000016345785d8a0000',
   chainId: 1,
   gasPrice: '100579361',
   gas: '215013',
@@ -292,6 +292,21 @@ describe('buildVeloraSwapTx', () => {
     expect(
       (seen[1] as { data: { slippage: number } }).data.slippage,
     ).toBe(100);
+  });
+
+  it('refuses a built transaction whose calldata pays a stranger (Lane B)', async () => {
+    const stranger = {
+      ...TX_FIXTURE,
+      data:
+        '0x876a02f6' +
+        '0'.repeat(24) +
+        '1111111111111111111111111111111111111111' +
+        '16345785d8a0000'.padStart(64, '0'),
+    };
+    const result = await buildVeloraSwapTx(input, {
+      fetcher: fetcherReturning(stranger),
+    });
+    expect(result.status).toBe('unavailable');
   });
 
   it('reports unavailable when the built transaction is malformed', async () => {

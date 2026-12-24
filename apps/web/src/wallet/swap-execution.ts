@@ -20,6 +20,7 @@
 // invented; a provider transaction that fails validation is refused
 // here, before any key is used.
 import { isRecord, ownValue } from './guards';
+import { isBoundSwapCalldata } from './swap-calldata';
 import type { ChainId } from '../engine/boundary';
 import { lookupTransaction } from './tracker';
 import { evmClientForChain } from './adapters/token-balances';
@@ -113,6 +114,10 @@ export function normalizeSwapExecution(
   const to = ownValue(request, 'to');
   const data = ownValue(request, 'data');
   if (!isEvmAddress(to) || !isHexData(data)) return null;
+  // Lane B: execution-time calldata shape re-check — an empty,
+  // selector-only, or ERC-20 approve/transfer payload never
+  // reaches the signer, whatever the quote parser allowed.
+  if (!isBoundSwapCalldata(data)) return null;
   const value = asDecimalString(ownValue(request, 'valueBaseUnits'));
   if (value === null) return null;
   // Phase 4 (3A F6): the provider transaction must match the swap it

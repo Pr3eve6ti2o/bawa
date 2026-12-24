@@ -478,7 +478,7 @@ describe('payer page', () => {
     const exp = Math.floor(Date.now() / 1000) + 1800;
     const link =
       `/pay?chain=sol&to=${SOL_ADDRESS}&amount=25&token=${USDC_SOL}` +
-      `&dec=6&sym=USDC&label=SOL%20USDC%20payment&exp=${exp}&id=test-3`;
+      `&dec=6&sym=USDC&label=SOL%20USDC%20payment&exp=${exp}&iat=${exp - 1800}&id=test-3`;
     vi.mocked(fetchTokenBalance).mockResolvedValue({
       status: 'ok',
       data: {
@@ -514,7 +514,7 @@ describe('payer page', () => {
     const exp = Math.floor(Date.now() / 1000) + 1800;
     const link =
       `/pay?chain=sol&to=${SOL_ADDRESS}&amount=25&token=${USDC_SOL}` +
-      `&dec=6&sym=USDC&label=SOL%20USDC%20payment&exp=${exp}&id=test-3`;
+      `&dec=6&sym=USDC&label=SOL%20USDC%20payment&exp=${exp}&iat=${exp - 1800}&id=test-3`;
     vi.mocked(fetchTokenBalance).mockResolvedValue({
       status: 'ok',
       data: {

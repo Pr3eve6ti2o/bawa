@@ -4825,8 +4825,9 @@ export function SwapScreen() {
                     pinned — Velora to the live-fixture
                     AugustusSwapper, LI.FI to the published
                     LiFiDiamond for the source chain
-                    (wallet/lifi-diamond.ts). Calldata itself is
-                    still not decoded; that disclosure stays. */}
+                    (wallet/lifi-diamond.ts). Calldata is bound to
+                    the reviewed amount/recipient (swap-calldata.ts);
+                    facet internals stay provider-trusted. */}
                 <span className="block text-xs text-muted-foreground">
                   {execState.provider === 'velora'
                     ? 'Pinned Velora router — the contract the swap calls. The approval spender, the contract allowed to spend your token, is pinned to this same address. Bawa refuses any other router, and separately refuses any other approval spender.'

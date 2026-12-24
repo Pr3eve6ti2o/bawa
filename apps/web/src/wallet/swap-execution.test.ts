@@ -21,7 +21,7 @@ describe('normalizeSwapExecution', () => {
   const request = {
     to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
     valueBaseUnits: '100000000000000000',
-    data: '0xdeadbeef',
+    data: '0x736eac0b0000000000000000000000000000000000000000000000000000000000000000',
     gasLimitBaseUnits: '215013',
     gasPriceBaseUnits: '100579361',
     chainId: 1,
@@ -228,7 +228,7 @@ describe('unbounded execution fields (iter49)', () => {
   const request = {
     to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
     valueBaseUnits: '100000000000000000',
-    data: '0xdeadbeef',
+    data: '0x736eac0b0000000000000000000000000000000000000000000000000000000000000000',
     gasLimitBaseUnits: '215013',
     gasPriceBaseUnits: '100579361',
     chainId: 1,

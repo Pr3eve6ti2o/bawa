@@ -137,3 +137,79 @@ describe('signed payment links', () => {
     expect(checkPaymentLinkSignature(reversed).state).toBe('signed');
   });
 });
+
+describe('merchant identity pinning (Lane B)', () => {
+  function memoryStorage() {
+    const map = new Map<string, string>();
+    return {
+      getItem: (key: string) => map.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        map.set(key, value);
+      },
+      dump: () => [...map.values()].join(' '),
+    };
+  }
+  const paramsOf = (link: string) => new URL(link).searchParams;
+
+  it('strip-downgrade to unsigned hard-stops after a signed first sight', async () => {
+    const { checkPaymentIdentityPin, rememberPaymentIdentityPin } =
+      await import('./payment-link-signing');
+    const storage = memoryStorage();
+    const signed = signPaymentLink(SINGLE, derivePaymentSigningSeed(SEED));
+    // First sight: no pin yet, signed link is ok and pins.
+    expect(
+      checkPaymentIdentityPin(paramsOf(signed), check(signed), storage).state,
+    ).toBe('ok');
+    expect(
+      rememberPaymentIdentityPin(paramsOf(signed), check(signed), storage),
+    ).toBe(true);
+    // The stored pin carries no merchant name or address.
+    expect(storage.dump()).not.toContain('Test Merchant');
+    expect(storage.dump()).not.toContain('1A1zP1');
+    // Same merchant, signature stripped: downgrade.
+    expect(
+      checkPaymentIdentityPin(paramsOf(SINGLE), check(SINGLE), storage).state,
+    ).toBe('downgrade');
+    // The genuine signed link still passes.
+    expect(
+      checkPaymentIdentityPin(paramsOf(signed), check(signed), storage).state,
+    ).toBe('ok');
+  });
+
+  it('a different signing key for the same merchant is an identity change', async () => {
+    const { checkPaymentIdentityPin, rememberPaymentIdentityPin } =
+      await import('./payment-link-signing');
+    const storage = memoryStorage();
+    const signed = signPaymentLink(SINGLE, derivePaymentSigningSeed(SEED));
+    rememberPaymentIdentityPin(paramsOf(signed), check(signed), storage);
+    const impostor = signPaymentLink(
+      SINGLE,
+      derivePaymentSigningSeed(OTHER_SEED),
+    );
+    expect(check(impostor).state).toBe('signed');
+    expect(
+      checkPaymentIdentityPin(paramsOf(impostor), check(impostor), storage)
+        .state,
+    ).toBe('identity-change');
+    // Remembering never overwrites the first pin.
+    rememberPaymentIdentityPin(paramsOf(impostor), check(impostor), storage);
+    expect(
+      checkPaymentIdentityPin(paramsOf(signed), check(signed), storage).state,
+    ).toBe('ok');
+  });
+
+  it('first-seen unsigned and other merchants stay ok', async () => {
+    const { checkPaymentIdentityPin, rememberPaymentIdentityPin } =
+      await import('./payment-link-signing');
+    const storage = memoryStorage();
+    expect(
+      checkPaymentIdentityPin(paramsOf(SINGLE), check(SINGLE), storage).state,
+    ).toBe('ok');
+    const signed = signPaymentLink(SINGLE, derivePaymentSigningSeed(SEED));
+    rememberPaymentIdentityPin(paramsOf(signed), check(signed), storage);
+    const other = SINGLE.replace('Test+Merchant', 'Other+Shop');
+    expect(
+      checkPaymentIdentityPin(paramsOf(other), check(other), storage).state,
+    ).toBe('ok');
+  });
+});

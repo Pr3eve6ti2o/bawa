@@ -44,7 +44,11 @@ import { humanReasonMessage } from '../state/wallet-context';
 import { fetchTokenBalance } from '../wallet/adapters/token-balances';
 import type { AdapterTx } from '../wallet/adapters/types';
 import { buildBawaSendLink, buildPaymentUri } from '../wallet/payment-links';
-import { checkPaymentLinkSignature } from '../wallet/payment-link-signing';
+import {
+  checkPaymentIdentityPin,
+  checkPaymentLinkSignature,
+  rememberPaymentIdentityPin,
+} from '../wallet/payment-link-signing';
 import {
   PAYMENT_FIRST_CHECK_DEADLINE_MS,
   PAYMENT_POLL_BUDGET_MS,
@@ -162,6 +166,20 @@ export function PaymentPageScreen() {
     [searchParams],
   );
   const signedKeyId = signature.state === 'signed' ? signature.keyId : null;
+  // Lane B identity pin: a merchant this device has seen signed
+  // before cannot reappear unsigned (strip-downgrade) or under a
+  // different key (identity change) — both hard-stop below like an
+  // altered signature. First-seen links behave as before.
+  const identityPin = useMemo(
+    () => checkPaymentIdentityPin(searchParams, signature),
+    [searchParams, signature],
+  );
+  const identityBlocked = identityPin.state !== 'ok';
+  useEffect(() => {
+    if (!identityBlocked) {
+      rememberPaymentIdentityPin(searchParams, signature);
+    }
+  }, [searchParams, signature, identityBlocked]);
   // S6-07: the sandbox param is dev-only — a fake payment for the
   // E2E test. import.meta.env.DEV is false in production builds, so
   // a ?sandbox= link can never fake a payment on the live site.
@@ -189,10 +207,10 @@ export function PaymentPageScreen() {
     // parent effect runs after the child's, so writing the
     // status-less title here overwrote "Waiting — Pay …" on
     // mount and only a later status change restored it.
-    if (!parsed.ok || signature.state === 'altered') {
+    if (!parsed.ok || signature.state === 'altered' || identityBlocked) {
       document.title = 'Invalid payment link — Bawa Web Wallet';
     }
-  }, [parsed, signature]);
+  }, [parsed, signature, identityBlocked]);
 
   // Iter22: a payment link is a capability URL. The static shell's
   // canonical and og:url point at the home page, which would tell
@@ -227,10 +245,14 @@ export function PaymentPageScreen() {
     };
   }, []);
 
-  if (!parsed.ok || signature.state === 'altered') {
+  if (!parsed.ok || signature.state === 'altered' || identityBlocked) {
     const reason = signature.state === 'altered'
       ? 'This payment link was changed after it was created. Ask the merchant for a new link.'
-      : parsed.ok ? '' : parsed.reason;
+      : identityPin.state === 'downgrade'
+        ? 'This merchant\u2019s payment links are signed, but this link is not. Ask the merchant for a new link.'
+        : identityPin.state === 'identity-change'
+          ? 'This payment link is signed with a different key than this merchant used before. Ask the merchant for a new link.'
+          : parsed.ok ? '' : parsed.reason;
     return (
       <div className="pay-page min-h-dvh text-ink">
         <main className="pay-wrap mx-auto flex min-h-dvh w-full max-w-[460px] flex-col px-3 pb-3.5 pt-2.5">

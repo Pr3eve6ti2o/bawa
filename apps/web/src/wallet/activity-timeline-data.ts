@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 052d1b9b978cc5b6a12126a701373182cb475676 (through 2026-12-17). Days are calendar days (author date);
+// Source: git history at 47eaed21e42bdf13f8c77c5635e9b35086a00ac8 (through 2026-12-24). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,8 +12,8 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "052d1b9b978cc5b6a12126a701373182cb475676",
-  "generatedAt": "2026-12-17",
+  "generatedFrom": "47eaed21e42bdf13f8c77c5635e9b35086a00ac8",
+  "generatedAt": "2026-12-24",
   "days": [
     {
       "date": "2026-10-05",
@@ -990,6 +990,56 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
         {
           "label": "Token verification",
           "commits": 2
+        }
+      ]
+    },
+    {
+      "date": "2026-12-23",
+      "commits": 13,
+      "filesChanged": 70,
+      "insertions": 3191,
+      "deletions": 359,
+      "labels": [
+        {
+          "label": "Documentation",
+          "commits": 2
+        },
+        {
+          "label": "Swap",
+          "commits": 2
+        },
+        {
+          "label": "Captcha guides",
+          "commits": 1
+        },
+        {
+          "label": "P1.1: broadcast-unknown covers already-known…",
+          "commits": 1
+        }
+      ]
+    },
+    {
+      "date": "2026-12-24",
+      "commits": 17,
+      "filesChanged": 50,
+      "insertions": 15165,
+      "deletions": 2021,
+      "labels": [
+        {
+          "label": "Swap",
+          "commits": 2
+        },
+        {
+          "label": "Documentation",
+          "commits": 1
+        },
+        {
+          "label": "Fix CI bigint-buffer dist and passphrase unlock",
+          "commits": 1
+        },
+        {
+          "label": "Interface polish",
+          "commits": 1
         }
       ]
     }

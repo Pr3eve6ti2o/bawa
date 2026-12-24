@@ -74,6 +74,7 @@ import {
   RECEIVE_DISCOVERY_GAP_LIMIT,
   RECEIVE_DISCOVERY_HISTORY_PROBE_LIMIT,
   clearDiscoveredReceive,
+  isCandidateAddressUsed,
   maxDiscoveredIndex,
   mergeHistories,
   ownerReceiveAddresses,
@@ -4653,21 +4654,85 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         maxDiscoveredIndex(current.current.discoveredReceiveAddresses, chain),
       );
     }
-    if (!writeReceiveIndices(indices)) {
-      throw new Error('Could not save the new address on this device. Retry.');
-    }
-    update(previous => ({ ...previous, receiveIndices: indices }));
-    await refreshReceiveAddresses();
+    // Lane B cross-device reuse: the index counter is per-device,
+    // so the same phrase on another device re-issues the same
+    // index/address. Probe each candidate on-chain before issuing
+    // and skip indices already used (bounded by the discovery gap
+    // limit); skipped addresses join the discovered record below.
+    // A probe that cannot answer does not block creation — only
+    // definitive on-chain use skips an index. Devnet skips the
+    // probe (test addresses are expected to repeat).
+    const skippedUsed: Array<{
+      chain: ChainId;
+      index: number;
+      address: string;
+    }> = [];
     const out: Partial<Record<ChainId, string | null>> = {};
     let anyAddress = false;
-    for (const chain of unique) {
-      const address = current.current.receiveAddresses[chain];
-      const fresh =
-        address !== null && address !== undefined && address !== ''
-          ? address
-          : null;
-      out[chain] = fresh;
-      if (fresh !== null) anyAddress = true;
+    for (let attempt = 0; ; attempt += 1) {
+      if (!writeReceiveIndices(indices)) {
+        throw new Error('Could not save the new address on this device. Retry.');
+      }
+      update(previous => ({ ...previous, receiveIndices: { ...indices } }));
+      await refreshReceiveAddresses();
+      anyAddress = false;
+      for (const chain of unique) {
+        const address = current.current.receiveAddresses[chain];
+        const fresh =
+          address !== null && address !== undefined && address !== ''
+            ? address
+            : null;
+        out[chain] = fresh;
+        if (fresh !== null) anyAddress = true;
+      }
+      if (!anyAddress || devnetEnabledRef.current) break;
+      const { resolveAdapter } = await loadAdapters();
+      const usedChains: ChainId[] = [];
+      await Promise.all(
+        unique.map(async (chain) => {
+          const address = out[chain];
+          if (address === null || address === undefined) return;
+          if (
+            await isCandidateAddressUsed(resolveAdapter(chain), address)
+          ) {
+            usedChains.push(chain);
+          }
+        }),
+      );
+      if (usedChains.length === 0) break;
+      if (attempt >= RECEIVE_DISCOVERY_GAP_LIMIT) {
+        throw new Error(
+          'Every new payment address checked was already used. Look for older payments on the Receive screen, then retry.',
+        );
+      }
+      for (const chain of usedChains) {
+        const address = out[chain];
+        if (address !== null && address !== undefined) {
+          skippedUsed.push({
+            chain,
+            index: indices[chain] as number,
+            address,
+          });
+        }
+      }
+      if (usedChains.some((chain) => isEvmTxChain(chain))) {
+        let groupNext = 0;
+        for (const evmChain of EVM_TX_CHAINS) {
+          groupNext = Math.max(
+            groupNext,
+            nextReceiveIndex(evmChain, indices, indices[evmChain] ?? 0),
+          );
+        }
+        for (const evmChain of EVM_TX_CHAINS) indices[evmChain] = groupNext;
+      }
+      for (const chain of usedChains) {
+        if (isEvmTxChain(chain)) continue;
+        indices[chain] = nextReceiveIndex(
+          chain,
+          indices,
+          indices[chain] ?? 0,
+        );
+      }
     }
     if (anyAddress) {
       const selection = current.current.vaultAccount;
@@ -4677,6 +4742,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         if (entries !== undefined && entries.length > 0) {
           discovered[entryChain] = [...entries];
         }
+      }
+      for (const skipped of skippedUsed) {
+        discovered = withDiscoveredAddress(discovered, skipped.chain, {
+          index: skipped.index,
+          address: skipped.address,
+        });
       }
       for (const chain of unique) {
         const address = out[chain];
@@ -4707,7 +4778,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         });
     }
     return out;
-  }, [update, refreshReceiveAddresses, refreshBalances, refreshHistory]);
+  }, [update, refreshReceiveAddresses, refreshBalances, refreshHistory, loadAdapters]);
 
   // W-03 (receive discovery): scan one chain's receive indices past
   // the highest known one (the rotation index, or a previously

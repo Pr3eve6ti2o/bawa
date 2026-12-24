@@ -5,6 +5,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import {
   RECEIVE_DISCOVERY_GAP_LIMIT,
   clearDiscoveredReceive,
+  isCandidateAddressUsed,
   maxDiscoveredIndex,
   mergeHistories,
   ownerReceiveAddresses,
@@ -317,5 +318,61 @@ describe('stored discovery bounds (iter45)', () => {
     expect(
       read.eth?.some((entry) => entry.index > 100000),
     ).toBe(false);
+  });
+});
+
+describe('isCandidateAddressUsed (Lane B cross-device reuse)', () => {
+  const adapter = (balance: unknown, history: unknown) => ({
+    getBalance: async () => balance as never,
+    getHistory: async () => history as never,
+  });
+
+  it('used when the balance is non-zero or history exists', async () => {
+    expect(
+      await isCandidateAddressUsed(
+        adapter(
+          { status: 'ok', data: { valueBaseUnits: '5' } },
+          { status: 'ok', data: [] },
+        ),
+        'addr',
+      ),
+    ).toBe(true);
+    expect(
+      await isCandidateAddressUsed(
+        adapter(
+          { status: 'ok', data: { valueBaseUnits: '0' } },
+          { status: 'ok', data: [{ hash: 'x' }] },
+        ),
+        'addr',
+      ),
+    ).toBe(true);
+  });
+
+  it('unused when both reads are empty; unproven when reads fail', async () => {
+    expect(
+      await isCandidateAddressUsed(
+        adapter(
+          { status: 'ok', data: { valueBaseUnits: '0' } },
+          { status: 'ok', data: [] },
+        ),
+        'addr',
+      ),
+    ).toBe(false);
+    expect(
+      await isCandidateAddressUsed(
+        adapter({ status: 'unavailable' }, { status: 'unavailable' }),
+        'addr',
+      ),
+    ).toBe(false);
+    expect(await isCandidateAddressUsed(null, 'addr')).toBe(false);
+    const throwing = {
+      getBalance: async () => {
+        throw new Error('offline');
+      },
+      getHistory: async () => {
+        throw new Error('offline');
+      },
+    };
+    expect(await isCandidateAddressUsed(throwing, 'addr')).toBe(false);
   });
 });

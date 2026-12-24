@@ -20,6 +20,7 @@ import {
   broadcastStonfiOrderTon,
   signStonfiOrderTonOffline,
 } from './stonfi-signing';
+import { buildStonfiTonOrderTx } from './stonfi-quotes';
 
 const TEST_MNEMONIC =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
@@ -149,5 +150,31 @@ describe('broadcastStonfiOrderTon gating (Lane P2)', () => {
     expect(result.status).toBe('error');
     if (result.status === 'error') expect(result.reason).toContain('devnet');
     expect(fetchFn).not.toHaveBeenCalled();
+  });
+});
+
+describe('buildStonfiTonOrderTx gating (Lane B)', () => {
+  it('refuses to build provider-chosen message targets while unverified paths are off', async () => {
+    vi.stubEnv('VITE_ENABLE_UNVERIFIED_PATHS', '');
+    let created = false;
+    const result = await buildStonfiTonOrderTx(
+      {
+        fromChain: 'ton',
+        toChain: 'base',
+        quoteId: 'quote-1',
+        settlement: 'swap',
+        htlcHashingFunction: null,
+        fromAddress: TEST_TON_ADDRESS,
+        toAddress: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+      },
+      {
+        createClient: () => {
+          created = true;
+          throw new Error('must not be created');
+        },
+      },
+    );
+    expect(result.ok).toBe(false);
+    expect(created).toBe(false);
   });
 });
