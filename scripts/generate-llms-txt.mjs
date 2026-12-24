@@ -28,7 +28,7 @@ const read = (rel) => readFileSync(join(root, rel), "utf8");
 
 const llmsTxt = `# Bawa
 
-> Bawa is the AI Wallet Builder's wallet-engine and canonical-guide repository: one plain request should produce a real, buildable crypto wallet project. It is not a demonstrated full transaction wallet. Offline signing exists for 69 chains (65 EVM-transaction chains plus BTC, TRX, TON and SOL); mainnet broadcast is implemented for EVM chains behind the user's explicit Send tap. Watch-only is mainnet-only. Never describe documentation as implemented or untested features as working.
+> Bawa is the AI Wallet Builder's wallet-engine and canonical-guide repository: one plain request should produce a real, buildable crypto wallet project. It is not a demonstrated full transaction wallet. Offline signing exists for 69 chains (65 EVM-transaction chains plus BTC, TRX, TON and SOL); mainnet Send broadcast is implemented for EVM chains behind the user's explicit Send tap, and Swap execution broadcasts signed STON.fi orders to TON mainnet. Watch-only is mainnet-only. Never describe documentation as implemented or untested features as working.
 
 ## Start here
 

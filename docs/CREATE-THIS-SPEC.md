@@ -6,10 +6,12 @@ spec and an older guide section disagree, this spec wins for the items
 it covers, and the older section is listed as fixed or stale in the
 trace table (§17).
 
-**Current state (2026-12-16):** 95 chains supported (22 enabled by
-default, the rest reachable via Networks and Add Token), 88
+**Current state (2026-12-16; balance count and broadcast scope
+corrected 2026-12-24):** 95 chains supported (22 enabled by
+default, the rest reachable via Networks and Add Token), 94
 balance-verified, 34 history-verified, 33 payable, 69
-offline-signing chains with EVM-only broadcast, 56 devnet chains,
+offline-signing chains, EVM Send broadcast plus STON.fi TON swap
+broadcast, 56 devnet chains,
 registry export 95 chains / 191 RPC endpoints / 56 testnets / 23
 tokens. NFT lookup is wired on 40 chains (39 checked in the
 2026-12-15 live check; the count drops when a source does not
@@ -2027,8 +2029,10 @@ not available in this build. It needs a free Reown Cloud project ID,
 which has not been set up. No keys or funds are affected." — does not
 exist in the UI; the screen shows only the status row.)
 Restoration, if the owner ever wants it: create a free account at <https://cloud.reown.com>, create a
-project, copy the projectId into `VITE_WALLETCONNECT_PROJECT_ID`,
-and restore the deleted files from git history.
+project, restore the deleted files from git history, and re-add the
+`VITE_WALLETCONNECT_PROJECT_ID` variable those files read (removed
+from `.env.example` with the feature; setting it in the current
+build has no effect).
 
 **Branch deleted (2026-11-29, DECISIONS.md §55).** The
 `usable-lane-c-walletconnect` branch (tip `1cf3b3c`) was deleted —

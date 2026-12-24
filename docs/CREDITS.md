@@ -13,8 +13,13 @@ of relationship, and the distinction matters: a repo Bawa *uses* is a
 dependency or a called service; a repo Bawa *learns from* is a
 reference whose patterns were studied; a repo marked *study-only* was
 read and never bundled; and a repo marked *NOT adopted* was evaluated
-and deliberately not taken. GPL and AGPL entries are study-only and
-are never bundled; repos with no licence file are not reused — a
+and deliberately not taken. GPL and AGPL entries in the tables below
+are study-only and are never bundled into the wallet — with one
+disclosed exception outside these tables: the `captcha/` folder kept
+in the tree contains third-party GPL-3.0/AGPL-3.0 code (licence texts
+in `captcha/licenses/`); it is not part of the web or Android wallet
+build and the MIT licence does not cover it (see
+`THIRD-PARTY-NOTICES`). Repos with no licence file are not reused — a
 repository without a licence grants no permission to reuse its code,
 so "no licence file" is treated as "do not reuse", not as "free to
 use".

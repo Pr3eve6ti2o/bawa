@@ -22,6 +22,43 @@ Changes made: token values adapted to Bawa's surfaces; the
 expressive motion scheme is not used; monetary digits are never
 animated; reduced-motion preferences are respected.
 
-No other third-party material covered by this file is included.
-In particular, no Astryx, Hairline or 21st.dev code, figures or
-assets are included in Bawa.
+No Astryx, Hairline or 21st.dev code, figures or assets are
+included in Bawa.
+
+Other third-party material in this repository
+---------------------------------------------
+This file is not a complete licence inventory of every dependency;
+package licences live with their packages. The material below is
+vendored or bundled in this tree and is named here so the MIT
+licence at the root is not read as covering it:
+
+- captcha/ — third-party code under GPL-3.0 and AGPL-3.0; licence
+  texts in captcha/licenses/. The MIT licence does not cover it.
+- token-ui components vendored into apps/web/src/ui/ — MIT;
+  provenance in apps/web/src/ui/NOTICE.md, licence text in
+  apps/web/src/ui/LICENSE-token-ui.
+- Trust Wallet Core — web wallet-core 4.11.1 (npm package) and the
+  Android wallet-core 4.8.4 AAR/proto in apps/android/core/libs/;
+  upstream repository licence Apache-2.0, npm package licence MIT.
+  The upstream Apache-2.0 text and a NOTICE sit beside the Android
+  AAR (apps/android/core/libs/LICENSE-trust-wallet-core and
+  apps/android/core/libs/NOTICE.md).
+- Tether WDK starter UI components vendored under apps/android —
+  Apache-2.0 material; the pinned upstream licence text and a NOTICE
+  crediting Tether sit beside the vendored UI code
+  (apps/android/app/src/main/java/com/bawa/wallet/ui/LICENSE-wdk-starter-kotlin
+  and .../ui/NOTICE.md; see templates/android/UPSTREAM.md).
+- Fontsource fonts bundled into the web build (@fontsource/inter,
+  @fontsource/jetbrains-mono, @fontsource/noto-sans-sc,
+  @fontsource-variable/baloo-2, @fontsource-variable/noto-sans) —
+  SIL Open Font License 1.1; the copyright notices and licence texts
+  ship in the published site tree at FONT-LICENSES.txt
+  (apps/web/public/FONT-LICENSES.txt).
+- Chain/token logos and trademarks remain their owners'; a logo's
+  presence implies no endorsement. Provenance per source is in
+  docs/CREDITS.md.
+
+Attribution completion landed 2026-12-24 for the licence files
+beside the Android AAR and WDK material and the font notices in the
+published tree. The logo provenance audit is still open; until it
+lands, do not describe licensing as fully handled.

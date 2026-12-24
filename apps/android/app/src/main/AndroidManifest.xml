@@ -20,9 +20,9 @@
 
     <!-- T47: allowBackup="false" — this is a wallet. App data (including any
          future persisted watch-only data) must never leave the device in a
-         cloud backup or an adb backup. The starter currently keeps xpubs in
-         memory only; this closes the backup exfiltration path before any
-         persistence is added. networkSecurityConfig states the existing
+         cloud backup or an adb backup. Imported xpubs are persisted unencrypted
+         in app-private SharedPreferences; allowBackup=false keeps that
+         watch-only data out of cloud and adb backups. networkSecurityConfig states the existing
          posture explicitly: no cleartext traffic. INTERNET is declared for
          the Step 5/6 network stack, which makes live calls to keyless
          public sources. -->

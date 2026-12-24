@@ -133,7 +133,11 @@ Selection of the foundation does not waive its UI-only boundary or establish tha
 - Gradle 8.7 was chosen over the draft's 8.9 because 8.7 is the
   foundation's wrapper; the draft's 8.9 is unproven. (Update 2026-11-28, docs-audit-b: `:core` no longer assumes a non-existent AAR — Step 4, f9f312b, built the 4.8.4 AAR from source and wired it in.)
 - Delivered: the 14 screens (docs/14 §5.1) as watch-only Compose screens,
-  a watch-only ViewModel (xpubs in memory only; lock is a UI state only),
+  a watch-only ViewModel (xpubs in memory only at delivery; lock is a
+  UI state only — update 2026-12-24: imported xpubs are now saved
+  unencrypted in app-private SharedPreferences, `MODE_PRIVATE`, via
+  `data/WalletStore.kt`, so they survive restart; see
+  `apps/android/README.md`),
   a pure-Kotlin extended-key validator (base58check, checksum, private
   rejection, per-chain versions, R-01 point validation) and the derivation
   policy (BTC m/84'/0'/0'/0/i, ETH m/44'/60'/0'/0/i, TRX m/44'/195'/0'/0/i;
