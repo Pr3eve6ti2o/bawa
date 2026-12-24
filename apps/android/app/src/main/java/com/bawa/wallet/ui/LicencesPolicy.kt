@@ -7,16 +7,15 @@ package com.bawa.wallet.ui
  * and are loaded at tap time, never printed on a list
  * row).
  *
- * The Upstream entry is the MIT attribution the licence gate
- * requires (LICENCE-GATE.md §2.3): Gem Wallet's MIT core
+ * The Gem Wallet entry is the MIT attribution the licence
+ * requires: Gem Wallet's MIT core
  * supplied this app's chain data (57 chains — derivation
  * paths, chain metadata, explorer templates; see
  * chains/ImportedChainData.kt). The other entries are the
  * third-party attributions already recorded in the repo
  * (app/libs/FONT-PROVENANCE.md, ICON-PROVENANCE.md,
- * PROVENANCE.md). No entry carries a Upstream endpoint, Upstream
- * branding, or any Upstream service — the data taken is MIT
- * core data only.
+ * PROVENANCE.md). No entry carries an upstream endpoint,
+ * branding, or service — the data taken is MIT core data only.
  */
 object LicencesPolicy {
 
@@ -46,8 +45,8 @@ object LicencesPolicy {
             note = "Chain data from Gem Wallet's MIT-licensed core " +
                 "(gemwalletcom/wallet, commit cc33f7cd): derivation " +
                 "paths, chain metadata and explorer templates for " +
-                "57 chains. No Upstream code, branding, endpoints or " +
-                "services are used in this app.",
+                "57 chains. No upstream app code, branding, endpoints " +
+                "or services are used in this app.",
         ),
         Entry(
             title = "Inter",
