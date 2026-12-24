@@ -2,7 +2,8 @@
 //
 // A payment page is only honest on a chain the payer page can CHECK:
 // the watcher reads recent history (native + EVM tokens) or the
-// confirmed token balance (SPL / Jetton / TRC-20). A chain with no
+// token balance (SPL / Jetton / TRC-20 — detection only, never
+// marked complete; the merchant verifies on-chain). A chain with no
 // working watch would leave the payer staring at "Couldn't check the
 // payment right now" forever — the defect class S6-04 fixes — so the
 // merchant picker is gated on this set, not on receive support (all
@@ -77,7 +78,8 @@ export function payableSpendability(chain: ChainId): PayableSpendability {
 /**
  * How a TOKEN payment on this chain is watched. 'history' = token
  * history (EVM, and Starknet via starknet_getEvents); 'balance' =
- * confirmed token balance (SPL / Jetton / TRC-20, mainnet only);
+ * token balance detection (SPL / Jetton / TRC-20, mainnet only —
+ * detected, never confirmed or marked complete on the page);
  * 'native-only' = no token watch exists, so only the native coin can
  * be taken on this chain (BTC / LTC / DOGE, Aptos — no Aptos tokens
  * are registered — and TRX / TON in devnet,

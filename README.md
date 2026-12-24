@@ -66,6 +66,8 @@ The project is written to `generated/<profile-id>`, with a JSON report. See [WAL
 
 For Android, run `node scripts/generate-project.mjs android-wallet`. You need JDK 17 and Android SDK 35 to build it.
 
+Payment pages work on the **33 payable chains** — the chains the payer page can actually check. Other chains can receive, but a page that cannot be checked would leave the payer staring at an error, so they are named as unavailable instead of listed. Token payments are watched by token history on EVM chains and Starknet, by confirmed balance for SPL / Jetton / TRC-20 tokens (a weaker proof than a confirmed transaction — the guide says never to call it confirmation). Balance-detected token payments (SPL, Jetton and TRC-20) are never marked complete: detection from a balance is not confirmation, so the payer page shows "Detected — verify on-chain" (never Paid, and no return redirect) and you verify those on-chain yourself before fulfilling. Native-only on BTC, LTC, DOGE, Aptos, Sui and Provenance. In devnet, pages are limited to BTC, Ethereum Sepolia, TRON Nile and TON testnet, and are labelled test pages — never share one as a real payment.
+
 If you use an AI agent, give it the prompts in [Build with prompts](docs/BUILD-WITH-PROMPTS.md).
 
 ## Free vs Paid

@@ -35,7 +35,7 @@ const REAL_COLOR_MIXES = [
   'color-mix(in oklab, var(--ring) 50%, transparent)',
 ];
 
-test('1E-F28: the allow-set is 28 hex literals + 1 functional form', () => {
+test('1E-F28: the allow-set is 30 hex literals + 1 functional form', () => {
   // 22 -> 21 in 7ffd85a8 (gated UI decisions), which removed the
   // #FFE9E4 QR Poster subtitle literal; this pin was not moved with
   // it and failed in CI (run 48851317367). 21 -> 25 in iteration 68
@@ -44,7 +44,10 @@ test('1E-F28: the allow-set is 28 hex literals + 1 functional form', () => {
   // (2026-12-24): Tailwind white/70 and shadow alpha forms the
   // minifier emits (#FFFFFFB3, #00000040, #00000014), framework
   // internals in the same class as #FFF and #0000001A.
-  assert.equal(allowed.size, 28);
+  // 28 -> 30 in the Lane A merge (2026-12-24): the --pay-black
+  // (#000) and --pay-backdrop (#201C18) root tokens; the literals
+  // sit in :root, their uses stay inside .pay-page rules.
+  assert.equal(allowed.size, 30);
   assert.equal(allowedFunctional.size, 1);
   assert.ok(allowedFunctional.has('rgb(from red r g b)'));
 });

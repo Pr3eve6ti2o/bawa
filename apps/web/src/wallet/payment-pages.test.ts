@@ -614,15 +614,43 @@ describe('payment status machine', () => {
     expect(missing.status).toBe('settling');
     expect(missing.autoRedirectAllowed).toBe(false);
     // Hash-less balance-watch rows have no verdict to fetch and no
-    // synthetic timestamp: the adapter status still rules there.
+    // synthetic timestamp. Detection is not confirmation (README):
+    // even stamped 'confirmed' by a watcher, a balance-detected
+    // token payment never completes, never auto-redirects, and
+    // reads "Detected — verify on-chain".
     const balanceWatch = derivePaymentStatus(
       ethUsdcParams({ expiresAtMs: null }),
-      [tx({ hash: '', amountBaseUnits: '25000000', timestamp: null })],
+      [tx({ hash: '', amountBaseUnits: '25000000', timestamp: null, status: 'confirmed', detection: 'balance' })],
       NOW,
       new Map(),
     );
-    expect(balanceWatch.status).toBe('completed');
+    expect(balanceWatch.status).toBe('settling');
+    expect(balanceWatch.balanceDetected).toBe(true);
+    expect(balanceWatch.autoRedirectAllowed).toBe(false);
     expect(balanceWatch.completingTx?.timestamp).toBeNull();
+    expect(
+      paymentStatusLabel(balanceWatch.status, false, false, balanceWatch.balanceDetected),
+    ).toBe('Detected — verify on-chain');
+    // The shape backstop: a caller that forgets the provenance
+    // flag still cannot complete on a hash-less, timestamp-less
+    // token row.
+    const unflagged = derivePaymentStatus(
+      ethUsdcParams({ expiresAtMs: null }),
+      [tx({ hash: '', amountBaseUnits: '25000000', timestamp: null, status: 'confirmed' })],
+      NOW,
+      new Map(),
+    );
+    expect(unflagged.status).toBe('settling');
+    expect(unflagged.balanceDetected).toBe(true);
+    // Overpayment by balance is settling too, never overpaid.
+    const over = derivePaymentStatus(
+      ethUsdcParams({ expiresAtMs: null }),
+      [tx({ hash: '', amountBaseUnits: '30000000', timestamp: null, status: 'confirmed', detection: 'balance' })],
+      NOW,
+      new Map(),
+    );
+    expect(over.status).toBe('settling');
+    expect(over.autoRedirectAllowed).toBe(false);
   });
 
   it('a reorged verdict revokes a success state (C-M07)', () => {
@@ -2787,19 +2815,22 @@ describe('iter10 A13/A14/A15/A16/A18 (preview)', () => {
     expect(parseMultiPaymentPageLink(new URL(paddedOpt).search).ok).toBe(false);
   });
 
-  it('A15: balance-watch completion first seen after expiry is seen-late, never plain Paid', () => {
+  it('A15: balance-watch detection first seen after expiry is seen-late, never Paid', () => {
     const params = ethUsdcParams({ expiresAtMs: NOW });
     const result = derivePaymentStatus(
       params,
-      [tx({ hash: '', amountBaseUnits: '25000000', timestamp: null })],
+      [tx({ hash: '', amountBaseUnits: '25000000', timestamp: null, detection: 'balance' })],
       NOW + 60_000,
     );
-    expect(result.status).toBe('completed');
+    // Balance detection never completes, in time or late.
+    expect(result.status).toBe('settling');
+    expect(result.balanceDetected).toBe(true);
+    expect(result.autoRedirectAllowed).toBe(false);
     expect(result.paidLate).toBe(true);
     expect(result.paidLateObserved).toBe(true);
     expect(
-      paymentStatusLabel(result.status, result.paidLate, result.paidLateObserved),
-    ).toBe('Paid (seen after expiry)');
+      paymentStatusLabel(result.status, result.paidLate, result.paidLateObserved, result.balanceDetected),
+    ).toBe('Detected — verify on-chain');
     const inTime = derivePaymentStatus(
       params,
       [tx({ hash: '', amountBaseUnits: '25000000', timestamp: null })],

@@ -73,6 +73,8 @@ export const allowed = new Set([
   '#0000', // Transparent: shadow/ring defaults and the preflight button reset.
   '#0000001A', // Default shadow colour in the unused `.shadow` utility rule.
   '#FFF', // Default `--tw-ring-offset-color`; no element uses a ring offset.
+  '#000', // --pay-black root token (Lane A); used only via .pay-page rules.
+  '#201C18', // --pay-backdrop root token (Lane A); used only via .pay-page rules.
   '#FFFFFFB3', // Tailwind white/70 opacity utility, minified alpha form.
   '#00000040', // Tailwind shadow-2xl default shadow colour.
   '#00000014', // Tailwind shadow default shadow colour.

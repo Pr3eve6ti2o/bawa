@@ -202,14 +202,18 @@ test('engine never imports wallet, state or screens', () => {
 
 test('the mnemonic is yielded only to signing and derivation callers', () => {
   // withMnemonicAsync is the only function that yields the mnemonic,
-  // and only four callers use it — each keeps the mnemonic inside
+  // and only five callers use it — each keeps the mnemonic inside
   // the closure: screens/send.tsx signs the send offline,
   // screens/swap.tsx signs a STON.fi TON order offline,
   // state/wallet-context.tsx derives receive addresses and exports
-  // an account xpub (public values only out), and wallet/api-key.ts
+  // an account xpub (public values only out), wallet/api-key.ts
   // derives/verifies the per-phrase API key (HKDF over the seed,
-  // seed bytes wiped inside the closure). A fifth caller — e.g. a
-  // balance or history path — fails.
+  // seed bytes wiped inside the closure), and
+  // wallet/payment-link-signing.ts derives the payment-link signing
+  // seed and signs the link (seed and signing seed wiped inside
+  // the closure; P3 signed links — this pin was not moved with it
+  // and failed CI). A sixth caller — e.g. a balance or history
+  // path — fails.
   const callers = [];
   for (const file of ALL_FILES) {
     if (rel(file) === join('wallet', 'vault.ts')) continue; // the definition
@@ -218,7 +222,7 @@ test('the mnemonic is yielded only to signing and derivation callers', () => {
   }
   assert.deepEqual(
     callers.sort(),
-    ['screens/send.tsx', 'screens/swap.tsx', 'state/wallet-context.tsx', 'wallet/api-key.ts'].sort(),
+    ['screens/send.tsx', 'screens/swap.tsx', 'state/wallet-context.tsx', 'wallet/api-key.ts', 'wallet/payment-link-signing.ts'].sort(),
     `withMnemonicAsync caller: ${callers.join(', ')}`,
   );
 });

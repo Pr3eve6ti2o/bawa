@@ -83,8 +83,10 @@ describe('globals.css', () => {
     // used only inside that media query. No further literal may
     // be added without a recorded decision in docs/DECISIONS.md.
     // Wallet-shell rules only; .pay-page literals are pinned below.
+    // #000/#201C18/#FFF here are the --pay-* root tokens (Lane A
+    // merge); their uses stay inside .pay-page rules.
     expect(hexPalette(shellRules)).toBe(
-      '#011F29 #023139 #0F5A33 #111111 #177245 #2A4A52 #2B2B2B #3F3D37 #5B5850 #6B7280 #8F1D12 #9CA3AF #A32E16 #A7C4C1 #B42318 #C23A1D #E7F3EA #F76847 #FF6B4A #FFD93B #FFFDF7',
+      '#000 #011F29 #023139 #0F5A33 #111111 #177245 #201C18 #2A4A52 #2B2B2B #3F3D37 #5B5850 #6B7280 #8F1D12 #9CA3AF #A32E16 #A7C4C1 #B42318 #C23A1D #E7F3EA #F76847 #FF6B4A #FFD93B #FFF #FFFDF7',
     );
     // Payment-page literals, light and dark, enumerated exactly so a
     // new colour there is a deliberate, reviewed addition.
