@@ -180,7 +180,7 @@ function main() {
   // re-decided and all three move together.
   const ANDROID_ENGINE_VERSION = '4.8.4';
   const derivationPolicy = readText('apps/android/app/src/main/java/com/bawa/wallet/ui/AboutPolicy.kt');
-  const engineVersionMatch = derivationPolicy.match(/ENGINE_VERSION\s*=\s*"([0-9.]+)"/);
+  const engineVersionMatch = derivationPolicy.match(/WalletCore ([0-9]+\.[0-9]+\.[0-9]+)/);
   if (!engineVersionMatch) {
     fail('apps/android/app/src/main/java/com/bawa/wallet/ui/AboutPolicy.kt: WalletCore version not found');
   } else if (engineVersionMatch[1] !== ANDROID_ENGINE_VERSION) {
