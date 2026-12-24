@@ -136,11 +136,15 @@ class RegistryParsingTest {
     }
 
     @Test
-    fun testnetsAreFourWithDevnetNames() {
+    fun testnetsAreFiftySixWithDevnetNamesFirst() {
+        // The 2026-12-24 registry sync grew the export from the
+        // original 4 testnets to 56; the first four keep their
+        // devnet names and order.
         val testnets = registry().testnets
+        assertEquals(56, testnets.size)
         assertEquals(
             listOf("Bitcoin testnet4", "Ethereum Sepolia", "TRON Nile", "TON testnet"),
-            testnets.map { it.devnetName }
+            testnets.take(4).map { it.devnetName }
         )
         assertEquals(
             "https://mempool.space/testnet4/api",

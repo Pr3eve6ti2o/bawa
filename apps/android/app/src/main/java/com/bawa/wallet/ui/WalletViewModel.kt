@@ -125,11 +125,11 @@ class WalletViewModel(
     private val _currentScreen = MutableStateFlow(Screen.Welcome)
     val currentScreen: StateFlow<Screen> = _currentScreen.asStateFlow()
 
-    /** All 87 mainnet chains from the registry, in export order; empty when no registry was loaded. */
+    /** All 95 mainnet chains from the registry, in export order; empty when no registry was loaded. */
     val registryChains: StateFlow<List<ChainRecord>> =
         MutableStateFlow(chainRegistry?.allChains.orEmpty()).asStateFlow()
 
-    /** The 4 testnets from the registry; empty when no registry was loaded. */
+    /** The 56 testnets from the registry; empty when no registry was loaded. */
     val registryTestnets: StateFlow<List<TestnetRecord>> =
         MutableStateFlow(chainRegistry?.testnets.orEmpty()).asStateFlow()
 
