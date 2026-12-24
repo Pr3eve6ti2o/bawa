@@ -2850,15 +2850,16 @@ describe('iter10 A13/A14/A15/A16/A18 (preview)', () => {
     );
     expect(unknownAge.status).toBe('settling');
     expect(unknownAge.autoRedirectAllowed).toBe(false);
-    // Known-age link: the fresh address was empty at iat, so the
-    // same balance-watch row still completes.
+    // Known-age link: Lane A (already in main) is stricter still —
+    // a balance-watch row never completes any link, known-age or not.
     const knownAge = derivePaymentStatus(
       ethUsdcParams({ expiresAtMs: null }),
       [row],
       NOW,
       new Map(),
     );
-    expect(knownAge.status).toBe('completed');
+    expect(knownAge.status).toBe('settling');
+    expect(knownAge.autoRedirectAllowed).toBe(false);
   });
 
   it('A16/A18: copy text explains tolerance, as-of and failed attempts', () => {
