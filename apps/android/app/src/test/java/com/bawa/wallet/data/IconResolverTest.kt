@@ -24,7 +24,7 @@ class IconResolverTest {
     @Test
     fun everyChainResolvesToAnExistingAsset() {
         val chains = registry().allChains
-        assertEquals(87, chains.size)
+        assertEquals(95, chains.size)
         for (chain in chains) {
             val path = ChainIconResolver.assetPathFor(chain.id)
             assertNotNull("no logo mapping for ${chain.id}", path)
@@ -47,7 +47,7 @@ class IconResolverTest {
     @Test
     fun everyTokenSymbolResolvesToAnExistingAsset() {
         val symbols = tokens().allTokens.map { it.symbol }.toSet()
-        assertEquals(11, symbols.size)
+        assertEquals(12, symbols.size)
         for (symbol in symbols) {
             val path = TokenIconResolver.assetPathFor(symbol)
             assertNotNull("no logo mapping for $symbol", path)

@@ -46,7 +46,7 @@ class RegistryDriftTest {
 
         val bundledChains = File(root, "apps/android/app/src/main/assets/icons/chains").listFiles()
             ?.filter { it.extension == "webp" }.orEmpty()
-        assertEquals(87, bundledChains.size)
+        assertEquals(95, bundledChains.size)
         for (bundled in bundledChains) {
             val canonical = File(chainsDir, bundled.name)
             assertTrue("no canonical source for ${bundled.name}", canonical.isFile)

@@ -29,15 +29,15 @@ It contains a build guide, an example web wallet, an Android starter and scripts
 
 The web wallet lists 95 chains: 22 enabled by default and 73 expanded, reachable through Networks and Add Token. Verification is per operation, not one number: 94 chains are balance-verified as declared, 34 are history-verified, 33 are payable and 69 support offline signing as defined in the [capability map](docs/CAPABILITY-MAP.md). What works differs by chain, so check that map before you rely on one.
 
-The Android starter bundles an older chain list from 2026-12-03: 87 chains, 174 RPC endpoints, 4 testnets and 22 default tokens.
+The Android starter bundles the same registry export: 95 chains, 191 RPC endpoints, 56 testnets and 23 default tokens (synced 2026-12-24).
 
 What the web wallet does today, in short:
 
 - Create or import a wallet, watch-only wallets, and EVM private-key import.
 - Balances, prices and history from public endpoints. A loading balance never shows a false $0.00.
-- Receive with a QR card. Send with offline signing on 69 chains; sending to the network works on EVM chains only.
+- Receive with a QR card. Send with offline signing on 69 chains; sending to the network (broadcast) works on the 65 EVM chains only. The other 4 signing chains (BTC, TRX, TON, SOL) are sign-only.
 - Swap quotes from LI.FI, Velora and STON.fi, with offline signing. A funded swap is not verified yet.
-- Payment pages on 33 payable chains, with a fresh address per page. The payer needs no wallet. There is no Bawa server, no server API and no webhooks: nothing calls your system back. The API key identifies your phrase for your records and a future server API; it gates nothing server-side today, is never inside a payment link, and regenerating it does not revoke links already shared. Payment links are not signed, so anyone with a link can open it and the merchant name on a page proves nothing.
+- Payment pages on 33 payable chains, with a fresh address per page. Of those 33, 23 also sign and broadcast; that 23 is a payable subset, not the Send total (69 sign, 65 EVM broadcast). The payer needs no wallet. There is no Bawa server, no server API and no webhooks: nothing calls your system back. The API key identifies your phrase for your records and a future server API; it gates nothing server-side today, is never inside a payment link, and regenerating it does not revoke links already shared. Payment links are not signed, so anyone with a link can open it and the merchant name on a page proves nothing.
 - 56 devnet chains for testing.
 
 Details, limits and what is not checked are in the [capability map](docs/CAPABILITY-MAP.md).
@@ -119,7 +119,7 @@ Key names are in [apps/web/.env.example](apps/web/.env.example). Any `VITE_*` va
 - The recovery phrase is encrypted in your browser. **A password is optional. Without one, the encryption gives no real protection.**
 - **Passphrase policy:** BIP-39, 24 words, empty BIP-39 passphrase. The same phrase with a different passphrase is a different wallet — record the recorded BIP-39 passphrase policy with the phrase. If a restored wallet looks empty, re-derive your recorded first address with the recorded path and policy; do not conclude the funds were never sent to that address, and never re-fund a guess.
 - Watch-only wallets cannot sign.
-- Signing works on 69 chains. Send broadcast works only on EVM chains (Ethereum and compatible chains), and only when you press Send. Swap execution can also broadcast a TON order through STON.fi.
+- Signing works on 69 chains. Send broadcast works only on the 65 EVM chains (Ethereum and compatible chains), and only when you press Send. Do not quote 23 as the Send total: 23 is only the sign-and-broadcast subset within the 33 payable payment chains. Swap execution can also broadcast a TON order through STON.fi.
 - One live mainnet send is recorded, on OP Mainnet on 2026-11-29. Funded swaps and card purchases are not verified.
 - Recovery has never been rehearsed.
 

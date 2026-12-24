@@ -22,7 +22,8 @@ object TokenIconResolver {
         "UNI" to "icons/tokens/uni.webp",
         "WBTC" to "icons/tokens/wbtc.webp",
         "WETH" to "icons/tokens/weth.webp",
-        "USDT0" to "icons/tokens/usdt0.webp"
+        "USDT0" to "icons/tokens/usdt0.webp",
+        "ETH" to "icons/chains/ethereum.webp"
     )
 
     private val aliases: Map<String, String> = mapOf(
