@@ -7,7 +7,7 @@
 # and the spotless/ktlint tooling versions for practice #46 (config only).
 [versions]
 agp = "8.9.3"  # FINAL: SDK 36 (Play requires target 36)
-kotlin = "2.0.21"
+kotlin = "2.5.0"
 ksp = "2.0.21-1.0.28"
 composeBom = "2024.12.01"
 coreKtx = "1.15.0"
