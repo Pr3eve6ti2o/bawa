@@ -248,6 +248,12 @@ function parseMempoolHistory(
             ? outToOthers.toString()
             : outToSelf.toString(),
       counterparty,
+      // A4/A7: outputs to this address are aggregated above
+      // (outToSelf sums every output paying it), so one row per
+      // transaction already carries the full received amount and
+      // the recipient is proven, not stamped.
+      recipient: direction === 'in' ? address : null,
+      tokenContract: null,
       timestamp: Number.isFinite(blockTime) ? blockTime * 1000 : null,
       status: confirmed ? 'confirmed' : 'pending',
       explorerUrl: `${explorerBaseUrl}/tx/${encodeURIComponent(txid)}`,

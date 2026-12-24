@@ -28,6 +28,14 @@ vi.mock('../wallet/api-key', async (importOriginal) => {
   };
 });
 
+// Signed links: vault signing is mocked like deriveApiKeyForVault;
+// the real Ed25519 path is covered in payment-link-signing.test.ts.
+vi.mock('../wallet/payment-link-signing', () => ({
+  signPaymentLinkForVault: vi.fn(async (link: string) =>
+    link + '&pk=testpk&kid=testkid&sig=testsig',
+  ),
+}));
+
 vi.mock('../wallet/prices', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../wallet/prices')>();
   return {
@@ -126,6 +134,7 @@ async function mount(initialEntry = '/pay/create') {
 
 beforeEach(() => {
   globalThis.localStorage?.removeItem(PAYMENT_PAGE_RECORDS_KEY);
+  globalThis.sessionStorage?.removeItem('bawa:pay-draft');
   vi.clearAllMocks();
 });
 
@@ -323,6 +332,7 @@ describe('payment create wizard', () => {
       const linkInput = document.querySelector<HTMLInputElement>('#payment-page-link');
       expect(linkInput?.value).toContain('/pay?');
       expect(linkInput?.value).toContain('mode=multi');
+      expect(linkInput?.value).toContain('sig=testsig');
       expect(linkInput?.value).toContain('label=S6+test+payment');
       expect(linkInput?.value).toContain(`aevm=${encodeURIComponent(ETH_ADDRESS)}`);
       expect(createFreshReceiveAddresses).toHaveBeenCalledTimes(1);
@@ -494,8 +504,10 @@ describe('payment create wizard', () => {
     // not reached here — the ready state for the batch is covered by
     // the two-chain test above (valid fixtures) and by the live
     // all-mode probe. What this test proves is the batching itself:
-    // all-mode creation makes exactly one address call, carrying the
-    // full page-chain list, instead of one refresh per chain.
+    // all-mode creation makes one batched address call per attempt,
+    // carrying the full page-chain list, instead of one refresh per
+    // chain. Iter40: an invalid batch is retried once (the mock
+    // batch is invalid for the non-EVM chains, so both attempts run).
     const { createFreshReceiveAddresses } = setWallet();
     const { cleanup } = await mount();
     try {
@@ -513,7 +525,7 @@ describe('payment create wizard', () => {
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 50));
       });
-      expect(createFreshReceiveAddresses).toHaveBeenCalledTimes(1);
+      expect(createFreshReceiveAddresses).toHaveBeenCalledTimes(2);
       const arg = createFreshReceiveAddresses.mock.calls[0]?.[0] as string[];
       expect(arg.length).toBeGreaterThan(1);
       expect(new Set(arg).size).toBe(arg.length);
@@ -772,6 +784,242 @@ describe('payment create step 2 actions', () => {
       expect(bar?.className).toContain('desktop:bottom-0');
       expect(bar?.textContent).toContain('Create payment page');
       expect(bar?.textContent).toContain('Back');
+    } finally {
+      await cleanup();
+    }
+  });
+});
+
+describe('iter15 create wizard end-to-end', () => {
+  async function setInput(id: string, value: string): Promise<void> {
+    await act(async () => {
+      const input = document.querySelector<HTMLInputElement>(`#${id}`);
+      const setter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        'value',
+      )?.set;
+      setter?.call(input, value);
+      input?.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+
+  async function clickButton(button: HTMLButtonElement | undefined): Promise<void> {
+    await act(async () => {
+      button?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await waitTick();
+  }
+
+  function stepperButton(label: string): HTMLButtonElement | undefined {
+    return Array.from(
+      document.querySelectorAll<HTMLButtonElement>('nav button'),
+    ).find((button) => button.textContent?.includes(label));
+  }
+
+  it('specific create: chains enabled, no expiry, exact snippet, stepper returns to ready', async () => {
+    const setChainEnabled = vi.fn();
+    setWallet({ setChainEnabled });
+    const { cleanup } = await mount();
+    try {
+      await goToStep2();
+      await chooseSpecificMode();
+      await expandChain('Ethereum');
+      await expandChain('Base');
+      const ethNative = document.querySelector<HTMLInputElement>(
+        'input[aria-label="Ethereum · ETH · Native coin"]',
+      );
+      const baseNative = document.querySelector<HTMLInputElement>(
+        'input[aria-label="Base · ETH · Native coin"]',
+      );
+      await act(async () => {
+        ethNative?.click();
+        baseNative?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      await fillAmountAndLabel('0.01', 'Iter15 specific');
+      await clickButton(buttonByText('Create payment page'));
+      expect(document.body.textContent).toContain('Payment page ready');
+      expect(setChainEnabled).toHaveBeenCalledWith('eth', true);
+      expect(setChainEnabled).toHaveBeenCalledWith('base', true);
+      const link = document.querySelector<HTMLInputElement>('#payment-page-link')?.value ?? '';
+      const params = new URL(link).searchParams;
+      expect(params.get('exp')).toBeNull();
+      expect(params.get('all')).toBeNull();
+      expect(params.getAll('opt')).toHaveLength(2);
+      expect(params.get('ref')).toMatch(/^ORD-/);
+      expect(document.body.textContent).toContain('Link active · no expiry');
+      // Snippet is valid HTML that decodes to the exact link.
+      await clickButton(
+        document.querySelector<HTMLButtonElement>('button[aria-controls="pay-embed-body"]') ??
+          undefined,
+      );
+      const snippet =
+        document.querySelector<HTMLTextAreaElement>('#payment-website-snippet')?.value ?? '';
+      expect(snippet).toBe(
+        `<a href="${link.replace(/&/g, '&amp;')}">Pay with crypto</a>`,
+      );
+      const host = document.createElement('div');
+      host.innerHTML = snippet;
+      expect(host.querySelector('a')?.href).toBe(link);
+      // Back to step 2, then the stepper returns to the ready page
+      // with the same link (no second creation).
+      await clickButton(stepperButton('Chains & tokens'));
+      expect(buttonByText('Create payment page')).not.toBeUndefined();
+      await clickButton(stepperButton('Embed & share'));
+      expect(document.querySelector<HTMLInputElement>('#payment-page-link')?.value).toBe(link);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('purchase tol=37 is visible, truthfully labelled, and options validate before create', async () => {
+    setWallet();
+    const { cleanup } = await mount('/pay/create?chain=eth&amount=0.01&label=Tol+mug&tol=37');
+    try {
+      // Step 2 directly, optional details open (tol applied visibly).
+      expect(document.querySelector<HTMLElement>('#pay-options-body')?.hidden).toBe(false);
+      const tolerance = document.querySelector<HTMLSelectElement>('#payment-tolerance');
+      expect(tolerance?.value).toBe('37');
+      expect(tolerance?.selectedOptions[0]?.textContent).toContain('0.37%');
+      await setInput('payment-redirect', 'http://example.invalid/thanks');
+      await setInput('payment-support', 'not a contact');
+      expect(document.body.textContent).toContain(
+        'Return URL must be an https:// link with no sign-in details.',
+      );
+      expect(document.body.textContent).toContain(
+        'Support must be an https:// link or an email.',
+      );
+      expect(buttonByText('Create payment page')?.disabled).toBe(true);
+      await setInput('payment-redirect', 'https://example.invalid/thanks?order=15');
+      await setInput('payment-support', 'help@example.invalid');
+      await setInput('payment-reference', 'ORD-15');
+      await setInput('payment-merchant-name', 'Test Merchant');
+      expect(buttonByText('Create payment page')?.disabled).toBe(false);
+      await clickButton(buttonByText('Create payment page'));
+      const link = document.querySelector<HTMLInputElement>('#payment-page-link')?.value ?? '';
+      const params = new URL(link).searchParams;
+      expect(params.get('tol')).toBe('37');
+      expect(params.get('ref')).toBe('ORD-15');
+      expect(params.get('name')).toBe('Test Merchant');
+      expect(params.get('redir')).toBe('https://example.invalid/thanks?order=15');
+      expect(params.get('support')).toBe('help@example.invalid');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('auto=1 creates a valid purchase at once, but never mid-fix', async () => {
+    const valid = setWallet();
+    const first = await mount('/pay/create?chain=eth&amount=0.01&label=Auto+mug&auto=1');
+    try {
+      await waitTick();
+      await waitTick();
+      expect(document.body.textContent).toContain('Payment page ready');
+      expect(valid.createFreshReceiveAddresses).toHaveBeenCalledTimes(1);
+    } finally {
+      await first.cleanup();
+    }
+    const invalid = setWallet();
+    const second = await mount('/pay/create?chain=eth&amount=0.01&auto=1');
+    try {
+      await waitTick();
+      // Fixing the missing label must not create on the first
+      // valid keystroke; the merchant creates by hand.
+      await fillAmountAndLabel('0.01', 'I');
+      await waitTick();
+      expect(document.body.textContent).not.toContain('Payment page ready');
+      expect(invalid.createFreshReceiveAddresses).not.toHaveBeenCalled();
+      expect(buttonByText('Create payment page')?.disabled).toBe(false);
+      await clickButton(buttonByText('Create payment page'));
+      expect(document.body.textContent).toContain('Payment page ready');
+      expect(invalid.createFreshReceiveAddresses).toHaveBeenCalledTimes(1);
+    } finally {
+      await second.cleanup();
+    }
+  });
+
+  it('token search finds a chain\'s tokens by chain name and by contract', async () => {
+    setWallet();
+    const { cleanup } = await mount();
+    try {
+      await goToStep2();
+      await chooseSpecificMode();
+      await setInput('payment-token-filter', 'ethereum');
+      expect(
+        document.querySelector('input[aria-label*="USDC"][aria-label*="Ethereum"]'),
+      ).not.toBeNull();
+      await setInput('payment-token-filter', '0xa0b8');
+      expect(
+        document.querySelector('input[aria-label*="USDC"][aria-label*="Ethereum"]'),
+      ).not.toBeNull();
+      await setInput('payment-token-filter', 'USDC');
+      expect(
+        document.querySelector('input[aria-label*="USDC"][aria-label*="Ethereum"]'),
+      ).not.toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('too-large and below-unit amounts fail on the field, before derivation', async () => {
+    const huge = setWallet();
+    const first = await mount('/pay/create?chain=eth');
+    try {
+      await goToStep2();
+      await fillAmountAndLabel(`1${'0'.repeat(80)}`, 'Huge');
+      expect(document.body.textContent).toContain(
+        'That amount is too large for this network.',
+      );
+      expect(buttonByText('Create payment page')?.disabled).toBe(true);
+      expect(huge.createFreshReceiveAddresses).not.toHaveBeenCalled();
+    } finally {
+      await first.cleanup();
+    }
+    setWallet();
+    const second = await mount('/pay/create?chain=eth&token=usdc');
+    try {
+      await goToStep2();
+      await fillAmountAndLabel('0.0000001', 'Tiny');
+      expect(document.body.textContent).toContain('Enter a valid amount.');
+      expect(buttonByText('Create payment page')?.disabled).toBe(true);
+    } finally {
+      await second.cleanup();
+    }
+  });
+
+  it('recent remove and clear keep keyboard focus in the page', async () => {
+    const now = Date.now();
+    const records = [0, 1].map((index) => ({
+      id: `iter15-page-${index}`,
+      chain: 'eth',
+      address: ETH_ADDRESS,
+      amount: '0.01',
+      label: `Iter15 page ${index}`,
+      expiresAtMs: null,
+      createdAtMs: now - index * 60_000,
+    }));
+    globalThis.localStorage?.setItem(PAYMENT_PAGE_RECORDS_KEY, JSON.stringify(records));
+    setWallet();
+    const { cleanup } = await mount();
+    try {
+      await goToStep2();
+      const remove = document.querySelector<HTMLButtonElement>(
+        'button[aria-label^="Remove Iter15 page 0"]',
+      );
+      remove?.focus();
+      await clickButton(remove ?? undefined);
+      await waitTick();
+      expect(document.body.textContent).not.toContain('Iter15 page 0');
+      expect(document.activeElement?.id).toBe('pay-recent-heading');
+      await clickButton(buttonByText('Clear all'));
+      await clickButton(buttonByText('Confirm clear'));
+      await waitTick();
+      expect(
+        document.querySelector('section[aria-labelledby="pay-recent-heading"]'),
+      ).toBeNull();
+      expect(document.activeElement?.tagName).toBe('H1');
     } finally {
       await cleanup();
     }

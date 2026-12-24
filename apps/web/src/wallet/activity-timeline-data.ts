@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 0d57d91303902c16bdbbb816a197971c4d0936c7 (through 2026-12-14). Days are calendar days (author date);
+// Source: git history at 052d1b9b978cc5b6a12126a701373182cb475676 (through 2026-12-17). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,8 +12,8 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "0d57d91303902c16bdbbb816a197971c4d0936c7",
-  "generatedAt": "2026-12-14",
+  "generatedFrom": "052d1b9b978cc5b6a12126a701373182cb475676",
+  "generatedAt": "2026-12-17",
   "days": [
     {
       "date": "2026-10-05",
@@ -895,25 +895,100 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-14",
-      "commits": 26,
-      "filesChanged": 256,
-      "insertions": 3147,
-      "deletions": 26709,
+      "commits": 49,
+      "filesChanged": 295,
+      "insertions": 10604,
+      "deletions": 28771,
       "labels": [
+        {
+          "label": "Documentation",
+          "commits": 8
+        },
         {
           "label": "QR cards",
           "commits": 5
-        },
-        {
-          "label": "Documentation",
-          "commits": 4
         },
         {
           "label": "Interface polish",
           "commits": 4
         },
         {
+          "label": "Android app",
+          "commits": 2
+        }
+      ]
+    },
+    {
+      "date": "2026-12-15",
+      "commits": 52,
+      "filesChanged": 99,
+      "insertions": 2984,
+      "deletions": 596,
+      "labels": [
+        {
           "label": "Swap",
+          "commits": 3
+        },
+        {
+          "label": "Token verification",
+          "commits": 3
+        },
+        {
+          "label": "Chain support",
+          "commits": 2
+        },
+        {
+          "label": "History",
+          "commits": 2
+        }
+      ]
+    },
+    {
+      "date": "2026-12-16",
+      "commits": 75,
+      "filesChanged": 333,
+      "insertions": 10557,
+      "deletions": 2249,
+      "labels": [
+        {
+          "label": "Swap",
+          "commits": 5
+        },
+        {
+          "label": "Security",
+          "commits": 4
+        },
+        {
+          "label": "Wallet",
+          "commits": 4
+        },
+        {
+          "label": "Documentation",
+          "commits": 3
+        }
+      ]
+    },
+    {
+      "date": "2026-12-17",
+      "commits": 60,
+      "filesChanged": 241,
+      "insertions": 11096,
+      "deletions": 1778,
+      "labels": [
+        {
+          "label": "Android app",
+          "commits": 5
+        },
+        {
+          "label": "Documentation",
+          "commits": 5
+        },
+        {
+          "label": "Iteration 54 registry stamp",
+          "commits": 2
+        },
+        {
+          "label": "Token verification",
           "commits": 2
         }
       ]

@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import {
+  checkPaymentLinkSignature,
+  derivePaymentSigningSeed,
+  paymentKeyId,
+  paymentSigningPublicKey,
+  signPaymentLink,
+} from './payment-link-signing';
+import { deriveApiKey } from './api-key';
+
+// Disposable test seed only — never a real phrase.
+const SEED = new Uint8Array(64).map((_, i) => (i * 7 + 3) % 256);
+const OTHER_SEED = new Uint8Array(64).map((_, i) => (i * 11 + 5) % 256);
+
+const SINGLE =
+  'https://example.invalid/bawa/pay?chain=btc&to=1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa&amount=0.01&label=Test+payment&name=Test+Merchant&iat=1766000000&id=inv-1';
+const MULTI =
+  'https://example.invalid/bawa/pay?mode=multi&price=25&pchain=eth&opt=eth%7CETH%7C%7C&aevm=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&label=Test&iat=1766000000&id=inv-2';
+
+function check(link: string) {
+  return checkPaymentLinkSignature(new URL(link).searchParams);
+}
+
+describe('signed payment links', () => {
+  it('round-trips single and multi links as signed', () => {
+    const key = derivePaymentSigningSeed(SEED);
+    expect(check(signPaymentLink(SINGLE, key)).state).toBe('signed');
+    expect(check(signPaymentLink(MULTI, key)).state).toBe('signed');
+  });
+
+  it('legacy unsigned links stay unsigned', () => {
+    expect(check(SINGLE)).toEqual({ state: 'unsigned', keyId: null });
+    expect(check(MULTI).state).toBe('unsigned');
+  });
+
+  it('any field tamper reads altered', () => {
+    const key = derivePaymentSigningSeed(SEED);
+    const signed = signPaymentLink(SINGLE, key);
+    const tampers: Array<[string, string]> = [
+      ['amount', '0.02'],
+      ['to', '1BoatSLRHtKNngkdXEeobR76b53LETtpyT'],
+      ['name', 'Real Bank'],
+      ['label', 'Other'],
+      ['iat', '1700000000'],
+      ['id', 'inv-9'],
+      ['chain', 'ltc'],
+    ];
+    for (const [field, value] of tampers) {
+      const url = new URL(signed);
+      url.searchParams.set(field, value);
+      expect(check(url.toString()).state, field).toBe('altered');
+    }
+    const added = new URL(signed);
+    added.searchParams.set('redir', 'https://evil.example/return');
+    expect(check(added.toString()).state).toBe('altered');
+    const strippedIat = new URL(signed);
+    strippedIat.searchParams.delete('iat');
+    expect(check(strippedIat.toString()).state).toBe('altered');
+  });
+
+  it('partial stripping is altered, full stripping is legacy unsigned', () => {
+    const key = derivePaymentSigningSeed(SEED);
+    const signed = signPaymentLink(SINGLE, key);
+    for (const drop of [['sig'], ['pk'], ['kid']]) {
+      const url = new URL(signed);
+      for (const k of drop) url.searchParams.delete(k);
+      // kid alone is optional metadata: dropping it still verifies
+      // because kid is inside the signed set only when present at
+      // signing time — removing it changes canonical bytes.
+      expect(check(url.toString()).state, drop.join()).toBe('altered');
+    }
+    const legacy = new URL(signed);
+    legacy.searchParams.delete('sig');
+    legacy.searchParams.delete('pk');
+    legacy.searchParams.delete('kid');
+    expect(check(legacy.toString()).state).toBe('unsigned');
+  });
+
+  it('duplicate or malformed sig/pk is altered, never crashes', () => {
+    const key = derivePaymentSigningSeed(SEED);
+    const signed = signPaymentLink(SINGLE, key);
+    const dup = new URL(signed);
+    dup.searchParams.append('sig', dup.searchParams.get('sig') ?? '');
+    expect(check(dup.toString()).state).toBe('altered');
+    const garbage = new URL(signed);
+    garbage.searchParams.set('sig', '!!!not-base64!!!');
+    expect(check(garbage.toString()).state).toBe('altered');
+    const short = new URL(signed);
+    short.searchParams.set('pk', 'AAAA');
+    expect(check(short.toString()).state).toBe('altered');
+  });
+
+  it('signature cannot transplant single to multi', () => {
+    const key = derivePaymentSigningSeed(SEED);
+    const signedSingle = new URL(signPaymentLink(SINGLE, key));
+    const multi = new URL(MULTI);
+    multi.searchParams.set('pk', signedSingle.searchParams.get('pk') ?? '');
+    multi.searchParams.set('kid', signedSingle.searchParams.get('kid') ?? '');
+    multi.searchParams.set('sig', signedSingle.searchParams.get('sig') ?? '');
+    expect(check(multi.toString()).state).toBe('altered');
+  });
+
+  it('another key signing same params verifies under its own kid (identity limit)', () => {
+    const mine = check(signPaymentLink(SINGLE, derivePaymentSigningSeed(SEED)));
+    const theirs = check(
+      signPaymentLink(SINGLE, derivePaymentSigningSeed(OTHER_SEED)),
+    );
+    expect(mine.state).toBe('signed');
+    expect(theirs.state).toBe('signed');
+    expect(theirs.keyId).not.toBe(mine.keyId);
+  });
+
+  it('key derivation is deterministic, generation-rotates, domain-separated from API key', () => {
+    const a = derivePaymentSigningSeed(SEED, 0);
+    const b = derivePaymentSigningSeed(SEED, 0);
+    const rotated = derivePaymentSigningSeed(SEED, 1);
+    expect(paymentKeyId(paymentSigningPublicKey(a))).toBe(
+      paymentKeyId(paymentSigningPublicKey(b)),
+    );
+    expect(paymentKeyId(paymentSigningPublicKey(rotated))).not.toBe(
+      paymentKeyId(paymentSigningPublicKey(a)),
+    );
+    // Signing seed bytes never appear in the bwk_ API key text.
+    expect(deriveApiKey(SEED, 0)).not.toContain(
+      Buffer.from(a).toString('base64url'),
+    );
+    // Old links still verify after rotation (pk travels in link).
+    expect(check(signPaymentLink(SINGLE, a)).state).toBe('signed');
+  });
+
+  it('query reordering still verifies', () => {
+    const key = derivePaymentSigningSeed(SEED);
+    const signed = new URL(signPaymentLink(SINGLE, key));
+    const reversed = new URLSearchParams(
+      [...signed.searchParams.entries()].reverse(),
+    );
+    expect(checkPaymentLinkSignature(reversed).state).toBe('signed');
+  });
+});

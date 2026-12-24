@@ -10,6 +10,7 @@ import {
   DEVNET_PAYMENT_CHAINS,
   isPayablePaymentChain,
   payablePaymentChains,
+  payableSpendability,
   paymentTokenWatch,
 } from './payment-chains';
 
@@ -94,5 +95,24 @@ describe('payablePaymentChains (devnet)', () => {
     expect(paymentTokenWatch('btc', true)).toBe('native-only');
     expect(paymentTokenWatch('trx', true)).toBe('native-only');
     expect(paymentTokenWatch('ton', true)).toBe('native-only');
+  });
+});
+
+describe('payableSpendability (deep programme pin)', () => {
+  it('33 payable = 23 sign+broadcast + 4 sign-only + 6 no-signing', () => {
+    const payable = payablePaymentChains(false);
+    const byClass = (cls: string) =>
+      payable.filter((chain) => payableSpendability(chain) === cls).sort();
+    expect(payable).toHaveLength(33);
+    expect(byClass('sign-broadcast')).toEqual([
+      'arb', 'aurora', 'avax', 'base', 'bsc', 'celo', 'etc', 'eth',
+      'flare', 'fuse', 'gnosis', 'linea', 'manta', 'mantle', 'matic',
+      'op', 'pulsechain', 'ronin', 'scroll', 'songbird', 'syscoin',
+      'velas', 'zetachain',
+    ]);
+    expect(byClass('sign-only')).toEqual(['btc', 'sol', 'ton', 'trx']);
+    expect(byClass('no-signing')).toEqual([
+      'aptos', 'doge', 'ltc', 'provenance', 'starknet', 'sui',
+    ]);
   });
 });

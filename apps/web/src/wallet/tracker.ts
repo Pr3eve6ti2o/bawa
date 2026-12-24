@@ -1274,8 +1274,10 @@ export async function getRecentActivity(
 // amount, so a fresh merchant address costs one page and a busy
 // address costs only the pages it needs — at most
 // PAYMENT_HISTORY_MAX_PAGES. A page that errors fails the whole
-// read: a partial page could hide the payment. Rows are deduped by
-// hash (NodeReal lists one tx in both direction pages) and returned
+// read: a partial page could hide the payment. Rows are deduped
+// as a multiset by transfer identity (NodeReal lists one tx in
+// both direction pages, but one batch transaction can carry two
+// Transfer logs to the address under one hash — A7) and returned
 // newest first; the caller merges them with its shallow poll.
 function paymentWalkCovered(
   txs: AdapterTx[],
@@ -1324,6 +1326,55 @@ const PAYMENT_PAGING_ERROR: TrackerActivityResult = {
   reason: 'Payment history paging did not finish. Retry may help.',
 };
 
+
+/**
+ * A7: deep-scan dedup as a multiset. The same transfer listed on
+ * two pages (NodeReal direction pages) counts once; two distinct
+ * transfers sharing one hash (batch/multisend logs, equal amounts
+ * included) both survive. Per identity, the fullest single page
+ * sets the allowance; rows beyond it are page repeats.
+ */
+function paymentRowIdentity(row: AdapterTx): string {
+  return [
+    row.hash,
+    row.amountBaseUnits,
+    row.timestamp ?? '',
+    row.direction,
+    row.counterparty ?? '',
+    row.recipient ?? '',
+    row.tokenContract ?? '',
+  ].join('|');
+}
+
+class PaymentRowMultiset {
+  private allowance = new Map<string, number>();
+  private kept = new Map<string, number>();
+
+  /** Rows of this page that are not repeats of an earlier page. */
+  fresh(page: readonly AdapterTx[]): AdapterTx[] {
+    const pageCounts = new Map<string, number>();
+    for (const row of page) {
+      const id = paymentRowIdentity(row);
+      pageCounts.set(id, (pageCounts.get(id) ?? 0) + 1);
+    }
+    for (const [id, count] of pageCounts) {
+      if (count > (this.allowance.get(id) ?? 0)) {
+        this.allowance.set(id, count);
+      }
+    }
+    const out: AdapterTx[] = [];
+    for (const row of page) {
+      const id = paymentRowIdentity(row);
+      const keptCount = this.kept.get(id) ?? 0;
+      if (keptCount < (this.allowance.get(id) ?? 0)) {
+        this.kept.set(id, keptCount + 1);
+        out.push(row);
+      }
+    }
+    return out;
+  }
+}
+
 export async function getPaymentHistory(
   chain: ChainId,
   address: string,
@@ -1341,7 +1392,7 @@ export async function getPaymentHistory(
     // but wider than the old 10.
     return adapter.getHistory(address, PAYMENT_HISTORY_PAGE_SIZE);
   }
-  const seen = new Set<string>();
+  const multiset = new PaymentRowMultiset();
   const seenCursors = new Set<string>();
   const rows: AdapterTx[] = [];
   let cursor: string | undefined;
@@ -1352,11 +1403,7 @@ export async function getPaymentHistory(
       cursor,
     );
     if (result.status !== 'ok') return result;
-    for (const row of result.data.txs) {
-      if (seen.has(row.hash)) continue;
-      seen.add(row.hash);
-      rows.push(row);
-    }
+    rows.push(...multiset.fresh(result.data.txs));
     if (paymentWalkCovered(rows, expectedBaseUnits)) break;
     if (result.data.nextCursor === null) break;
     // Iteration 38: a repeated cursor (including an A-B-A
@@ -1392,7 +1439,7 @@ export async function getPaymentTokenHistory(
     }
     return adapter.getTokenHistory(contract, address, PAYMENT_HISTORY_PAGE_SIZE);
   }
-  const seen = new Set<string>();
+  const multiset = new PaymentRowMultiset();
   const seenCursors = new Set<string>();
   const rows: AdapterTx[] = [];
   let cursor: string | undefined;
@@ -1404,11 +1451,7 @@ export async function getPaymentTokenHistory(
       cursor,
     );
     if (result.status !== 'ok') return result;
-    for (const row of result.data.txs) {
-      if (seen.has(row.hash)) continue;
-      seen.add(row.hash);
-      rows.push(row);
-    }
+    rows.push(...multiset.fresh(result.data.txs));
     if (paymentWalkCovered(rows, expectedBaseUnits)) break;
     if (result.data.nextCursor === null) break;
     // Iteration 38: a repeated cursor (including an A-B-A

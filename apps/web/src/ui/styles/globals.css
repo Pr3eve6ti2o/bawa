@@ -702,6 +702,14 @@
     display: none;
   }
 
+  /* Iter60: Chromium still painted the native ::marker beside
+     the ::after chevron on the invoice "Full address" summary
+     (an "I" stem next to the rotated chevron when open).
+     list-style:none alone did not remove it. */
+  summary::marker {
+    content: "";
+  }
+
   summary::after {
     content: "\203A";
     margin-left: auto;
@@ -1347,6 +1355,14 @@
     break-inside: avoid;
   }
 
+  /* Iter18: A4 pagination — the print invoice's QR figure, rows
+     and footer move whole to the next page instead of splitting
+     the code from its caption or a row from its term. */
+  .bawa-print-invoice figure,
+  .bawa-print-invoice dl > div {
+    break-inside: avoid;
+  }
+
   h1,
   h2,
   h3 {
@@ -1387,6 +1403,21 @@
     background-color: HighlightText;
     border-color: HighlightText;
   }
+
+  /* Iter25: payer states keep a visible boundary when fills are
+     stripped — status pill, hero, warning/alert boxes and the
+     received-share bar. Shape + label already carry the meaning. */
+  .pay-status-pill,
+  .pay-hero,
+  .pay-warning,
+  .pay-alert-error,
+  .pay-alert-neutral {
+    border: 1px solid ButtonText;
+  }
+
+  .pay-progress-fill {
+    background-color: Highlight;
+  }
 }
 
 /* Iter68: a QR plate must stay dark-on-light. Under a forced-colours
@@ -1426,9 +1457,1314 @@ svg[aria-label^='QR code'] {
    and unblurred. */
 @media (prefers-reduced-transparency: reduce) {
   [data-slot='dialog-overlay'],
-  .bawa-backdrop-in {
+  .bawa-backdrop-in,
+  .pay-page .pay-backdrop,
+  .pay-page .pay-qr-dialog {
     background-color: var(--bawa-ink);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
+  /* Round14 F6: sticky CTA bar solid paper, no blur. */
+  .pay-page .pay-cta-bar {
+    background-color: var(--bawa-paper);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Generated payment page (owner orders 2026-12-20/21): simple,
+   one system, main points only. Neutral page, paper cards, one
+   coral accent family (header rule, avatar, primary action,
+   progress), amber only the network-loss warning, green only
+   Paid, red only failure. No peach wash, no random colours.
+   Inter everywhere; mono only for address and transaction ID.
+   Payer-scoped (.pay-page); wizard rules below stay separate.
+   Screen only: print keeps the A4 invoice. */
+@media screen {
+  .pay-page {
+    background-color: color-mix(in srgb, var(--bawa-ink) 4%, white);
+    font-family: var(--font-sans);
+  }
+  .pay-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    background-color: var(--bawa-paper);
+    color: var(--bawa-ink);
+    border: 1px solid color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+  }
+  .pay-hero > * {
+    position: relative;
+    z-index: 1;
+  }
+  .pay-hero :focus-visible {
+    outline: 2px solid var(--bawa-coral-deep);
+    outline-offset: 2px;
+  }
+  .pay-card {
+    border-radius: 20px;
+    background-color: var(--bawa-paper);
+    border: 1px solid color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+  }
+  .pay-card-soft {
+    border-radius: 20px;
+    background-color: var(--bawa-paper);
+    border: 1px solid color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+  }
+  /* Iter2 declutter: accent lives in the header rule/avatar and
+     the primary action; status pill fills stay semantic/neutral
+     on the now-white hero (white/70 read as no fill at all). */
+  .pay-page .pay-avatar {
+    background-color: color-mix(in srgb, var(--bawa-ink) 7%, var(--bawa-paper));
+    color: var(--bawa-ink);
+  }
+  /* Disabled primary (tx-help Check before a valid ID) was pale
+     coral with near-invisible text; neutral disabled instead. */
+  .pay-page [data-slot='button'].bg-coral:disabled {
+    background-color: color-mix(in srgb, var(--bawa-ink) 7%, white);
+    border-color: transparent;
+    color: var(--bawa-muted);
+  }
+  .pay-page .pay-status-pending,
+  .pay-page .pay-status-settling,
+  .pay-page .pay-status-partial {
+    background-color: color-mix(in srgb, var(--bawa-ink) 6%, white);
+  }
+  /* Iter35 P1-3: rounded-xl/2xl/lg resolve to the hand-drawn
+     --bawa-radius wobble, which tilted the wizard QR plate (the
+     payer plate already overrode it). Flat 12px on payment
+     surfaces only. */
+  .pay-page .rounded-xl,
+  .pay-page .rounded-2xl,
+  .pay-page .rounded-lg,
+  .pay-wizard .rounded-xl,
+  .pay-wizard .rounded-2xl,
+  .pay-wizard .rounded-lg {
+    border-radius: 12px;
+  }
+  .pay-qr-plate {
+    border-radius: 14px;
+    background-color: white;
+    border: 1px solid color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+  }
+  .pay-warning {
+    border-radius: 12px;
+    /* Iter35: wrong-network is the one warning that can lose
+       funds — amber, not the same grey as info text. */
+    background-color: color-mix(in srgb, var(--bawa-sun) 16%, var(--bawa-paper));
+    border: 1px solid color-mix(in srgb, var(--bawa-sun) 55%, var(--bawa-paper));
+    color: var(--bawa-ink);
+    /* Iter44: at 412 the warning orphaned "funds." on its own
+       line; balance the two lines instead. */
+    text-wrap: balance;
+  }
+  html:has(.pay-wizard) {
+    scroll-padding-bottom: 190px;
+  }
+  /* One button system on payment surfaces: ink primary, white
+     secondary, hairline border, 12px radius. No coral, no yellow
+     hover flash. */
+  .pay-page [data-slot='button'] {
+    border-width: 1px;
+    border-color: color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+    border-radius: 12px;
+  }
+  .pay-page [data-slot='button'].bg-coral {
+    background-color: var(--bawa-coral);
+    border-color: var(--bawa-coral);
+    color: var(--bawa-ink);
+  }
+  .pay-page [data-slot='button'].bg-coral:hover {
+    background-color: #f76847;
+  }
+  .pay-page [data-slot='button']:hover {
+    background-color: color-mix(in srgb, var(--bawa-ink) 6%, white);
+  }
+  /* Iter33 cream unification: secondary buttons, chips and discs
+     are white/grey on payment surfaces, never warm cream against
+     white cards. */
+  .pay-page [data-slot='button']:not(.bg-coral) {
+    background-color: var(--bawa-paper);
+    color: var(--bawa-ink);
+  }
+  .pay-page .bg-paper {
+    background-color: white;
+  }
+  .pay-page .text-paper {
+    color: white;
+  }
+  .pay-page .ring-paper {
+    --tw-ring-color: white;
+  }
+  /* Demoted copy/share actions: quiet text row, not a third
+     competing button. */
+  .pay-page [data-slot='button'].pay-quiet-button,
+  .pay-page button.pay-quiet-button {
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--bawa-muted);
+  }
+  .pay-page [data-slot='button'].pay-quiet-button:hover,
+  .pay-page button.pay-quiet-button:hover {
+    background-color: color-mix(in srgb, var(--bawa-ink) 5%, white);
+    color: var(--bawa-ink);
+  }
+  /* Iter44: copied/failed feedback holds the pill without hover
+     (phones have none) — same surface as the hover state. */
+  .pay-page [data-slot='button'].pay-quiet-button.pay-copy-done,
+  .pay-page button.pay-quiet-button.pay-copy-done {
+    background-color: color-mix(in srgb, var(--bawa-ink) 5%, white);
+    color: var(--bawa-ink);
+  }
+  /* Iter42: transaction Copy was plain text beside the hash —
+     the one copy action with no button shape. Same quiet pill
+     as Show/Change, so it reads as tappable without competing
+     with Open in wallet. */
+  .pay-page [data-slot='button'].pay-copy-pill,
+  .pay-page button.pay-copy-pill {
+    border-color: transparent;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--bawa-ink) 5%, white);
+    color: var(--bawa-ink);
+    font-weight: 600;
+  }
+  .pay-page [data-slot='button'].pay-copy-pill:hover,
+  .pay-page button.pay-copy-pill:hover {
+    background-color: color-mix(in srgb, var(--bawa-ink) 9%, white);
+  }
+  /* Iter33 wizard: same ink/white/grey system as the payer page.
+     Scoped to the wizard root, plus the app chrome around it only
+     while the wizard route is mounted (body:has), so the rest of
+     the app keeps its own colours. */
+  body:has(.pay-wizard) {
+    background-color: color-mix(in srgb, var(--bawa-ink) 4%, white);
+  }
+  body:has(.pay-wizard) .bg-paper {
+    background-color: white;
+  }
+  body:has(.pay-wizard) .bg-sun,
+  body:has(.pay-wizard) .bg-accent {
+    background-color: white;
+    color: var(--bawa-ink);
+    border-color: color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+  }
+  body:has(.pay-wizard) .pay-wizard .bg-sun,
+  body:has(.pay-wizard) .pay-wizard .bg-accent {
+    background-color: var(--bawa-ink);
+    color: white;
+    border-color: var(--bawa-ink);
+  }
+  .pay-wizard [data-slot='button'] {
+    border-width: 1px;
+    border-color: color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+    border-radius: 12px;
+    background-color: white;
+    color: var(--bawa-ink);
+  }
+  .pay-wizard [data-slot='button'].bg-coral {
+    background-color: var(--bawa-ink);
+    border-color: var(--bawa-ink);
+    color: white;
+  }
+  .pay-wizard [data-slot='button']:hover {
+    background-color: color-mix(in srgb, var(--bawa-ink) 6%, white);
+  }
+  .pay-wizard [data-slot='button'].bg-coral:hover {
+    background-color: color-mix(in srgb, var(--bawa-ink) 86%, white);
+  }
+  .pay-wizard [data-slot='button'].bg-coral:disabled {
+    opacity: 1;
+    background-color: color-mix(in srgb, var(--bawa-ink) 45%, white);
+    border-color: transparent;
+    color: white;
+  }
+  .pay-wizard input,
+  .pay-wizard select,
+  .pay-wizard textarea {
+    background-color: white;
+    border-color: color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+    border-radius: 12px;
+    color: var(--bawa-ink);
+  }
+  .pay-wizard input[type='checkbox'],
+  .pay-wizard input[type='radio'] {
+    accent-color: var(--bawa-ink);
+  }
+  .pay-wizard label,
+  .pay-wizard section,
+  .pay-wizard [data-slot='alert'] {
+    border-color: color-mix(in srgb, var(--bawa-ink) 16%, transparent);
+  }
+  .pay-wizard [data-slot='alert'] {
+    background-color: white;
+    color: var(--bawa-ink);
+    /* Iter47: step2 spendable warning orphaned "moved." alone. */
+    text-wrap: pretty;
+  }
+  .pay-wizard a {
+    color: var(--bawa-ink);
+  }
+  .pay-wizard button:focus-visible,
+  .pay-wizard a:focus-visible,
+  .pay-wizard input:focus-visible,
+  .pay-wizard select:focus-visible,
+  .pay-wizard textarea:focus-visible {
+    outline: 2px solid var(--bawa-ink);
+    outline-offset: 2px;
+  }
+  .pay-alert-error {
+    border-radius: 12px;
+    background-color: color-mix(in srgb, var(--bawa-error) 6%, white);
+    border: 1px solid color-mix(in srgb, var(--bawa-error) 30%, white);
+  }
+  .pay-alert-neutral {
+    border-radius: 12px;
+    background-color: color-mix(in srgb, var(--bawa-ink) 4%, white);
+    border: 1px solid color-mix(in srgb, var(--bawa-ink) 14%, transparent);
+  }
+  .pay-checking {
+    background-color: white;
+  }
+  .pay-page .pay-progress-fill {
+    /* Round14 F12: coral fill was 2.34:1 on the track, under
+       the 3:1 non-text bar; coral-deep is the same family. */
+    background-color: var(--bawa-coral-deep);
+    transition: width 500ms ease-out;
+  }
+  .pay-qr-button {
+    border-radius: 12px;
+    transition: transform 120ms ease-out, background-color 120ms ease-out;
+  }
+  .pay-qr-button:hover {
+    background-color: color-mix(in srgb, var(--bawa-ink) 4%, transparent);
+  }
+  .pay-qr-button:active {
+    transform: scale(0.985);
+  }
+  .pay-qr-button:focus-visible {
+    outline: 2px solid var(--bawa-ink);
+    outline-offset: 3px;
+  }
+  .pay-disclosure {
+    transition: background-color 120ms ease-out, transform 120ms ease-out;
+  }
+  .pay-disclosure:hover {
+    background-color: color-mix(in srgb, var(--bawa-ink) 4%, transparent);
+  }
+  .pay-disclosure:active {
+    transform: scale(0.995);
+  }
+  .pay-disclosure:focus-visible {
+    outline: 2px solid var(--bawa-ink);
+    outline-offset: 2px;
+  }
+  /* Iter50: payer token filter showed both the native search
+     cancel x and a labelled Clear button — two clear controls
+     for one field. Keep the labelled, 44px Clear; hide the
+     native x on this field only (wizard filter has no Clear
+     button and keeps its native x). */
+  .pay-page #pay-token-filter::-webkit-search-cancel-button {
+    display: none;
+  }
+  /* Iter37: stepper labels collided at 200% zoom (206px) and
+     the wizard Allowed-tokens segmented control wrapped into a
+     two-row oval at 320px. Labels wrap; segmented stays one row. */
+  @media (max-width: 300px) {
+    .pay-page .pay-step-label {
+      /* Iter39: at 200% zoom (206px) four labels either break
+         mid-word or merge into each other. Show only the
+         current step's label (the rounded-full one); the
+         numbers and sr-only sentence carry the rest. */
+      display: none;
+      line-height: 11px;
+    }
+    .pay-page .pay-step-label.rounded-full {
+      display: block;
+    }
+  }
+  @media (max-width: 400px) {
+    .pay-wizard .pay-segmented > * {
+      display: flex;
+      flex-wrap: nowrap;
+    }
+    .pay-wizard .pay-segmented button {
+      flex: 1 1 0;
+      min-width: 0;
+      white-space: nowrap;
+      padding-inline: 8px;
+      font-size: 14px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pay-progress-fill,
+    .pay-qr-button,
+    .pay-disclosure {
+      transition: none;
+    }
+    .pay-qr-button:active,
+    .pay-disclosure:active {
+      transform: none;
+    }
+  }
+}
+
+/* Iter3 compress (owner 2026-12-21): Cryptomus discipline —
+   heading+expiry one row, sentence full-width under it,
+   quiet rows tighter, footer one quiet line. Payer only. */
+@media screen {
+  .pay-page section[aria-label='Payment QR code'] > div:first-child {
+    display: flex; flex-wrap: wrap; align-items: baseline;
+    justify-content: space-between; column-gap: 12px; text-align: left;
+  }
+  .pay-page section[aria-label='Payment QR code'] > div:first-child > p {
+    order: 3; width: 100%;
+  }
+  .pay-page .pay-disclosure { padding-top: 0; padding-bottom: 0; }
+}
+
+/* Iter9 (owner programme 2026-12-21): payer-page residuals only.
+   Short-desktop and <=360px compact fit; dark scheme via tokens
+   scoped to .pay-page (sheets/dialogs render inside it; the print
+   invoice portal is print-only and keeps its light A4 rules).
+   No wizard/shell/icon selector appears below. */
+@media screen {
+  /* Multi: the hidden closed-chooser section makes the scan card a
+     non-last child, so the parent space-y margin-block-start:0
+     outranks its -mt-1.5 join (single is last-child and joins).
+     Restore the join explicitly. */
+  .pay-page section[aria-label='Payment QR code'].-mt-3 {
+    margin-top: -12px;
+  }
+}
+@media screen and (min-width: 1024px) and (max-height: 900px) {
+  .pay-page > main { padding-top: 10px; padding-bottom: 10px; gap: 4px; }
+  .pay-page .pay-hero { padding-top: 6px; padding-bottom: 6px; }
+  .pay-page section[aria-label='Payment QR code'] {
+    padding-top: 10px; padding-bottom: 10px;
+  }
+  .pay-page section[aria-label='Payment QR code'] > :not(:last-child) {
+    margin-block-end: 6px;
+  }
+  .pay-page .pay-qr-button svg { width: 126px; }
+  .pay-page .pay-alert-error { padding-top: 8px; padding-bottom: 8px; }
+}
+@media screen and (max-width: 360px) {
+  .pay-page > main { padding-top: 6px; padding-bottom: 6px; gap: 4px; }
+  .pay-page .pay-hero { padding-top: 6px; padding-bottom: 6px; }
+  .pay-page section[aria-label='Payment QR code'] {
+    padding-top: 6px; padding-bottom: 6px;
+  }
+  .pay-page section[aria-label='Payment QR code'] > :not(:last-child) {
+    margin-block-end: 4px;
+  }
+  .pay-page .pay-qr-button svg { width: min(112px, 35vw); }
+  .pay-page .pay-address-col > :not(:last-child) { margin-block-end: 6px; }
+  .pay-page .pay-address-col > p {
+    font-size: 11.5px; line-height: 15px; white-space: nowrap;
+  }
+  .pay-page .pay-address-col > p:first-child { font-size: 12.5px; }
+  .pay-page .pay-copy-row [data-slot='button'] {
+    font-size: 12px; padding-inline: 4px; white-space: nowrap;
+  }
+  .pay-page .pay-warning {
+    font-size: 12.5px; line-height: 17px;
+    padding-top: 5px; padding-bottom: 5px;
+  }
+}
+@media screen and (max-width: 260px) {
+  /* 200% zoom on a 412px phone (206 CSS px): QR + address stack,
+     merchant pill wraps under the name, rows wrap — no sideways
+     scroll (overflow was 79px, pre-existing in iter8). */
+  .pay-page > main { padding-inline: 10px; }
+  .pay-page .pay-hero,
+  .pay-page section[aria-label='Payment QR code'] { padding-inline: 12px; }
+  .pay-page .pay-merchant-row > div { flex: 1 0 100px; }
+  .pay-page .pay-merchant-row .pay-status-pill { margin-left: 40px; }
+  .pay-page .pay-qr-row { flex-direction: column; align-items: center; }
+  .pay-page .pay-qr-button svg { width: min(142px, 62vw); }
+  .pay-page .pay-address-col { width: 100%; }
+  .pay-page .pay-address-col > p { white-space: normal; }
+  .pay-page .pay-copy-row [data-slot='button'] { white-space: normal; }
+  .pay-page .pay-expiry-row { flex-wrap: wrap; }
+  .pay-page .pay-expiry-row > span { flex-wrap: wrap; min-width: 0; flex-shrink: 1; max-width: 100%; }
+}
+@media screen and (prefers-color-scheme: dark) {
+  html:has(.pay-page) { background-color: #14110d; }
+  .pay-page {
+    color-scheme: dark;
+    --bawa-paper: #211d17;
+    --bawa-ink: #f6f1e7;
+    --bawa-muted: #c9bfa9;
+    --bawa-success: #5fc98b;
+    --bawa-error: #ff9b8a;
+    --bawa-success-surface: #1e3325;
+    --bawa-coral-deep: #ffa184;
+    --background: #14110d;
+    --foreground: var(--bawa-ink);
+    --card: var(--bawa-paper);
+    --card-foreground: var(--bawa-ink);
+    --popover: var(--bawa-paper);
+    --popover-foreground: var(--bawa-ink);
+    --muted-foreground: var(--bawa-muted);
+    --border: var(--bawa-ink);
+    --input: var(--bawa-paper);
+    --success: var(--bawa-success);
+    --success-text: var(--bawa-success);
+    --success-surface: var(--bawa-success-surface);
+    --error: var(--bawa-error);
+    --error-text: var(--bawa-error);
+    --link: var(--bawa-coral-deep);
+    --ring: var(--bawa-coral-deep);
+    --color-background: var(--background);
+    --color-foreground: var(--bawa-ink);
+    --color-card: var(--bawa-paper);
+    --color-card-foreground: var(--bawa-ink);
+    --color-popover: var(--bawa-paper);
+    --color-popover-foreground: var(--bawa-ink);
+    --color-muted-foreground: var(--bawa-muted);
+    --color-border: var(--bawa-ink);
+    --color-input: var(--bawa-paper);
+    --color-success: var(--bawa-success);
+    --color-success-text: var(--bawa-success);
+    --color-success-surface: var(--bawa-success-surface);
+    --color-error: var(--bawa-error);
+    --color-error-text: var(--bawa-error);
+    --color-paper: var(--bawa-paper);
+    --color-ink: var(--bawa-ink);
+    --color-coral-deep: var(--bawa-coral-deep);
+    --color-link: var(--bawa-coral-deep);
+    --color-ring: var(--bawa-coral-deep);
+    background-color: #14110d;
+    color: var(--bawa-ink);
+  }
+  /* Light payer rules that hard-mix with white, re-pointed. */
+  .pay-page .bg-paper { background-color: var(--bawa-paper); }
+  .pay-page .text-paper { color: var(--bawa-paper); }
+  .pay-page .pay-status-pending,
+  .pay-page .pay-status-settling,
+  .pay-page .pay-status-partial {
+    background-color: color-mix(in srgb, var(--bawa-ink) 10%, var(--bawa-paper));
+  }
+  .pay-page [data-slot='button'].bg-coral { color: #2b2b2b; }
+  .pay-page [data-slot='button'].bg-coral:disabled {
+    background-color: color-mix(in srgb, var(--bawa-ink) 10%, var(--bawa-paper));
+    color: var(--bawa-muted);
+  }
+  .pay-page [data-slot='button']:hover {
+    background-color: color-mix(in srgb, var(--bawa-ink) 12%, var(--bawa-paper));
+  }
+  .pay-page [data-slot='button'].bg-coral:hover { background-color: #f76847; }
+  .pay-page [data-slot='button'].pay-quiet-button:hover,
+  .pay-page button.pay-quiet-button:hover,
+  .pay-page [data-slot='button'].pay-quiet-button.pay-copy-done,
+  .pay-page button.pay-quiet-button.pay-copy-done {
+    background-color: color-mix(in srgb, var(--bawa-ink) 10%, var(--bawa-paper));
+    color: var(--bawa-ink);
+  }
+  .pay-page [data-slot='button'].pay-copy-pill,
+  .pay-page button.pay-copy-pill {
+    background-color: color-mix(in srgb, var(--bawa-ink) 8%, var(--bawa-paper));
+  }
+  .pay-page [data-slot='button'].pay-copy-pill:hover,
+  .pay-page button.pay-copy-pill:hover {
+    background-color: color-mix(in srgb, var(--bawa-ink) 14%, var(--bawa-paper));
+  }
+  .pay-page .pay-alert-error {
+    background-color: color-mix(in srgb, var(--bawa-error) 14%, var(--bawa-paper));
+    border-color: color-mix(in srgb, var(--bawa-error) 45%, var(--bawa-paper));
+  }
+  .pay-page .pay-alert-neutral {
+    background-color: color-mix(in srgb, var(--bawa-ink) 6%, var(--bawa-paper));
+  }
+  .pay-page .pay-checking { background-color: var(--bawa-paper); }
+  /* Backdrops stay dark; semantic discs take dark glyphs. */
+  .pay-page .bg-ink\/50 { background-color: rgb(0 0 0 / 0.55); }
+  .pay-page .bg-ink\/70 { background-color: rgb(0 0 0 / 0.7); }
+  .pay-page .bg-success,
+  .pay-page .bg-error { color: #1d130b; }
+  .pay-page .bg-ink { color: var(--bawa-paper); }
+  .pay-page input { color-scheme: dark; }
+}
+
+/* Iter10 (SYNTHESIS survivors): hairline under the amount hero
+   (what/do split, no tone wash), QR expand glyph fixed dark on
+   the always-white plate, chooser sheet bottom fade so a half-cut
+   row reads as scrollable. Payer-scoped only. */
+@media screen {
+  .pay-page .pay-hero-amount {
+    border-bottom: 1px solid color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+    padding-bottom: 6px;
+  }
+  .pay-page .pay-qr-expand {
+    background-color: white;
+    border: 1px solid rgb(17 17 17 / 0.18);
+    box-shadow: 0 1px 4px rgb(17 17 17 / 0.18);
+    color: #111111;
+  }
+  .pay-page .pay-chooser-sheet img {
+    border-radius: 50%;
+  }
+  /* R12: Base mark is a raw blue square inside transparent
+     padding; scale it to fill the round clip like other marks. */
+  .pay-page .pay-chain-mark-base img {
+    transform: scale(2);
+  }
+  .pay-page .pay-chooser-sheet {
+    mask-image: linear-gradient(to bottom, var(--bawa-ink) calc(100% - 28px), transparent 100%);
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  /* C8: amber warning separates from the dark card. */
+  .pay-page .pay-warning {
+    background-color: color-mix(in srgb, var(--bawa-sun) 24%, var(--bawa-paper));
+    border-color: color-mix(in srgb, var(--bawa-sun) 65%, var(--bawa-paper));
+  }
+}
+@media (forced-colors: active) {
+  /* K18: footer trust line is text, not a blue link row. */
+  .pay-page section[aria-label] a,
+  .pay-page main > section:last-child a {
+    color: CanvasText;
+  }
+}
+
+/* Iter11 (round3 justified only): txID disabled contrast (P1-6),
+   chooser Base mark neutral + no bottom fade clipping the last
+   row (P1-7), sheet surface = card tone (P2-14). Payer-scoped. */
+@media screen {
+  .pay-page [data-slot='button'].bg-coral:disabled {
+    opacity: 1;
+    background-color: color-mix(in srgb, var(--bawa-ink) 14%, white);
+    border-color: color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+    color: var(--bawa-ink);
+  }
+  .pay-page .pay-chain-mark-base {
+    position: relative;
+  }
+  .pay-page .pay-chain-mark-base::after {
+    content: '';
+    position: absolute;
+    left: 16%;
+    right: 16%;
+    top: 42%;
+    height: 16%;
+    border-radius: 999px;
+    background-color: white;
+  }
+  .pay-page .pay-chooser-sheet {
+    mask-image: linear-gradient(to bottom, var(--bawa-ink) calc(100% - 28px), transparent 100%);
+    padding-bottom: 48px;
+  }
+  .pay-page .pay-sheet {
+    background-color: var(--bawa-paper);
+  }
+}
+@media screen and (max-width: 400px) {
+  /* P1-2: failed banner stays 2 lines at 390 too. */
+  .pay-page .pay-alert-error {
+    font-size: 12.5px;
+    line-height: 17px;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  .pay-page [data-slot='button'].bg-coral:disabled {
+    background-color: color-mix(in srgb, var(--bawa-ink) 16%, var(--bawa-paper));
+    border-color: color-mix(in srgb, var(--bawa-ink) 28%, transparent);
+    color: var(--bawa-ink);
+  }
+}
+
+/* Iter13 round5 F4/F7: invalid disc one colour in both schemes;
+   address disclosure padding tightens at 320 so head+tail fit. */
+@media screen {
+  .pay-page .pay-invalid-disc {
+    background-color: #B42318;
+    color: white;
+  }
+}
+@media screen and (max-width: 360px) {
+  .pay-page .pay-disclosure { padding-inline: 8px; }
+}
+
+/* Iter15 (justified-only): devnet compress, round14 F5/F8/F9/F10,
+   paid+redirect 320 invoice actions. Payer-scoped only; no
+   wizard/shell/icon selector. Heights stated in REPORT.md. */
+@media screen and (max-width: 1023px) {
+  /* Devnet multi scrolled at 412 (waiting 860, partial 850):
+     banner padding 12->7px and hero/main padding to the same
+     6px the <=360 compact already uses. Mainnet has no
+     .pay-devnet class and is byte-unchanged in layout. */
+  .pay-page.pay-devnet > main {
+    gap: 4px;
+    padding-top: 6px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .pay-page.pay-devnet .pay-hero { padding-top: 6px; padding-bottom: 6px; }
+  .pay-page.pay-devnet .pay-hero [data-slot='alert'] {
+    padding-top: 7px; padding-bottom: 7px;
+  }
+}
+@media screen and (max-width: 360px) {
+  /* Paid+redirect at 320: Copy invoice / Download stacked at
+     min-w-150px (2x44px rows). Same buttons, same 44px height,
+     one row at 118px min — text fits, nothing shrinks. */
+  .pay-page .pay-invoice-actions > [data-slot='button'] {
+    min-width: 118px;
+  }
+}
+/* Round14 F8: height-keyed compact for short phones, reusing
+   the <=360 padding/gap values. Only below 740px height;
+   844px phones unchanged; targets and type untouched. */
+@media screen and (max-width: 1023px) and (max-height: 740px) {
+  .pay-page > main { padding-top: 6px; gap: 4px; }
+  .pay-page .pay-hero { padding-top: 6px; padding-bottom: 6px; }
+  .pay-page section[aria-label='Payment QR code'] {
+    padding-top: 6px; padding-bottom: 6px;
+  }
+  .pay-page section[aria-label='Payment QR code'] > :not(:last-child) {
+    margin-block-end: 4px;
+  }
+  .pay-page .pay-address-col > :not(:last-child) { margin-block-end: 6px; }
+  .pay-page .pay-warning { padding-top: 5px; padding-bottom: 5px; }
+}
+/* Round14 F9: 200% zoom (<=260px) long amounts wrap instead of
+   clipping inside the overflow-hidden hero / nowrap CTA. */
+@media screen and (max-width: 260px) {
+  .pay-page .pay-hero-amount p { flex-wrap: wrap; }
+  .pay-page .pay-hero-amount p,
+  .pay-page .pay-hero-amount p span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .pay-page .pay-cta-bar a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+/* Round14 F10: safe-area insets replace fixed bottom padding
+   (viewport-fit=cover). 0px where no inset exists. */
+@media screen {
+  .pay-page .pay-sheet:not(.pay-chooser-sheet) {
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  .pay-page .pay-chooser-sheet {
+    padding-bottom: max(48px, calc(env(safe-area-inset-bottom) + 20px));
+  }
+  .pay-page .pay-cta-bar {
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+}
+@media screen and (max-width: 1023px) {
+  .pay-page > main {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+}
+@media screen and (max-width: 360px) {
+  .pay-page > main {
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+}
+/* Blur lives in payer CSS (not Tailwind utilities) so the
+   reduced-transparency / forced-colours overrides below and
+   at the end actually win; values match the old utilities. */
+@media screen {
+  .pay-page .pay-cta-bar { backdrop-filter: blur(8px); }
+  .pay-page .pay-qr-dialog { backdrop-filter: blur(4px); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pay-page .pay-cta-bar,
+  .pay-page .pay-qr-dialog,
+  .pay-page .pay-backdrop {
+    backdrop-filter: none;
+  }
+}
+/* Dark scheme: reduced-transparency backdrop stays black
+   (the ink token flips light in dark). */
+@media screen and (prefers-color-scheme: dark) and (prefers-reduced-transparency: reduce) {
+  .pay-page .pay-backdrop,
+  .pay-page .pay-qr-dialog {
+    background-color: var(--background);
+    backdrop-filter: none;
+  }
+}
+/* Round14 F5: forced colours — primary primacy, checked-row
+   ring, sheet/card boundary, progress track, sticky bar,
+   focus colour. Height 0 (outline/border inside existing box). */
+@media (forced-colors: active) {
+  /* Highlight fill made the CTA link text invisible in
+     Chromium forced-colours emulation (white bar, measured
+     iter15); primacy is a Highlight border + inner outline
+     on ButtonFace instead, text stays ButtonText. */
+  .pay-page [data-slot='button'].bg-coral:not(:disabled) {
+    background-color: ButtonFace;
+    color: ButtonText;
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+  .pay-page label:has(> input[type='radio']:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .pay-page .pay-sheet,
+  .pay-page .pay-card,
+  .pay-page .pay-card-soft {
+    border: 1px solid CanvasText;
+  }
+  .pay-page .pay-progress {
+    border: 1px solid CanvasText;
+  }
+  .pay-page .pay-progress-fill {
+    background-color: Highlight;
+  }
+  .pay-page .pay-cta-bar {
+    background-color: Canvas;
+    backdrop-filter: none;
+  }
+  .pay-page :focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* Prof iter1 (owner 2026-12-22): professional organisation of the
+   generated payment page only — refactoring-ui scales/hierarchy,
+   shadcn component shapes rethemed to the existing coral/paper
+   tokens (never zinc B/W), BTCPay checkout discipline. Same
+   colour, same font, no new element. Radius scale card 20 /
+   inner 14 / button 12 / pill full; one border token; subtle
+   card shadow so the card reads on the page. Payer-scoped. */
+@media screen {
+  .pay-page { font-variant-numeric: tabular-nums; }
+  .pay-page .pay-hero,
+  .pay-page .pay-card,
+  .pay-page .pay-card-soft {
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--bawa-ink) 5%, transparent),
+      0 16px 32px -20px color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+  }
+  /* Section gap does the dividing; the faint hairline read as a
+     smudge and orphaned in terminal states. */
+  .pay-page .pay-hero-amount {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .pay-page .pay-warning,
+  .pay-page .pay-alert-error,
+  .pay-page .pay-alert-neutral,
+  .pay-page .pay-address-pill,
+  .pay-page .pay-token-row {
+    border-radius: 14px;
+  }
+  .pay-page .pay-sheet { border-radius: 20px 20px 0 0; }
+  .pay-page .pay-progress {
+    background-color: color-mix(in srgb, var(--bawa-ink) 10%, transparent);
+  }
+  /* Iter3 text-zoom guards (200% root font overflowed 159px):
+     rows wrap instead of squeezing/overflowing. Basis in rem
+     so the guard only engages when text actually grows;
+     normal widths keep the exact iter2 layout. */
+  .pay-page { overflow-x: clip; }
+  .pay-page .pay-qr-row { flex-wrap: wrap; }
+  .pay-page .pay-address-col { flex: 1 1 5rem; }
+  .pay-page .pay-copy-row > * {
+    flex: 1 1 3.5rem;
+    white-space: normal;
+  }
+  .pay-page .pay-merchant-name-row { flex-wrap: wrap; }
+  .pay-page .pay-merchant-name-row > p { flex: 1 1 5rem; }
+  .pay-page .pay-cta-bar a { white-space: normal; }
+  .pay-page .pay-address-pill > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media screen and (min-width: 1024px) {
+  .pay-page .pay-sheet { border-radius: 20px; }
+}
+@media screen and (forced-colors: none) {
+  .pay-page :focus-visible {
+    outline: 2px solid var(--bawa-coral-deep);
+    outline-offset: 2px;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  /* Warning proportion only: less saturated olive, same token. */
+  .pay-page .pay-warning {
+    background-color: color-mix(in srgb, var(--bawa-sun) 16%, var(--bawa-paper));
+    border-color: color-mix(in srgb, var(--bawa-sun) 42%, var(--bawa-paper));
+  }
+  .pay-page .pay-hero,
+  .pay-page .pay-card,
+  .pay-page .pay-card-soft {
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--background) 65%, transparent),
+      0 16px 32px -20px color-mix(in srgb, var(--background) 85%, transparent);
+  }
+}
+/* Compact reclaim: devnet/short/<=360 keep no-scroll with the
+   roomier rhythm (same values the compact rules already used). */
+@media screen and (max-width: 1023px) {
+  .pay-page.pay-devnet section[aria-label='Payment QR code'] {
+    padding-top: 6px; padding-bottom: 8px;
+  }
+  .pay-page.pay-devnet section[aria-label='Payment QR code'] > :not(:last-child) {
+    margin-block-end: 6px;
+  }
+  .pay-page.pay-devnet .pay-warning { padding-top: 6px; padding-bottom: 6px; }
+}
+@media screen and (max-width: 360px) {
+  .pay-page .pay-hero { padding-inline: 16px; padding-top: 12px; }
+  .pay-page section[aria-label='Payment QR code'] {
+    padding-inline: 16px; padding-bottom: 12px;
+  }
+  .pay-page .pay-status-col p { font-size: 12px; line-height: 16px; }
+  .pay-page .pay-warning { padding-inline: 12px; }
+}
+@media screen and (max-width: 1023px) and (max-height: 740px) {
+  .pay-page .pay-hero { padding-top: 10px; }
+  .pay-page section[aria-label='Payment QR code'] { padding-bottom: 10px; }
+  .pay-page .pay-warning { padding-top: 6px; padding-bottom: 6px; }
+}
+@media screen {
+  /* Joined hero+QR card: no seam line across the join. */
+  .pay-page section[aria-label='Payment QR code'] {
+    border-top: none;
+    box-shadow: 0 16px 32px -20px color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+  }
+  /* Invoice actions: two equal buttons in one row at every width. */
+  .pay-page .pay-invoice-actions > [data-slot='button'] {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: nowrap;
+  }
+}
+@media screen and (max-width: 360px) {
+  .pay-page .pay-invoice-actions > [data-slot='button'] { min-width: 118px; }
+  .pay-page.pay-devnet > main { padding-top: 4px; }
+  .pay-page.pay-devnet .pay-hero { padding-top: 8px; padding-bottom: 6px; }
+  .pay-page.pay-devnet section[aria-label='Payment QR code'] { padding-bottom: 8px; }
+}
+@media screen and (max-width: 400px) {
+  .pay-page .pay-warning { padding-block: 8px; }
+}
+@media screen and (max-width: 360px) {
+  .pay-page .pay-card, .pay-page .pay-card-soft { padding-inline: 16px; }
+  .pay-page .pay-invoice-actions { flex-wrap: nowrap; }
+}
+@media screen and (max-width: 260px) {
+  .pay-page .pay-help-row .pay-disclosure {
+    white-space: normal;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+/* Prof iter2 (adversarial recheck): chooser sheet bottom void,
+   progress reads progress not alarm (ink, coral stays the CTA),
+   address pill joins the bordered-button system instead of the
+   grey-pill family, devnet alert takes the one border token. */
+@media screen and (forced-colors: none) {
+  .pay-page .pay-progress-fill { background-color: var(--bawa-ink); }
+}
+@media screen {
+  .pay-page .pay-chooser-sheet {
+    padding-bottom: max(24px, calc(env(safe-area-inset-bottom) + 8px));
+    mask-image: linear-gradient(to bottom, var(--bawa-ink) calc(100% - 16px), transparent 100%);
+  }
+  .pay-page .pay-address-pill {
+    background-color: var(--bawa-paper);
+    border: 1px solid color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+  }
+  .pay-page .pay-address-pill:hover {
+    background-color: color-mix(in srgb, var(--bawa-ink) 4%, var(--bawa-paper));
+  }
+  .pay-page .pay-hero [data-slot='alert'] {
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--bawa-ink) 14%, transparent);
+    background-color: color-mix(in srgb, var(--bawa-ink) 3%, var(--bawa-paper));
+    color: var(--bawa-ink);
+  }
+}
+
+/* Prof iter4 (fresh consumer-eye audit): footer orphan gap and
+   hero/QR seam. The summary section renders sr-only + an empty p
+   in plain waiting (h8) and, with the main flex gaps, put the
+   footer 42px below the help links; multi added an empty order-4
+   div gap on top. Collapse only when the summary has no visible
+   child — the sr-only live region stays mounted. Amount glyph to
+   QR plate measured 46px against 12-16px section gaps elsewhere;
+   joined states reclaim 4px each side of the seam. Compact
+   reclaim scopes (<=360, short, devnet) are excluded. */
+@media screen and (max-width: 1023px) {
+  .pay-page section[aria-labelledby='pay-status-heading']:not(.pay-card):not(.hidden):not(:has(> :not(.sr-only):not(:empty))) {
+    padding-block: 0;
+  }
+  .pay-page main:has(> section[aria-labelledby='pay-status-heading']:not(.pay-card):not(.hidden)):not(:has(> section[aria-labelledby='pay-status-heading'] > :not(.sr-only):not(:empty))) > section.order-5,
+  .pay-page main:has(> div.order-3 > section[aria-labelledby='pay-status-heading']:not(.pay-card):not(.hidden)):not(:has(> div.order-3 > section[aria-labelledby='pay-status-heading'] > :not(.sr-only):not(:empty))) > section.order-5 {
+    margin-top: -12px;
+  }
+  .pay-page main > div.order-4:empty {
+    margin-top: -12px;
+  }
+}
+@media screen and (min-width: 361px) and (max-width: 1023px) and (min-height: 741px) {
+  .pay-page:not(.pay-devnet) main:has(section[aria-label='Payment QR code']) .pay-hero {
+    padding-bottom: 8px;
+  }
+  .pay-page:not(.pay-devnet) section[aria-label='Payment QR code'] {
+    padding-top: 8px;
+  }
+}
+
+/* Prof iter5 (deep recheck): expired + part-paid (slack -12) and
+   expired + failed attempt (-28) scrolled at 412x844 — the record
+   invoice auto-opens under a longer summary / failed banner.
+   Expired-only spacing reclaim on mobile: tighter section gaps
+   and card padding, same type, same tap targets. Plain expired
+   gains slack; no payable state is touched. */
+@media screen and (max-width: 1023px) {
+  .pay-page.pay-expired main {
+    gap: 6px;
+    padding-top: 8px;
+  }
+  .pay-page.pay-expired .pay-hero {
+    padding-top: 12px;
+    padding-bottom: 8px;
+  }
+  .pay-page.pay-expired .pay-hero > * + * {
+    margin-top: 8px;
+  }
+  .pay-page.pay-expired section[aria-labelledby='pay-status-heading'].pay-card {
+    padding-block: 8px;
+  }
+  .pay-page.pay-expired section[aria-labelledby='pay-status-heading'] > * + * {
+    margin-top: 8px;
+  }
+  .pay-page.pay-expired .pay-card-soft {
+    padding-block: 8px;
+  }
+  .pay-page.pay-expired .pay-card-soft > * + * {
+    margin-top: 6px;
+  }
+  /* Pause note one line at 390/412 (49 chars in a px-5 section
+     wrapped at 14px, +40px jump; 12px is in the type scale). */
+  .pay-page .pay-pause-note {
+    font-size: 12px;
+    line-height: 17px;
+  }
+}
+
+/* Prof iter6 (independent visual audit): sheet bottom voids
+   from invisible siblings — space-y margin-block-end survives
+   before sr-only/hidden trailing siblings, and the fixed
+   chooser sheet inherits margin-bottom from its parent
+   space-y. Sheets then share one 20px bottom padding
+   (chooser 24 with its mask fade). */
+@media screen {
+  .pay-page .pay-sheet { margin-block: 0; }
+  .pay-page .pay-sheet > *:has(+ .sr-only:last-child) {
+    margin-bottom: 0;
+  }
+  .pay-page .pay-chooser-sheet section > button:has(+ [hidden]) {
+    margin-bottom: 0;
+  }
+}
+
+/* Prof iter8 (skill/repo re-examination): the QR was a fixed
+   160px from 361px up while the <=360px compact uses 112px, so
+   361-411px phones (390/375) squeezed the address column to
+   126/114px — "Send to this address" and "Show full address"
+   wrapped to two lines, the chevron detached, and the card grew
+   ~38px taller than at 412. Fluid QR width in that band only
+   keeps the address column at its 412px width (148px, one line
+   each) and joins 112px at 360 to 160px at 412 continuously.
+   Same colour, same font, no new element; 412/320/1280 and
+   terminal states untouched. */
+@media screen and (min-width: 361px) and (max-width: 411px) {
+  .pay-page .pay-qr-button svg { width: calc(100vw - 252px); }
+}
+
+/* Simplify port (owner order 2026-12-23 "Port it", preview only):
+   the simple mock type in the real payer page — one card, brand
+   row + quiet status, amount hero + copy icon, centred QR,
+   address pill, peach network warning, one coral pill CTA,
+   quiet footer text links, centred Paid + hairline record.
+   Same coral/font; green only Paid. Payer-scoped (.pay-page);
+   wizard/shell/icon untouched. */
+@media screen {
+  .pay-page {
+    background-color: color-mix(in srgb, var(--bawa-coral) 5%, var(--bawa-paper));
+  }
+  .pay-page .pay-main-card {
+    background-color: var(--bawa-paper);
+    border: 1px solid color-mix(in srgb, var(--bawa-ink) 13%, transparent);
+    border-radius: 24px;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--bawa-ink) 5%, transparent),
+      0 12px 32px -12px color-mix(in srgb, var(--bawa-ink) 14%, transparent);
+  }
+  .pay-page .pay-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding-top: 14px;
+    grid-template-areas: "meta" "amount" "banner" "qr" "addr" "metarow" "cta";
+  }
+  .pay-page .pay-col-main,
+  .pay-page .pay-col-side { display: contents; }
+  .pay-page .pay-area-meta { grid-area: meta; min-width: 0; }
+  .pay-page .pay-area-amount { grid-area: amount; min-width: 0; }
+  .pay-page .pay-area-banner { grid-area: banner; min-width: 0; }
+  .pay-page .pay-area-qr { grid-area: qr; min-width: 0; }
+  .pay-page .pay-area-addr { grid-area: addr; min-width: 0; }
+  .pay-page .pay-area-metarow { grid-area: metarow; }
+  .pay-page .pay-area-cta { grid-area: cta; min-width: 0; }
+  /* Peach network warning (design), amber retired on payer page. */
+  .pay-page .pay-warning {
+    background-color: color-mix(in srgb, var(--bawa-coral) 9%, var(--bawa-paper));
+    border: 1px solid transparent;
+    text-wrap: balance;
+  }
+  .pay-page .pay-alert-neutral {
+    background-color: color-mix(in srgb, var(--bawa-ink) 5%, var(--bawa-paper));
+    border: 1px solid color-mix(in srgb, var(--bawa-ink) 13%, transparent);
+  }
+  .pay-page .pay-alert-error {
+    background-color: color-mix(in srgb, var(--bawa-error) 5%, white);
+    border: 1px solid color-mix(in srgb, var(--bawa-error) 22%, white);
+  }
+  .pay-page .pay-progress {
+    background-color: color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+  }
+  .pay-page .pay-progress-fill { background-color: var(--bawa-coral); }
+  /* One coral pill CTA; quiet copy text links. */
+  .pay-page [data-slot='button'].pay-cta-pill {
+    border-radius: 999px;
+    border: 1px solid var(--bawa-coral-deep);
+  }
+  .pay-page [data-slot='button'].pay-quiet-link {
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--bawa-muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .pay-page [data-slot='button'].pay-quiet-link:hover {
+    background-color: transparent;
+    color: var(--bawa-ink);
+  }
+  .pay-page .pay-qr-button { border-radius: 8px; }
+  .pay-page .pay-qr-button svg { width: min(204px, 62vw); height: auto; }
+  .pay-page .pay-address-pill {
+    background-color: color-mix(in srgb, var(--bawa-ink) 5%, var(--bawa-paper));
+    border-radius: 999px;
+  }
+  .pay-page .pay-backdrop {
+    background-color: rgb(32 28 24 / 0.58);
+    backdrop-filter: blur(6px) saturate(0.92);
+    -webkit-backdrop-filter: blur(6px) saturate(0.92);
+  }
+  .pay-page .pay-qr-dialog {
+    background-color: rgb(32 28 24 / 0.62);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  .pay-page .pay-sheet { border-radius: 24px 24px 0 0; }
+  /* Invoice rows: record quiet (no dividers), sheet boxed rows. */
+  .pay-page .pay-invoice-record .pay-inv-row { padding-block: 5px; }
+  .pay-page .pay-sheet .pay-inv-row {
+    padding-block: 9px;
+    border-bottom: 1px solid color-mix(in srgb, var(--bawa-ink) 13%, transparent);
+  }
+  .pay-page .pay-sheet .pay-inv-addr-row {
+    border-bottom: 1px solid color-mix(in srgb, var(--bawa-ink) 13%, transparent);
+    padding-bottom: 9px;
+  }
+  .pay-page .pay-token-row { border-radius: 15px; }
+  /* Quiet status: dot + label only, no pill fill (design). */
+  .pay-page .pay-status-pill {
+    background-color: transparent;
+    border: 0;
+    padding-inline: 0;
+  }
+  .pay-page .pay-invalid-disc {
+    background-color: color-mix(in srgb, var(--bawa-ink) 5%, var(--bawa-paper));
+    color: var(--bawa-ink);
+  }
+  .pay-page .pay-qr-button { line-height: 0; }
+  .pay-page .pay-qr-button svg { display: block; }
+  .pay-page .pay-qr-plate { padding: 12px; }
+  .pay-page .pay-area-qr > div { padding-block: 2px; }
+  .pay-page section[aria-label='Payment QR code'] { box-shadow: none; }
+  .pay-page .pay-invoice-actions > [data-slot='button'].pay-quiet-link {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+}
+/* Phone compression: payable states fit without scrolling at
+   412x844 / 390. Banner/partial states step the QR down (tap
+   still enlarges); targets and text sizes stay. */
+@media screen and (max-width: 679px) {
+  .pay-page .pay-main-card { padding: 12px 20px 8px; }
+  .pay-page .pay-brandrow { padding-bottom: 10px; }
+  .pay-page .pay-layout { gap: 7px; padding-top: 10px; }
+  .pay-page .pay-footlinks { margin-top: 6px; }
+  .pay-page .pay-layout:has(.pay-progress),
+  .pay-page .pay-layout:has(.pay-alert-error),
+  .pay-page .pay-layout:has(.pay-alert-neutral) {
+    gap: 6px;
+    padding-top: 10px;
+  }
+  .pay-page .pay-layout:has(.pay-progress) .pay-qr-button svg,
+  .pay-page .pay-layout:has(.pay-alert-error) .pay-qr-button svg {
+    width: min(164px, 62vw);
+  }
+  .pay-page .pay-layout:has(.pay-alert-neutral) .pay-qr-button svg {
+    width: min(150px, 62vw);
+  }
+  .pay-page .pay-layout:has(.pay-progress):has(.pay-alert-neutral),
+  .pay-page .pay-layout:has(.pay-progress):has(.pay-alert-error) {
+    gap: 4px;
+  }
+  .pay-page .pay-layout:has(.pay-progress):has(.pay-alert-neutral) .pay-qr-button svg,
+  .pay-page .pay-layout:has(.pay-progress):has(.pay-alert-error) .pay-qr-button svg {
+    width: min(140px, 62vw);
+  }
+}
+/* Desktop: two columns in one card, divider between. */
+@media screen and (min-width: 680px) and (min-height: 521px) {
+  .pay-page .pay-wrap { max-width: 900px; padding: 36px 24px; }
+  .pay-page .pay-main-card { padding: 28px 32px 20px; }
+  .pay-page .pay-layout {
+    display: flex;
+    gap: 40px;
+    padding-top: 22px;
+    align-items: stretch;
+  }
+  .pay-page .pay-col-main,
+  .pay-page .pay-col-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+  .pay-page .pay-col-main { flex: 1.12; }
+  .pay-page .pay-col-main .pay-area-cta { margin-top: auto; }
+  .pay-page .pay-col-side {
+    flex: 0.88;
+    border-inline-start: 1px solid color-mix(in srgb, var(--bawa-ink) 13%, transparent);
+    padding-inline-start: 40px;
+    justify-content: center;
+  }
+  .pay-page .pay-qr-button svg { width: 208px; }
+  .pay-page .pay-terminal-col { max-width: 680px; margin-inline: auto; }
+  .pay-page .pay-paid-col { max-width: 560px; }
+  .pay-page .pay-sheet { border-radius: 24px; }
+  .pay-page:has(.pay-paid-col) .pay-wrap { padding-block: 20px; }
+  .pay-page:has(.pay-paid-col) .pay-main-card { padding: 20px 32px 14px; }
+  .pay-page .pay-paid-col { padding-top: 4px; }
+}
+@media screen and (min-width: 680px) and (max-width: 899px) and (min-height: 521px) {
+  .pay-page .pay-wrap { padding: 24px 16px; }
+  .pay-page .pay-main-card { padding: 24px; }
+  .pay-page .pay-layout { gap: 24px; }
+  .pay-page .pay-col-side { padding-inline-start: 24px; }
+  .pay-page .pay-qr-button svg { width: 168px; }
+}
+/* Small phones + short heights: compact, QR steps down, targets stay. */
+@media screen and (max-width: 360px) {
+  .pay-page .pay-wrap { padding: 6px 8px 8px; }
+  .pay-page .pay-main-card { padding: 13px 14px 10px; border-radius: 20px; }
+  .pay-page .pay-layout { gap: 5px; padding-top: 9px; }
+  .pay-page .pay-qr-button svg { width: min(148px, 62vw); }
+  .pay-page .pay-layout:has(.pay-progress) .pay-qr-button svg,
+  .pay-page .pay-layout:has(.pay-alert-error) .pay-qr-button svg {
+    width: min(128px, 62vw);
+  }
+  .pay-page .pay-layout:has(.pay-alert-neutral) .pay-qr-button svg {
+    width: min(104px, 62vw);
+  }
+  .pay-page .pay-qr-plate { padding: 9px; }
+}
+@media screen and (max-height: 760px) and (max-width: 679px) {
+  .pay-page .pay-wrap { padding-top: 4px; padding-bottom: 6px; }
+  .pay-page .pay-main-card { padding-top: 11px; padding-bottom: 8px; }
+  .pay-page .pay-layout { gap: 4px; padding-top: 8px; }
+  .pay-page .pay-qr-button svg { width: min(132px, 62vw); }
+  .pay-page .pay-layout:has(.pay-progress) .pay-qr-button svg,
+  .pay-page .pay-layout:has(.pay-alert-error) .pay-qr-button svg,
+  .pay-page .pay-layout:has(.pay-alert-neutral) .pay-qr-button svg {
+    width: min(92px, 62vw);
+  }
+  .pay-page .pay-qr-plate { padding: 8px; border-radius: 14px; }
+}
+@media screen and (max-height: 620px) and (max-width: 679px) {
+  .pay-page .pay-qr-button svg { width: min(84px, 62vw); }
+  .pay-page .pay-layout:has(.pay-progress) .pay-qr-button svg,
+  .pay-page .pay-layout:has(.pay-alert-error) .pay-qr-button svg,
+  .pay-page .pay-layout:has(.pay-alert-neutral) .pay-qr-button svg {
+    width: min(72px, 62vw);
+  }
+  .pay-page .pay-layout { gap: 2px; padding-top: 6px; }
+}
+/* Dark payer scheme: design values over the professional tokens. */
+@media screen and (prefers-color-scheme: dark) {
+  html:has(.pay-page) { background-color: #14120f; }
+  .pay-page {
+    --bawa-paper: #211e1a;
+    --bawa-ink: #fffdf7;
+    --bawa-muted: #b9b3a8;
+    --background: #14120f;
+    background-color: #14120f;
+  }
+  .pay-page .pay-warning {
+    background-color: color-mix(in srgb, var(--bawa-coral) 16%, #211e1a);
+    border-color: transparent;
+  }
+  .pay-page .pay-alert-error {
+    background-color: color-mix(in srgb, var(--bawa-error) 14%, #211e1a);
+    border-color: color-mix(in srgb, var(--bawa-error) 35%, transparent);
+  }
+  .pay-page .pay-address-pill {
+    background-color: color-mix(in srgb, var(--bawa-ink) 8%, var(--bawa-paper));
+  }
+  .pay-page [data-slot='button'].pay-cta-pill { border-color: var(--bawa-coral); }
+}
+@media (forced-colors: active) {
+  .pay-page .pay-main-card,
+  .pay-page .pay-warning,
+  .pay-page .pay-alert-neutral,
+  .pay-page .pay-address-pill,
+  .pay-page .pay-token-row {
+    border: 1px solid CanvasText;
+  }
+  .pay-page .pay-token-row:has(> input[type='radio']:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pay-page .pay-backdrop,
+  .pay-page .pay-qr-dialog {
+    background-color: #211e1a;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+@media print {
+  .pay-page .pay-main-card {
+    border: 0;
+    box-shadow: none;
+    background: #fff;
+  }
+  .pay-page .pay-wrap { max-width: none; padding: 0; min-height: 0; }
+  .pay-page .pay-footlinks { display: none !important; }
+}
+
+@media screen and (max-height: 700px) and (max-width: 679px) {
+  .pay-page .pay-layout { gap: 3px; padding-top: 6px; }
+  .pay-page .pay-layout:has(.pay-progress) .pay-qr-button svg,
+  .pay-page .pay-layout:has(.pay-alert-error) .pay-qr-button svg,
+  .pay-page .pay-layout:has(.pay-alert-neutral) .pay-qr-button svg {
+    width: min(60px, 62vw);
+  }
+  .pay-page .pay-warning { padding-block: 6px; }
 }

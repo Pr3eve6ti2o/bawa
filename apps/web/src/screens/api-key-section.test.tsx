@@ -269,7 +269,7 @@ describe('ApiKeySection', () => {
         copy.click();
       });
       expect(writeText).toHaveBeenCalledWith(KEY_A);
-      expect(copy.getAttribute('aria-label')).toBe('Copied — clears in 60 s');
+      expect(copy.getAttribute('aria-label')).toBe('API key copied — clears in 60 s');
     } finally {
       await mounted.cleanup();
     }

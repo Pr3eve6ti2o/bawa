@@ -52,6 +52,23 @@ export interface AdapterTx {
    * native ones. Absent for native transfers.
    */
   token?: { symbol: string; decimals: number };
+  /**
+   * A4 (payment wrong-network/token guard): the actual token
+   * contract this transfer moved, when the adapter knows it —
+   * null for a native transfer, absent when the adapter cannot
+   * name it (the query scoping is then the only guarantee). The
+   * payer page credits only rows whose actual contract matches
+   * the invoice; it must not stamp the queried contract onto a
+   * row that names a different one.
+   */
+  tokenContract?: string | null;
+  /**
+   * A4: the actual recipient this transfer paid, when the adapter
+   * knows it. A history row paying a stranger (provider bug,
+   * shared cache, direction defaulting to 'in') must never read
+   * as a payment to the queried address.
+   */
+  recipient?: string | null;
 }
 
 export interface FeeEstimate {

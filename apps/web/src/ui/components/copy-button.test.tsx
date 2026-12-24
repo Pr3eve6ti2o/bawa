@@ -42,7 +42,7 @@ async function mount(
 }
 
 describe('CopyButton', () => {
-  it('copies the value and confirms with Copied', async () => {
+  it('copies the value and confirms naming the copied item', async () => {
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText },
@@ -56,9 +56,9 @@ describe('CopyButton', () => {
         button?.click();
       });
       expect(writeText).toHaveBeenCalledWith('0xTestAddress');
-      expect(button?.textContent).toBe('Copied');
+      expect(button?.textContent).toBe('Address copied');
       // C-15: the accessible name follows the visible label.
-      expect(button?.getAttribute('aria-label')).toBe('Copied');
+      expect(button?.getAttribute('aria-label')).toBe('Address copied');
     } finally {
       await mounted.cleanup();
     }
@@ -104,7 +104,7 @@ describe('CopyButton', () => {
       await act(async () => {
         button?.click();
       });
-      expect(button?.textContent).toBe('Copied');
+      expect(button?.textContent).toBe('Address copied');
       await act(async () => {
         root.render(<CopyButton value="second" label="Copy address" />);
       });
@@ -248,8 +248,8 @@ describe('CopyButton DA-124 sensitive copies', () => {
       await act(async () => {
         button?.click();
       });
-      expect(button?.textContent).toBe('Copied — clears in 60 s');
-      expect(button?.getAttribute('aria-label')).toBe('Copied — clears in 60 s');
+      expect(button?.textContent).toBe('All 24 words copied — clears in 60 s');
+      expect(button?.getAttribute('aria-label')).toBe('All 24 words copied — clears in 60 s');
     } finally {
       await mounted.cleanup();
     }

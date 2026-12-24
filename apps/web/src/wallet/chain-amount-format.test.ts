@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   decimalToBaseUnits,
   formatListAmountWithSymbol,
+  formatMachineAmount,
   formatNativeAmount,
   formatNativeAmountCapped,
   formatNativeWithSymbol,
@@ -176,5 +177,14 @@ describe('tryBigInt', () => {
     expect(tryBigInt('9'.repeat(1_000))).not.toBeNull();
     expect(tryBigInt('9'.repeat(1_001))).toBeNull();
     expect(tryBigInt('9'.repeat(100_000))).toBeNull();
+  });
+});
+
+describe('formatMachineAmount (A1)', () => {
+  it('never groups, at any size', () => {
+    expect(formatMachineAmount('1000500000', 6)).toBe('1000.5');
+    expect(formatMachineAmount('12345678900000000', 8)).toBe('123456789');
+    expect(formatMachineAmount('3344000000000000', 18)).toBe('0.003344');
+    expect(formatMachineAmount('0', 6)).toBe('0');
   });
 });
