@@ -3,7 +3,7 @@ package com.bawa.wallet.data
 import java.io.InputStream
 import kotlinx.serialization.json.Json
 
-// Chain registry: the 87 mainnet chains + 4 testnets from the
+// Chain registry: the 95 mainnet chains + 56 testnets from the
 // generated export (registry/chains.json, bundled under
 // app/src/main/assets/registry/). Pure Kotlin — no Android types —
 // so the parsing and lookups are unit-testable on the JVM.
@@ -29,10 +29,10 @@ class ChainRegistry private constructor(private val file: RegistryFile) {
     val sourceCommit: String get() = file.sourceCommit
     val sourceDirty: Boolean get() = file.sourceDirty
 
-    /** All 87 mainnet chains, in export order. */
+    /** All 95 mainnet chains, in export order. */
     val allChains: List<ChainRecord> get() = file.chains
 
-    /** The 4 testnets (btc, eth, trx, ton). */
+    /** The 56 testnets, in export order (btc, eth, trx, ton first). */
     val testnets: List<TestnetRecord> get() = file.testnets
 
     private val byId: Map<String, ChainRecord> =

@@ -358,11 +358,15 @@ class PriceRepositoryTest {
     companion object {
         const val USDC_ETH = "eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
         const val USDT_ETH = "eth:0xdac17f958d2ee523a2206206994597c13d831ec7"
-        const val USDT_TRX = "trx:tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t"
-        const val USDT_TON = "ton:eqcxe6mutqjkfngfarotkot1lzbdiix1kcixrv7nw2id_sds"
+        // Canonical tokenKeys from the bundled export: base58
+        // contracts stay exact-case (TRON), TON uses the raw
+        // workchain:hash form. Lowercasing either misses the record.
+        const val USDT_TRX = "trx:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+        const val USDT_TON =
+            "ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe"
 
         // Two native assets only, so the CoinLore / Coinbase legs can
-        // be exercised without the 87-chain export: BTC has a CoinLore
+        // be exercised without the 95-chain export: BTC has a CoinLore
         // id and no Coinbase product, LTC the reverse.
         const val SYNTHETIC_CHAINS_JSON = """
             {

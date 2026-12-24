@@ -84,7 +84,18 @@ class TokenRepositoryTest {
                 "no coingecko id for ${token.tokenKey}",
                 token.coingeckoId?.isNotEmpty() == true
             )
-            assertEquals(token.tokenKey, "${token.chain}:${token.contract.lowercase()}")
+            // Canonical identity (validate-registry contractIdentity):
+            // hex contracts fold to lowercase, base58 contracts
+            // (Solana mints, TRON) stay exact, and the TON friendly
+            // address canonicalises to its raw workchain:hash form.
+            val expectedKey = when {
+                token.chain == "ton" ->
+                    "ton:0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe"
+                token.contract.startsWith("0x") ->
+                    "${token.chain}:${token.contract.lowercase()}"
+                else -> "${token.chain}:${token.contract}"
+            }
+            assertEquals(expectedKey, token.tokenKey)
         }
     }
 }
