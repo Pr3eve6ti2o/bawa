@@ -1,7 +1,7 @@
 # Bawa Android — Steps 5 + 6 record
 
 Step 5 (network stack) + Step 6 (UI wiring to live data). Hands-on,
-0 Sol calls, on loud-stone. Base: `panel-rebuild/token-gaps` at
+0 Sol calls. Base: `panel-rebuild/token-gaps` (no longer on the remote) at
 `dc97f6b` (all three Step 5 lanes merged, 126 unit tests green).
 Step 6 branch: `android-step6-ui` (commit `f0a85aa`, merged `5d0bdc0`).
 

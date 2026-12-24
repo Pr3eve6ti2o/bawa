@@ -4,6 +4,20 @@ Step 3 of the Android programme (PROGRAMME.md in the sandbox workspace):
 chain registry, RPCs, token lists, prices, icons, balances, history —
 wired from the Step 1 JSON export. Hands-on, 0 Sol calls.
 
+> **The bundled registry copy is stale (checked 2026-12-24).** The app
+> reads `app/src/main/assets/registry/`, generated 2026-12-03
+> (sourceCommit `c4302cc1`): 87 chains, 4 testnets, 174 RPC endpoints,
+> 22 tokens. The canonical export at `registry/` was regenerated
+> 2026-12-17 (sourceCommit `19dbdd77`): 95 chains, 56 testnets, 191 RPC
+> endpoints, 23 tokens. So the Android starter does not list the 8
+> chains added 2026-12-09, 52 of the testnets, or the newest token,
+> and 8 chain logos are missing with them. Every 87-chain count in
+> this file describes the bundled copy the app actually ships, not
+> the current web registry. Refreshing the copy is the procedure
+> under "Regenerating the bundled copies" below; it changes bundled
+> data and needs the Android unit tests re-run, so it is not done by
+> a docs change.
+
 ## What was built
 
 - `app/src/main/java/com/bawa/wallet/data/`

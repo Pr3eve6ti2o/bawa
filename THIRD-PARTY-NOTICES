@@ -32,8 +32,30 @@ package licences live with their packages. The material below is
 vendored or bundled in this tree and is named here so the MIT
 licence at the root is not read as covering it:
 
-- captcha/ — third-party code under GPL-3.0 and AGPL-3.0; licence
-  texts in captcha/licenses/. The MIT licence does not cover it.
+- captcha/ — third-party material kept separate under its own
+  licences; the MIT licence at the root does not cover any of it.
+  Full credits are in captcha/README.md. The vendored sources are:
+  - trawl (https://github.com/germondai/trawl, dev branch) — 6 files
+    in captcha/vendors/trawl/. GNU Affero General Public Licence
+    v3.0; text in captcha/licenses/AGPL-3.0-TRAWL.txt.
+  - YTDLnis (https://github.com/deniscerri/ytdlnis, main branch) —
+    17 files in captcha/vendors/ytdlnis/. GNU General Public
+    Licence v3.0; text in captcha/licenses/GPL-3.0-YTDLNIS.txt.
+    Fragments of its app; they do not compile standalone.
+  - Super Video Downloader
+    (https://github.com/alexch33/super-video-downloader, master
+    branch) — 9 files in captcha/vendors/super-video-downloader/.
+    GNU General Public Licence v3.0; text in
+    captcha/licenses/GPL-3.0-SVD.txt. Fragments of its app; they do
+    not compile standalone.
+  - FuckCaptcha, referred to as @fcukcaptcha
+    (https://github.com/vsmutok/FuckCaptcha, commit 410c4cab) —
+    41 files in captcha/guides/fuckcaptcha/ plus 38 header SVGs in
+    captcha/guides/assets/. CC0 1.0 Universal; text in
+    captcha/guides/fuckcaptcha/LICENSE. The guides are copied
+    verbatim, including one embedded runnable Python solver.
+  The vendored files carry no licence headers of their own; the
+  licence texts above are reproduced in the tree beside them.
 - token-ui components vendored into apps/web/src/ui/ — MIT;
   provenance in apps/web/src/ui/NOTICE.md, licence text in
   apps/web/src/ui/LICENSE-token-ui.

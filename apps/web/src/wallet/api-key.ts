@@ -41,7 +41,7 @@
  * Seed bytes are wiped (fill(0)) as soon as derivation returns.
  */
 import { mnemonicToSeedSync } from '@scure/bip39';
-import { normalizePassphrase } from './passphrase';
+import { normalizeMnemonic, normalizePassphrase } from './passphrase';
 import { hkdf } from '@noble/hashes/hkdf';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
@@ -312,7 +312,7 @@ export function verifyApiKey(candidate: string, seed: Uint8Array): boolean {
 export async function deriveApiKeyForVault(): Promise<ApiKeyIssue> {
   const vault = await import('./vault');
   return vault.withMnemonicAsync(async (mnemonic) => {
-    const seed = mnemonicToSeedSync(mnemonic, normalizePassphrase(vault.getSessionPassphrase()));
+    const seed = mnemonicToSeedSync(normalizeMnemonic(mnemonic), normalizePassphrase(vault.getSessionPassphrase()));
     try {
       return issueApiKeyForSeed(seed);
     } finally {
@@ -325,7 +325,7 @@ export async function deriveApiKeyForVault(): Promise<ApiKeyIssue> {
 export async function regenerateApiKeyForVault(): Promise<ApiKeyIssue> {
   const vault = await import('./vault');
   return vault.withMnemonicAsync(async (mnemonic) => {
-    const seed = mnemonicToSeedSync(mnemonic, normalizePassphrase(vault.getSessionPassphrase()));
+    const seed = mnemonicToSeedSync(normalizeMnemonic(mnemonic), normalizePassphrase(vault.getSessionPassphrase()));
     try {
       return regenerateApiKeyForSeed(seed);
     } finally {
@@ -341,7 +341,7 @@ export async function regenerateApiKeyForVault(): Promise<ApiKeyIssue> {
 export async function verifyApiKeyForVault(candidate: string): Promise<boolean> {
   const vault = await import('./vault');
   return vault.withMnemonicAsync(async (mnemonic) => {
-    const seed = mnemonicToSeedSync(mnemonic, normalizePassphrase(vault.getSessionPassphrase()));
+    const seed = mnemonicToSeedSync(normalizeMnemonic(mnemonic), normalizePassphrase(vault.getSessionPassphrase()));
     try {
       return verifyApiKey(candidate, seed);
     } finally {

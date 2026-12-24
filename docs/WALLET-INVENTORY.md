@@ -59,8 +59,6 @@ Scope limits, stated up front:
 
 ## 1. What the wallet is — the counted state
 
-In this section you will learn the wallet's shape in numbers: how many chains, screens, providers, and templates it has, and where those numbers come from.
-
 Bawa is a self-custodial multi-chain HD wallet that runs entirely in the browser as a single-page web app. It derives addresses from one recovery phrase, keeps the secret material in an encrypted local vault, signs locally, and reads balances, prices, and history from public network sources. There is no account, no server-side wallet, and no custodial step anywhere in the flow.
 
 | Fact | Count | Source |
@@ -91,8 +89,6 @@ Bawa is a self-custodial multi-chain HD wallet that runs entirely in the browser
 The next section maps those routes onto the shell the user actually sees.
 
 ## 2. The app shell — routing, navigation, and the safety nets
-
-In this section you will learn how the app is put together around the screens: the route table, the navigation, and the four safety nets (error boundary, offline page, service worker, lazy loading).
 
 ### 2.1 Routes
 
@@ -144,8 +140,6 @@ The next section covers the first thing a new user meets: onboarding.
 
 ## 3. Onboarding — Welcome, Create, Import, Lock, Backup
 
-In this section you will learn how a wallet comes into being on a device, how it is locked and unlocked, and how it is backed up.
-
 ### 3.1 Welcome — `/welcome`
 
 `apps/web/src/screens/welcome.tsx` is the first-run entry point. It offers the two ways in: create a new wallet or import an existing one. Nothing here needs a vault yet.
@@ -170,8 +164,6 @@ The next section covers what the user sees after unlocking: the dashboard.
 
 ## 4. Home — the dashboard
 
-In this section you will learn what the Home screen shows and what the user can do from it without opening another screen.
-
 `apps/web/src/screens/dashboard.tsx` is the portfolio home. Its sections, top to bottom, are:
 
 - **Hero total.** The combined portfolio value, rendered through an animated number ticker (`screens/use-hero-ticker.ts`) and cached so repeat visits do not flash a zero (`screens/hero-total-cache.ts`). A hide-balance toggle masks the figures, and a wallet chooser menu switches between accounts.
@@ -185,8 +177,6 @@ Balances and prices refresh live (`screens/use-live-balances.ts`, `screens/use-l
 The next section covers the asset list and the detail pages behind it.
 
 ## 5. Assets, Asset detail, and Add Token
-
-In this section you will learn how the wallet lists what the user holds, what one asset's page shows, and how a token that is not listed yet gets added.
 
 ### 5.1 Asset list — `/assets`
 
@@ -214,8 +204,6 @@ The next section covers receiving: addresses, payment requests, and QR cards.
 
 ## 6. Receive — addresses, payment requests, and QR cards
 
-In this section you will learn how the user asks to be paid: picking a chain and token, choosing what the QR code contains, and choosing how the card looks.
-
 `apps/web/src/screens/receive.tsx` works in three layers:
 
 1. **Pick a chain, then a token.** The chain picker offers only the chains the build's template allows (§15); the token step lists that chain's assets. All 95 chains can receive; the picker is about what this build shows, not what the network supports.
@@ -240,8 +228,6 @@ The next section covers the other direction: sending.
 
 ## 7. Send — the five-step flow and its checks
 
-In this section you will learn the five steps of a send, what the review step proves before any signing, and the three checks that run before the user commits.
-
 `apps/web/src/screens/send.tsx` runs a stepped flow: **chain → token → details → review → result**. Each step fits the viewport without scrolling to reach the next control: the chain step is chips only, the token step lists one chain's assets, and the recipient and amount share one step. There is one confirmation (on review) and no signed-but-not-sent step.
 
 - **Chain step.** Chips for the chains the user holds. When a payment or send link is opened, the chain step is skipped when the link already names the chain.
@@ -256,8 +242,6 @@ The next section covers exchanging one asset for another.
 
 ## 8. Swap and Refuel
 
-In this section you will learn how swaps are compared across providers, what happens when no provider covers a pair, and what Refuel does.
-
 `apps/web/src/screens/swap.tsx` is one screen with one button per provider comparison. For a chosen pair (chain and token on each side) it asks every covering provider for a quote and shows exactly what each returns: the amount out, the route, and the cost. The four providers are LI.FI, Relay, STON.fi, and Velora (`wallet/swap-providers.ts`, `wallet/swap-quotes.ts`). The chain pickers offer only chains at least one provider covers; a pair no provider covers shows "no route" with the reason, never a dead button. Execution is provider-specific: STON.fi signs and broadcasts through its own leg (`wallet/stonfi-signing.ts`, `wallet/swap-execution.ts`), and every execution states its risk before it runs (`wallet/swap-risk.ts`).
 
 **Refuel gas** (`wallet/gaszip-refuel.ts`) sits on the same screen as a separate action, never labelled a swap. It tops up gas on a chain that is out of it by depositing through gas.zip. A watch-only wallet can start a refuel but cannot send the deposit, it has no key to sign with, and the screen says so.
@@ -265,8 +249,6 @@ In this section you will learn how swaps are compared across providers, what hap
 The next section covers looking back: history, detail, lookup, and the development timeline.
 
 ## 9. Activity — history, detail, lookup, and the timeline
-
-In this section you will learn the four ways the wallet shows the past: the history list, one transfer's detail, the hash/address lookup, and the development timeline.
 
 ### 9.1 History — `/transactions`
 
@@ -288,8 +270,6 @@ The next section covers the Networks screen, where the user chooses which chains
 
 ## 10. Networks — chain toggles, custom RPCs, and devnet
 
-In this section you will learn how the user switches chains on and off, points a chain at their own node, and switches the whole wallet between mainnet and devnet.
-
 ### 10.1 Networks — `/networks`
 
 `apps/web/src/screens/network-selection.tsx` is the toggle list first: one row per chain (logo, name, toggle) for the chains the build's template allows — a narrowed template must not offer a toggle for a chain it hides. The devnet toggle sits behind a disclosure on the same screen, not as a top-level switch the user can hit by accident.
@@ -306,8 +286,6 @@ The next section covers the people and places the wallet remembers: accounts and
 
 ## 11. Wallets and Address book
 
-In this section you will learn how the wallet manages more than one account, how accounts are renamed and removed, and how recipients are saved.
-
 ### 11.1 Wallet management — `/wallets`
 
 `apps/web/src/screens/wallet-management.tsx` manages the vault's accounts (HD accounts derived from the one phrase) and the imported watch-only wallets, the latter shown with their chain chips. Each account can be **renamed** inline (the name is stored per account in `wallet/account-names.ts`), and an account can be **deleted** per account — deletion is a two-tap remove: the first tap arms it, the second confirms. The screen is behind the template's `multiAccount` feature (§15): a template with multi-account switched off renders the notice instead.
@@ -320,15 +298,11 @@ The next section covers price alerts: the wallet's one notification feature.
 
 ## 12. Price alerts
 
-In this section you will learn what a price alert is, where one is set, and what the wallet does, and does not do, when it fires.
-
 `apps/web/src/screens/price-alerts.tsx` is the whole foreground loop: set an alert on a held token (or any priced token), list the alerts, and remove them. An alert fires while the app is open in the foreground — this is the V1 foreground implementation, and there is no background or push delivery yet. The rules live in `wallet/price-alerts.ts` and the screen state in `screens/use-price-alerts.ts`. The screen is behind the template's `priceAlerts` feature (§15).
 
 The next section covers the Security screen: the password, the API key, and auto-lock.
 
 ## 13. Security — settings and the per-phrase API key
-
-In this section you will learn what the Security screen holds: the vault password controls, the per-phrase API key, auto-lock, and the devnet setting.
 
 `apps/web/src/screens/security-settings.tsx` gathers the controls that protect the vault:
 
@@ -342,8 +316,6 @@ The next section covers the wallet's public face: payment pages.
 
 ## 14. Payment pages — merchant create and the public payer page
 
-In this section you will learn how a merchant creates a payment page, what the payer sees, and how the page decides a payment is real.
-
 ### 14.1 Create a payment page — `/pay/create`
 
 `apps/web/src/screens/payment-create.tsx` is a two-step merchant flow. Step one picks what is being sold: a chain, a token or the native coin, and an amount. Step two previews the page as the payer will see it. The merchant can offer **one option or many**: a multi-option page lets the payer choose among several chain/token/amount combinations, and the preview lists each one (`wallet/payment-links.ts`, `buildMultiPaymentPageLink`). Only chains a payment page can actually check are offered, the 33 payable chains on mainnet, the 4 devnet chains in devnet (§1), and a chain that cannot be checked is excluded with an honest note, never silently listed as payable. Creating the page produces a shareable link, a QR code, and website and bot embed snippets (`screens/payment-page-multi.tsx`).
@@ -355,8 +327,6 @@ In this section you will learn how a merchant creates a payment page, what the p
 The next section covers the build-time configuration that decides which of all this a generated wallet shows.
 
 ## 15. Templates — one build, many configurations
-
-In this section you will learn what a template is, which six features it can switch off, and what the user sees when a feature is off.
 
 A template is a build-time configuration of the web wallet (`apps/web/template.json`, resolved by `apps/web/src/wallet/template.ts`). It declares which chains a fresh vault enables by default (`chains`), which chains the build may show or use at all (`allowedChains` — `all` means unrestricted, the pre-template behaviour), and which features exist at all. The generator (`scripts/generate-project.mjs`) writes a template's `template.json` into a generated copy; the app in this repo ships the committed default, which is the full wallet, the 22 curated chains with every feature on, so the in-repo behaviour is exactly the pre-template behaviour.
 
@@ -376,8 +346,6 @@ The configuration is data, never code: unknown chains are dropped, unknown featu
 The next section names the engine modules that do the work behind the screens above.
 
 ## 16. The engine behind the screens
-
-In this section you will learn which modules do the work the screens show, grouped by area, so a reader can trace any screen behaviour to its file.
 
 ### 16.1 Chains and adapters
 
@@ -448,8 +416,6 @@ In this section you will learn which modules do the work the screens show, group
 The next section states plainly what the wallet does not do, so the inventory is not mistaken for a promise.
 
 ## 17. What is deliberately not in the wallet
-
-In this section you will learn the honest limits: the features that are missing, removed, or blocked, and why each one is that way.
 
 - **NFTs.** The Tokens/NFTs switch exists (§5.1); the NFTs view checked 38 chains live on 2026-12-14 (40 wired, 55 not checked, Solana DAS key-gated) and shows labelled display items when none are held.
 - **WalletConnect.** Removed in the providers programme (2026-11-26). The wallet does not connect to dapps through WalletConnect.

@@ -20,7 +20,7 @@ import {
   toTonTestnetUqAddress,
   tonDevnetDerivationPath,
 } from './devnet';
-import { normalizePassphrase } from './passphrase';
+import { normalizeMnemonic, normalizePassphrase } from './passphrase';
 import {
   assertPartialSignerDigest,
   hashPartialSignerMessage,
@@ -174,7 +174,7 @@ function coinForChain(core: WalletCore, chain: ChainId): WalletCoin {
 }
 
 function assertValidMnemonic(core: WalletCore, mnemonic: string): void {
-  if (!core.Mnemonic.isValid(mnemonic)) {
+  if (!core.Mnemonic.isValid(normalizeMnemonic(mnemonic))) {
     throw new Error('Invalid mnemonic.');
   }
 }
@@ -292,7 +292,7 @@ async function openWallet(mnemonic: string, passphrase: string) {
   const core = await loadCore();
   assertValidMnemonic(core, mnemonic);
 
-  const wallet = core.HDWallet.createWithMnemonic(mnemonic, normalizePassphrase(passphrase));
+  const wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
   if (!wallet) {
     throw new Error('Unable to restore wallet.');
   }
@@ -344,7 +344,7 @@ export async function deriveAddresses(
   const core = await loadCore();
   assertValidMnemonic(core, mnemonic);
 
-  const wallet = core.HDWallet.createWithMnemonic(mnemonic, normalizePassphrase(passphrase));
+  const wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
   if (!wallet) {
     throw new Error('Unable to restore wallet.');
   }
@@ -599,7 +599,7 @@ export async function deriveAddressesAt(
 
   const core = await loadCore();
   assertValidMnemonic(core, mnemonic);
-  const wallet = core.HDWallet.createWithMnemonic(mnemonic, normalizePassphrase(passphrase));
+  const wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
   if (!wallet) {
     throw new Error('Unable to restore wallet.');
   }
@@ -632,7 +632,7 @@ export async function deriveAddressAt(
 
   const core = await loadCore();
   assertValidMnemonic(core, mnemonic);
-  const wallet = core.HDWallet.createWithMnemonic(mnemonic, normalizePassphrase(passphrase));
+  const wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
   if (!wallet) {
     throw new Error('Unable to restore wallet.');
   }
@@ -842,7 +842,7 @@ export async function getAccountExtendedPublicKey(
 
   const core = await loadCore();
   assertValidMnemonic(core, mnemonic);
-  const wallet = core.HDWallet.createWithMnemonic(mnemonic, normalizePassphrase(passphrase));
+  const wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
   if (!wallet) {
     throw new Error('Unable to restore wallet.');
   }
@@ -948,7 +948,7 @@ export async function createPartialSigner(
     address = (await deriveAddresses(mnemonic, passphrase))[chain];
   } else {
     assertValidMnemonic(core, mnemonic);
-    const wallet = core.HDWallet.createWithMnemonic(mnemonic, normalizePassphrase(passphrase));
+    const wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
     if (!wallet) {
       throw new Error('Unable to restore wallet.');
     }
@@ -1049,7 +1049,7 @@ export async function withSigningKey<T>(
   const core = await loadCore();
   assertValidMnemonic(core, mnemonic);
 
-  const wallet = core.HDWallet.createWithMnemonic(mnemonic, normalizePassphrase(passphrase));
+  const wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
   if (!wallet) {
     throw new Error('Unable to restore wallet.');
   }

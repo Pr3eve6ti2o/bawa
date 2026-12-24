@@ -18,7 +18,7 @@ unconfigured until a pool is approved. Each user's browser
 connects directly to the venue and the row names the venue;
 Bawa does not redistribute venue data.
 
-Live evidence (hard-stone, 2026-12-11, keyless): Binance
+Live evidence (the build VM, 2026-12-11, keyless): Binance
 `wss://data-stream.binance.vision` miniTicker ~1/s/symbol, latency
 p50 135 ms; Bybit tickers snapshot+delta, p50 125 ms; OKX tickers,
 p50 182 ms; Solana `accountSubscribe` on a 752-byte Raydium AMM v4
@@ -123,7 +123,7 @@ Merge and sanity rules:
 - Latency is `receivedTsMs - exchangeTsMs` per source, ring
   buffered, p50/p95 logged every 30 s when a logger is supplied.
   Caveat: this includes any local clock offset (measured up to
-  ~137 ms on hard-stone), so the p95-p50 spread is the meaningful
+  ~137 ms on the build VM), so the p95-p50 spread is the meaningful
   jitter figure.
 
 ## Pool legs and unsupported pool types
@@ -242,6 +242,10 @@ remains the right call only if a Node price service appears later.
 
 ## Reference addendum check (2026-12-12)
 
+The rest of this file is research notes, not a description of the
+shipped feature. The IDs come from an external list supplied by the
+project owner.
+
 Checked ID by ID against the owner-supplied live-price / RPC /
 icon reference (A1-A8, P1-P30, I1-I12, R1-R15, conflicts C1-C13).
 Already covered above and left unchanged: A1-A5, A7, P1 (native
@@ -276,7 +280,7 @@ exchange time instead of assuming it.
   hosts without re-probing latency, region behaviour and CSP.
   Docs: https://github.com/binance/binance-spot-api-docs/blob/master/web-socket-streams.md
 - **P1 CCXT proof.** CCXT 4.5.97 was installed and run on
-  hard-stone 2026-12-12: 105 exchanges listed, Binance constructor
+  the build VM 2026-12-12: 105 exchanges listed, Binance constructor
   present, keyless public data. It remains the right call only if
   a Node price service appears (see above); the browser keeps
   native adapters. https://github.com/ccxt/ccxt/

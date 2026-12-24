@@ -19,7 +19,6 @@ This document is for a reader, Lane 4 of the marketing-fix programme, taking the
 - **Words to use / words to avoid:** the wording rules in the section of that name — what the proposition may say and what it must not.
 
 
-Next: the one line.
 ## The one line
 
 In this section you will find the one line — and the subline for the README and the welcome screen.
@@ -34,10 +33,7 @@ Subline, for the README and the welcome screen:
 > nothing auto-sends and non-EVM chains still cannot broadcast — so nothing here can move your funds unless you send it.
 
 
-Next: why anyone would choose this wallet.
 ## Why anyone would choose this wallet
-
-In this section you will learn why anyone would choose this wallet.
 
 Most wallets ask for trust first and explain later. Bawa is built the other
 way round: the things a choosing user has to take on trust are the things
@@ -92,10 +88,7 @@ this wallet does not ask for.
  against the instructions that built it.
 
 
-Next: what it does not do.
 ## What it does not do — said plainly
-
-In this section you will learn what it does not do — said plainly.
 
 A wallet that hides its limits is not trustworthy. Bawa today:
 
@@ -114,10 +107,7 @@ A wallet that hides its limits is not trustworthy. Bawa today:
  A fresh wallet still shows its real (zero) balances.
 
 
-Next: how this differs.
 ## How this differs from the wallets people already know
-
-In this section you will learn how this differs from the wallets people already know.
 
 The presentation was checked against how MetaMask, Trust Wallet and
 BlueWallet present themselves (their public homepages and store listings,
@@ -131,7 +121,6 @@ those": you choose it when you want a wallet that can receive, watch and
 track balances across 66 chains (history on 26) while sending stays in your hands, live on EVM chains only since 2026-11-29, nothing auto-sends, and you can read the code that makes that true.
 
 
-Next: the words to use and avoid.
 ## Words to use / words to avoid
 
 In this section you will find the words to use and the words to avoid.
@@ -147,7 +136,6 @@ money", "earn", "rewards" (there is no earning feature); "supports
 every chain" (it supports 95 — name the curated 22).
 
 
-Next: the proof points.
 ## Proof points (for Lane 4 — cite these, not adjectives)
 
 In this section you will find the proof points for Lane 4 — cite these, not adjectives.
@@ -165,7 +153,6 @@ In this section you will find the proof points for Lane 4 — cite these, not ad
 | 7 QR templates on Receive (A–G, default B) | `apps/web/src/screens/receive.tsx`; `apps/web/src/wallet/payment-links.ts` (`QR_CARD_TEMPLATES`) |
 
 
-Next: what changed in the app.
 ## What changed in the app for this (Lane 3, 2026-11-23)
 
 In this section you will find what changed in the app for this (Lane 3, 2026-11-23).
@@ -193,7 +180,6 @@ In this section you will find what changed in the app for this (Lane 3, 2026-11-
  (Lane 7) was touched.
 
 
-Next: the 2026-11-26 note.
 ## Note — 2026-11-26 (guide-update pass)
 
 In this section you will find the note from 2026-11-26 (guide-update pass).
@@ -205,7 +191,6 @@ record of what the app did then and are left as written; the live
 wording above is the 87-chain wording.
 
 
-Next: the 2026-11-27 note.
 ## Note — 2026-11-27 (docs-currency Lane 4)
 
 In this section you will find the note from 2026-11-27 (docs-currency Lane 4).
@@ -224,7 +209,6 @@ In this section you will find the note from 2026-11-27 (docs-currency Lane 4).
  straight to `/create-wallet`, and no `/create` route.
 
 
-Next: the 2026-11-28 note.
 ## Note — 2026-11-28 (docs-currency Lane B)
 
 In this section you will find the note from 2026-11-28 (docs-currency Lane B).
@@ -234,7 +218,6 @@ In this section you will find the note from 2026-11-28 (docs-currency Lane B).
  template and in the PNG (`77e4473`).
 
 
-Next: the 2026-12-01 note.
 ## Note — 2026-12-01 (docs-refresh Lane D)
 
 In this section you will find the note from 2026-12-01 (docs-refresh Lane D).
@@ -244,7 +227,6 @@ In this section you will find the note from 2026-12-01 (docs-refresh Lane D).
 - Swap executes end to end since §74 (2026-11-30); the 2026-11-27 note's 'quotes-only' is superseded. Buy providers still say 'Not set up yet' — provider keys are owner-gated.
 
 
-Next: the 2026-12-04 note.
 ## Note — 2026-12-04 (docs-refresh-2)
 
 In this section you will find the note from 2026-12-04 (docs-refresh-2).
@@ -252,7 +234,6 @@ In this section you will find the note from 2026-12-04 (docs-refresh-2).
 - History now covers 30 chains (was 28): BSC + Base joined 2026-12-04 (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain — both keyed services provided by the owner, probed live); the blocked set is now five (opBNB, Metis, Fantom, Mode, Hemi); the registry still records 26 until regenerated (lags the app by 4).
 
 
-Next: the 2026-12-05 note.
 ## Note — 2026-12-05 (docs-refresh-3)
 
 In this section you will find the note from 2026-12-05 (docs-refresh-3).

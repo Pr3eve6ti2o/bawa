@@ -124,7 +124,7 @@ a security verdict.
 | Tool | Pin (verified 2026-11-12) | Licence | Run |
 |---|---|---|---|
 | Semgrep | **1.185.0** (PyPI) | Engine LGPL-2.1; rules under Semgrep Rules Licence | `pip install semgrep==1.185.0`; `semgrep scan --config p/javascript --config p/typescript --config p/python --config p/kotlin --config p/security-audit --config p/secrets`. Weekly releases — re-pin at each run. Default is local-only; code is not uploaded. |
-| ESLint | **10.14.0** (npm) | MIT | New flat config `eslint.config.mjs` needed (repo has none). Node 22 supported. |
+| ESLint | **10.14.0** (npm) | MIT | Flat `eslint.config.mjs` files exist at the root and in `apps/web`. Node 22 supported. |
 | `eslint-plugin-security` | **4.2.1** (npm) | MIT | Cheap tripwire only. Benchmarked recall 11/40 (27.5%) at 4.0.1, 0/6 SQL injection, ~1:1 true:false positives at 2.1.1. Never present it as the audit. |
 | CodeQL | `github/codeql-action` **v4.39.1** (bundles CLI **2.27.3**; versions checked 31 Oct 2026) | GitHub | GitHub Actions code scanning. Strongest for taint tracking. Verify GitHub Advanced Security availability for this repo first; private repos need GHAS. CLI fallback: download the CLI release and run `codeql database create` + `codeql database analyze` locally. |
 | Bandit (Python) | **1.9.4** (PyPI) | Apache-2.0 | `pip install bandit==1.9.4`; `bandit -r tools test` |
@@ -362,7 +362,7 @@ and record the output alongside the pin versions you used.
 
 ```sh
 # Node 22 on the VM:
-export PATH=/home/boxd/workspace/android-tooling/node22/bin:$PATH
+export PATH=~/workspace/android-tooling/node22/bin:$PATH
 # JS deps
 npm --prefix tools/hdwallet-gen audit --omit=dev
 npm --prefix apps/web audit
@@ -376,7 +376,7 @@ python3 -m venv /tmp/audit-venv && /tmp/audit-venv/bin/pip install \
   --config p/typescript --config p/python --config p/kotlin \
   --config p/security-audit --config p/secrets
 # Android (needs JDK 17 + Android SDK at
-# /home/boxd/workspace/android-tooling/)
+# ~/workspace/android-tooling/)
 ./gradlew :app:lint
 # MobSF (needs a built APK): pip install mobsf==4.6.4
 ```

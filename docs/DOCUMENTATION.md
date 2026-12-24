@@ -21,16 +21,16 @@
 
 The docs are organised by purpose, after Diátaxis — four quadrants, one question each:
 
-| Quadrant | Answers | Lives in |
-| --- | --- | --- |
-| Tutorials | How do I learn by doing? | `docs/index.md` — "Tutorials" |
-| How-to guides | How do I accomplish this task? | `docs/index.md` — "How-to guides" |
-| Reference | What is true? (exact facts) | `docs/index.md` — "Reference" |
-| Explanation | Why is it this way? | `docs/index.md` — "Explanation" |
+| Quadrant | Answers |
+| --- | --- |
+| Tutorials | How do I learn by doing? |
+| How-to guides | How do I accomplish this task? |
+| Reference | What is true? (exact facts) |
+| Explanation | Why is it this way? |
 
-`docs/index.md` is the map: it labels the quadrants and links every doc into one of them. Files are NOT moved into quadrant directories — the map labels the quadrants without a cosmetic re-organisation (see DECISIONS note for why). Moving files would break every link and every lane's mental map for no reader benefit; the quadrant is a label on the map, not a directory.
+`docs/index.md` is the map. It groups documents by topic, not by quadrant. Files are not moved into quadrant directories, because moving them would break links.
 
-The canonical spec is `docs/CREATE-THIS-SPEC.md` (§0–§32): every capability as explicit, ordered, machine-readable instructions, each section traced to repo evidence. Decisions are `docs/DECISIONS.md` (dated sections; a new note never claims a section number — the coordinator assigns numbers at merge).
+The canonical spec is `docs/CREATE-THIS-SPEC.md` (§0 to §33): every capability as explicit, ordered, machine-readable instructions, each section traced to repo evidence. Decisions are `docs/DECISIONS.md` (dated sections; a new note never claims a section number — the coordinator assigns numbers at merge).
 
 ## Entry points
 
@@ -142,10 +142,10 @@ The drift step extracts the marker from the FIRST line in `WALLET_BUILDER.md` co
 marker=$(grep -F "Generated " WALLET_BUILDER.md | head -1 | sed -n 's/.*from chains.ts at \([0-9a-f]*\).*/\1/p')
 ```
 
-Because `.*` is greedy, the LAST `from chains.ts at <hex>` on that line is the operative marker. At the 2026-12-05 tip there is exactly one such line (`WALLET_BUILDER.md:140`), and the extraction yields `7741792d` — the newest re-verification on the line.
+Because `.*` is greedy, the last `from chains.ts at <hex>` on that line is the marker that counts. `WALLET_BUILDER.md` keeps this on one short line of its own.
 
-Rule: when recording a re-verification, append the new `from chains.ts at <hex>` AFTER the newest one on the line — at the end, never before it. A note naming an older commit placed after the newest one silently regresses the marker, and the drift check would then compare against the older commit. Do not add a second `Generated` line: `head -1` takes the first one and ignores the rest.
+Rule: when you record a re-verification, replace the hash on the marker line. Put the history note below that line, never on it. Do not add an earlier line containing `Generated` followed by a space: `head -1` takes the first match.
 
 ## Next step
 
-For the writing rules this system enforces, see [style guide](STYLE-GUIDE.md). For the inventory every new doc must join, see `docs/inventory.md` (Lane W1 owns it in this programme — the rule itself is unchanged). For the canonical spec this system organises, see `docs/CREATE-THIS-SPEC.md` (Lane W2 owns it in this programme).
+For the writing rules this system enforces, see [style guide](STYLE-GUIDE.md). For the inventory every new doc must join, see `docs/inventory.md`. For the canonical spec, see `docs/CREATE-THIS-SPEC.md`.

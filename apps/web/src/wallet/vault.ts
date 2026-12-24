@@ -83,7 +83,7 @@ import {
   ERROR_MESSAGES,
   WalletErrorCodes,
 } from './errors';
-import { normalizePassphrase } from './passphrase';
+import { normalizeMnemonic, normalizePassphrase } from './passphrase';
 import { clearBackupDone } from './backup-state';
 // DA-013: the HTLC secret store encrypts under this module's key, and
 // this module rotates/wipes the store on password change / delete.
@@ -609,7 +609,7 @@ export async function createVault(
   writeVaultAccounts([0]);
   requestPersistentStorage();
   setUnlockedKey(key);
-  unlockedMnemonic = mnemonic;
+  unlockedMnemonic = normalizeMnemonic(mnemonic);
   unlockedPassphrase = normalizePassphrase(passphrase);
 }
 
@@ -661,7 +661,7 @@ export async function replaceVault(
   writeVaultBackup();
   writeVaultAccounts([0]);
   setUnlockedKey(key);
-  unlockedMnemonic = mnemonic;
+  unlockedMnemonic = normalizeMnemonic(mnemonic);
   unlockedPassphrase = normalizePassphrase(passphrase);
   requestPersistentStorage();
   // Iter22: other tabs still hold the replaced wallet unlocked.
@@ -783,7 +783,7 @@ export async function unlock(password: string, passphrase = ''): Promise<void> {
   }
   const { text, key } = await decryptEnvelopeText(envelope, password);
   setUnlockedKey(key);
-  unlockedMnemonic = text;
+  unlockedMnemonic = normalizeMnemonic(text);
   unlockedPassphrase = normalizePassphrase(passphrase);
 }
 
@@ -952,7 +952,7 @@ export async function restoreVaultFromBackup(password: string): Promise<void> {
   const { text, key } = await decryptEnvelopeText(envelope, password);
   writeEnvelope(envelope);
   setUnlockedKey(key);
-  unlockedMnemonic = text;
+  unlockedMnemonic = normalizeMnemonic(text);
   unlockedPassphrase = '';
   // DA-011: the vault was restored from backup — old signers are revoked.
   invalidatePartialSigners();

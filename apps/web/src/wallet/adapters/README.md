@@ -101,8 +101,8 @@ allowlist lane wired them to keyed indexers: BSC history now comes from
 the NodeReal MegaNode indexer and Base history from the Ankr Advanced API.
 Both were probed live, returning real transactions, before the wiring
 landed. Their history is verified — through a keyed source, not a keyless
-one — and the key is a build-time `VITE_*` variable baked into the public
-bundle, not read at runtime from the build environment. Keeping the key
+one — and the key is a build-time `VITE_*` variable. It is baked into the public
+bundle, so anyone who loads the site can read it. Keeping the key
 off the page would need a signing/proxy service, which needs the owner's
 word (see SEC-1 in the Lane B code-audit report).
 

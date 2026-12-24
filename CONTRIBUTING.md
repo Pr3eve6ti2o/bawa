@@ -41,7 +41,7 @@ The practical consequence is small and strict: a pull request that reformats fil
 
 ## Local setup and checks
 
-To match CI, use Node.js 22 and Python 3.13. Before running the checks, install the Node dependencies with `npm ci` in `tools/hdwallet-gen` (CI uses `npm ci`, not `npm install`). Run the checks below from the repository root.
+To match CI, use Node.js 22 and Python 3.13. Before running the checks, install the Node dependencies with `npm ci` in `tools/hdwallet-gen` (CI uses `npm ci`, not `npm install`), and the Python dependencies with `python3 -m pip install -r requirements.txt` in a virtual environment. Run the checks below from the repository root.
 
 Before opening a pull request:
 
@@ -78,11 +78,11 @@ The live demo at <https://pr3eve6ti2o.github.io/bawa/> serves the latest publish
 5. Re-verify pins, citations, and index counts at the merge tip — not the branch tip. Every refresh's verification stamp lags the merge tip by one commit unless this step runs after the merge lands:
 
 - Base pins: `git rev-parse --short HEAD` on `main` after the merge; CONTRIBUTING.md, AGENTS.md, and ARCHITECTURE.md must name that commit, not the branch tip.
-- Line citations: re-trace the citations in `docs/CREATE-THIS-SPEC.md` (§0–§32), `docs/HOW-IT-WORKS.md`, `docs/sample-requests.md`, and `docs/14-…/README.md` against the merged files; prefer function names over line numbers where the file drifts every merge.
+- Line citations: re-trace the citations in `docs/CREATE-THIS-SPEC.md` `docs/HOW-IT-WORKS.md`, `docs/sample-requests.md`, and `docs/14-…/README.md` against the merged files; prefer function names over line numbers where the file drifts every merge.
 - Index counts: re-measure the project-structure counts in `docs/index.md`, the row dates in `docs/inventory.md` (`git log -1` per file, IST dates), the check-links file count in `docs/DOCUMENTATION.md`, and the validator totals in `docs/registry-maintenance.md` (`node scripts/validate-registry.mjs` prints the current totals).
 - Gates: re-run the docs checks at the merge tip (`python tools/check-links.py`, `node scripts/generate-llms-txt.mjs --check`, `node scripts/check-live-claim.mjs`, markdownlint, Vale) — a green run on the branch tip does not cover what the merge changed.
 
-Never pin the live build in a present-tense claim: the README live-site claim always says "the latest published build of this branch", with no commit or bundle hash, so there is nothing to go stale. Bundle hashes belong only in the dated build record in the programme record (removed 2026-12-14), which records what was live, when — never in `README.md`.
+Never pin the live build in a present-tense claim: the README live-site claim always says "the latest published build of this branch", with no commit or bundle hash, so there is nothing to go stale. Bundle hashes belong only in dated records, which record what was live, when — never in `README.md`.
 
 ## Adopting a dependency
 
@@ -123,6 +123,6 @@ A derivation change without a fixture is unverifiable: nobody can tell whether t
 
 ## Never commit
 
-Never commit.env, secrets/, seed-backup/, mnemonics, private keys, production xpubs/zpubs or real recovery material.
+Never commit `.env`, secrets/, seed-backup/, mnemonics, private keys, production xpubs/zpubs or real recovery material.
 
 The "Never commit" rule also applies to fixtures. A fixture that contains a real key is not a test case — it is a published secret, and publishing it on GitHub makes it public forever. Fixtures use the published test vectors in `docs/11-trust-wallet-and-independent-verification` or fresh disposable keys that are never funded with real mainnet funds.

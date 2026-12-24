@@ -357,3 +357,29 @@ describe('splitMnemonicAndPassphrase', () => {
     ).toThrow(/not a valid recovery phrase/);
   });
 });
+
+describe('mnemonic normalisation at import', () => {
+  it('accepts ideographic-space and fullwidth pastes as the same phrase', () => {
+    const ideographic = MNEMONIC_12.split(' ').join('\u3000');
+    expect(splitMnemonicAndPassphrase(ideographic)).toEqual({
+      mnemonic: MNEMONIC_12,
+      passphrase: '',
+    });
+    const fullwidth = MNEMONIC_12.replace(/[a-z]/g, (c) =>
+      String.fromCharCode(c.charCodeAt(0) + 0xfee0),
+    );
+    expect(splitMnemonicAndPassphrase(fullwidth).mnemonic).toBe(MNEMONIC_12);
+    expect(validateBip39Mnemonic(ideographic)).toBe(true);
+    expect(bip39SeedHex(ideographic)).toBe(bip39SeedHex(MNEMONIC_12));
+  });
+  it('refuses a Japanese-wordlist phrase the engine cannot derive from', () => {
+    // Zero-entropy Japanese vector, ideographic-space joined. Wallet
+    // Core aborts on it (probed 2026-12-24), so import must refuse
+    // rather than accept a phrase it cannot restore.
+    const japanese = `${'あいこくしん\u3000'.repeat(11)}わかめ`;
+    expect(validateBip39Mnemonic(japanese)).toBe(false);
+    expect(() => splitMnemonicAndPassphrase(japanese)).toThrow(
+      'not a valid recovery phrase',
+    );
+  });
+});

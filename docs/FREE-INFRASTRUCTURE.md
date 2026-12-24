@@ -192,8 +192,7 @@ the switch as a configuration change, not a code change.
 
 ### Alchemy
 
-- **Good for:** the most generous permanent free plan for EVM chains —
- 30M CU a month at 15 RPS, with full archive access, 5 apps, and
+- **Good for:** a permanent free plan for EVM chains with 30M CU a month at 15 RPS, with full archive access, 5 apps, and
  5 webhooks.
 - **What breaks first:** no Debug/Trace methods on the free plan, and the
  throughput ceiling is 300 CU/s, so a burst of heavy calls stalls fast.
@@ -748,8 +747,8 @@ The rest are verified options a builder can add.
  tier covers most chains, but BSC, Base, OP Mainnet, Avalanche C-Chain,
  Gnosis, HyperEVM, Robinhood Chain, and Arc are paid-only — a free key
  on those chains returns only contract source and ABI, which stay open
- on every chain at every tier. Abstract Mainnet API support ends
- 2026-11-30. Full list:
+ on every chain at every tier. Abstract Mainnet API support was due to
+ end on 2026-11-30. Full list:
  <https://docs.etherscan.io/supported-chains>
 - **Failure mode:** HTTP `429` past the rate or daily ceiling; paid-only
  endpoints answer with an error on a free key.
@@ -843,7 +842,7 @@ The rest are verified options a builder can add.
 - **Failure mode:** HTTP `429` past the per-second ceiling; key
  revocation has been reported for sustained excess.
 - **Next step:** paid tiers are listed on the Tronscan account page;
- no public price was verified in this lane.
+ no public price was verified for this guide.
 - **Source:** <https://apilist.tronscanapi.com>
 
 ### TonCenter
@@ -1099,7 +1098,7 @@ free tier. They are **not** free infrastructure.
 | LlamaRPC | Dead | `eth.llamarpc.com` answered HTTP 525 on every call in December 2026 | None |
 | Tenderly | No API access on the free plan | Free $0, no card, no trial — browser use only, no API access | Console (custom quote via sales; trials on request) |
 | Dune | Trial only | API access needs an active trial or paid plan; free access after a trial is view-only, with no API exports, data writes, or alerts. Trial is 7 days with 2,500 credits | Analyst $75/month ($65 on annual billing), 4,000 credits |
-| Dune Sim API | Discontinued | Sunsetting Aug 1, 2026; signups disabled May 18, 2026 | None |
+| Dune Sim API | Discontinued | Sunset date Aug 1, 2026; signups disabled May 18, 2026 | None |
 | NFT.storage | No free plan | NFT Long-Term Storage only: $4.99/GB one-time fee. The free Classic tier closed to new users; uploads ended 2024-06-30 | $4.99/GB one-time |
 | Mintscan API | No free tier published | Website free to browse; API is credit-based, key by email approval (beta), no public price | No public starting price |
 

@@ -9,7 +9,7 @@
 End-to-end (E2E) tests drive the built wallet in a real browser, unlike
 unit tests, which test code in isolation. For the E2E results to mean
 anything, the tests must run against the same build the user would get.
-The repository has two ways of building the web wallet: the development
+The repository has two ways of running the web wallet: the development
 server, which serves source files with hot reloading, and the production
 build, which bundles, minifies, and serves the finished files. Testing
 against the development server would test a different artifact from the

@@ -23,6 +23,12 @@ What should happen.
 
 What happens instead.
 
+## Environment
+
+- Area (guide, builder, web wallet or Android):
+- Branch and commit:
+- OS, browser or device, and Node/Python version (if relevant):
+
 ## Never include
 
-Do not include a mnemonic, private key, seed backup, password or any real recovery material. A bug report never needs it.
+Do not include a mnemonic, private key, seed backup, password, API key, token or any real recovery material. Check logs and screenshots before attaching them. A bug report never needs these.

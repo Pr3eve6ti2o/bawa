@@ -17,11 +17,7 @@ This document is for a reader who needs the testing strategy — what is covered
 - **Negative/security tests:** tests that feed bad input (wrong checksum, bad path, tampered record) and require the code to refuse, not to produce a plausible wrong answer.
 - **Fixture gate:** the offline check that the generator reproduces the published fixtures before anything else runs.
 
-Next: the deterministic standards vectors.
-
 ## Deterministic standards vectors
-
-In this section you will learn the deterministic standards vectors — the required coverage, and what the current automated coverage actually comprises.
 
 Required coverage — not all items below are implemented:
 
@@ -35,11 +31,7 @@ Current automated coverage comprises BTC/ETH/TRX watch-only smoke derivations at
 
 The current Trust Wallet Core generator contains public regression fixtures. **Full published-vector coverage** is **FAIL**: vectors covering TRX and indices 1–2, not only BTC/ETH index 0. (The root README used to carry this as a §18 table; the rewritten README no longer has that section, so the FAIL is recorded here instead.)
 
-Next: independent differential verification.
-
 ## Independent differential verification
-
-In this section you will learn independent differential verification — comparing two implementations on the same vectors.
 
 Bawa uses bip_utils only as an independent reference implementation for overlapping standards and paths.
 
@@ -64,11 +56,7 @@ python3 test/differential_test.py
 
 Never put a real mnemonic, seed, xprv, hardware-wallet secret or production backup in tests.
 
-Next: the negative and security tests.
-
 ## Negative/security tests
-
-In this section you will learn the negative and security tests — the bad inputs the code must refuse.
 
 Required automated negative/security coverage — this is not a list of passing tests.
 
@@ -91,11 +79,7 @@ Required automated negative/security coverage — this is not a list of passing 
 
 Implemented guards are not automated tests: `tools/hdwallet-gen/derive.js:156–165` enforces `MAX_INDEX 2147483647`, and `tools/hdwallet-gen/extended-key.js:261` rejects private extended keys (`validateAccountKey`); `tools/hdwallet-gen/derive-daemon.js:67` sets the same `MAX_INDEX`, and `:136,167–171` reject over-long lines ("request too large") and malformed JSON ("bad json").
 
-Next: the TON-specific coverage.
-
 ## TON-specific coverage
-
-In this section you will learn the TON-specific coverage.
 
 TON needs explicit fixtures for:
 
@@ -111,11 +95,7 @@ The verified fixture is recorded in docs/11-trust-wallet-and-independent-verific
 
 A syntactically valid TON address is not enough evidence of derivation correctness.
 
-Next: the application integration tests.
-
 ## Application integration tests
-
-In this section you will learn the application integration tests — what they exercise end to end.
 
 Planned application integration tests: no payment-tracking implementation, integration test harness or runnable integration-test command exists at this revision. Run it as an external manual procedure only when a tracking implementation exists.
 
@@ -143,8 +123,6 @@ Exercise duplicate observations, provider failures, restarts, reorgs and late pa
 
 ## End-to-end tests: mocked in CI, live by opt-in (2026-12-12)
 
-In this section you will learn how the Playwright suite in `apps/web/e2e/` runs in two modes, and what each mode can and cannot prove.
-
 The suite is 19 spec files / 35 tests (E2E-01…E2E-19, contract in `apps/web/e2e/manifest.json`) driving the built app in Chromium through real UI flows: create/unlock/lock, balances, Add token, Send simulation, RPC failover and the RPC manager, devnet toggle, QR share cards, refresh failure. The same specs and the same assertions run in both modes; only the network differs.
 
 **Mocked mode (default; what CI runs).** Unless `E2E_LIVE=1` is set, a `beforeEach` in `e2e/helpers.ts` installs `e2e/network-fixtures.ts`, which intercepts every non-local request (and closes price-feed WebSockets) and answers with protocol-shaped canned data: EVM JSON-RPC with per-host chain identity read from the app's own chain registry, Solana/TON/TRON/UTXO shapes, CoinGecko/DexScreener/CoinLore/Coinbase/DefiLlama/TonAPI prices, Blockscout/Routescan history. A spec's own routes (failover aborts, the G-02 simulation mock, the refresh-failure block) are registered after the fixture and take precedence. Run it with `npm run build:e2e` then `npm run test:e2e` in `apps/web`. This mode is deterministic and bounded, so the CI job `E2E (mocked, deterministic)` enforces it on every push and pull request. It proves UI flows, state handling, grouping, honest unavailable/price states, failover logic and error copy. It does not prove that any real endpoint answers today, that a real token contract still has the metadata the fixture pins, or that live prices/liquidity still match the pinned cases.
@@ -154,8 +132,6 @@ The suite is 19 spec files / 35 tests (E2E-01…E2E-19, contract in `apps/web/e2
 When a mocked run fails, first decide which side is wrong: the app, the spec's picture of the UI, or the fixture's picture of the protocol. The split's first run found all three kinds, including real product bugs (pair-less tokens could not be added; an RPC switch inside the balance-freshness window claimed a refresh it never fetched; a cache-resolved balance lost its answering-host line) — those were fixed in the app, not mocked around.
 
 ## Wallet verification methods (2026-12-11)
-
-In this section you will learn the three runnable methods that turn the wallet's privacy and sovereignty claims into tests instead of assertions — and the self-assessment scale they feed.
 
 Privacy and sovereignty claims ("no address is linked to personal information", "the wallet works through the user's own node alone", "a lying provider cannot invent balances") are not proven by reading the code. Each needs a run. These are the methods; Bawa needs its own small equivalents (scripts + a test runbook), not a dependency on another project's tooling.
 

@@ -24,7 +24,7 @@ import { hkdf } from '@noble/hashes/hkdf';
 import { sha256 } from '@noble/hashes/sha256';
 import { utf8ToBytes } from '@noble/hashes/utils';
 import { mnemonicToSeedSync } from '@scure/bip39';
-import { normalizePassphrase } from './passphrase';
+import { normalizeMnemonic, normalizePassphrase } from './passphrase';
 import { bytesToBase64Url } from './api-key';
 
 export const PAYMENT_SIGNING_DOMAIN = 'bawa/payment-link-signing/v1';
@@ -189,7 +189,7 @@ export async function signPaymentLinkForVault(
   const vault = await import('./vault');
   return vault.withMnemonicAsync(async (mnemonic) => {
     const seed = mnemonicToSeedSync(
-      mnemonic,
+      normalizeMnemonic(mnemonic),
       normalizePassphrase(vault.getSessionPassphrase()),
     );
     try {

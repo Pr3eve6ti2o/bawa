@@ -1,4 +1,6 @@
-# Todo — Lane P5
+# Todo: Lane P5
+
+Historical record. The tasks below are marked done. This is not a list of open work.
 
 Ordered task list. One task is one focused piece, small enough to
 implement and verify in a single session. A task that needs splitting

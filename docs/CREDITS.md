@@ -214,6 +214,17 @@ never used and are not recorded anywhere in this repo, and they must
 never be added — recording a leaked credential, even in a finding,
 would spread it further.
 
+## Captcha folder
+
+`captcha/` is third-party material kept separate from the MIT-licensed wallet; the root MIT licence does not cover it. Full credits, limits and authorised-use rules are in [captcha/README.md](../captcha/README.md) and [THIRD-PARTY-NOTICES](../THIRD-PARTY-NOTICES).
+
+| Source | What is in the tree | Licence |
+| --- | --- | --- |
+| [trawl](https://github.com/germondai/trawl) (`dev`) | 6 vendored solver files in `captcha/vendors/trawl/` | AGPL-3.0, text in `captcha/licenses/AGPL-3.0-TRAWL.txt` |
+| [YTDLnis](https://github.com/deniscerri/ytdlnis) (`main`) | 17 vendored app fragments in `captcha/vendors/ytdlnis/`; not standalone | GPL-3.0, text in `captcha/licenses/GPL-3.0-YTDLNIS.txt` |
+| [Super Video Downloader](https://github.com/alexch33/super-video-downloader) (`master`) | 9 vendored app fragments in `captcha/vendors/super-video-downloader/`; not standalone | GPL-3.0, text in `captcha/licenses/GPL-3.0-SVD.txt` |
+| [FuckCaptcha](https://github.com/vsmutok/FuckCaptcha) (@fcukcaptcha, commit `410c4cab`) | 41 field-guide files in `captcha/guides/fuckcaptcha/` plus 38 header SVGs, copied verbatim | CC0 1.0, text in `captcha/guides/fuckcaptcha/LICENSE` |
+
 ## Android UI resources
 
 The Android crypto wallet UI resource list supplied by the owner on 2026-12-15 is credited in [ANDROID-UI-RESOURCES.md](ANDROID-UI-RESOURCES.md), with every resource named to its author or marketplace and its licence position, and the full inventory in [templates/android/ui-resources/manifest.json](../templates/android/ui-resources/manifest.json). Those resources are references for template creation; none of their code or design files is bundled into Bawa, paid kits are buy-only, copyleft material is study-only, and no-licence repositories are not reused.

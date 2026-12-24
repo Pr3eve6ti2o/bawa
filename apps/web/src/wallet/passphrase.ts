@@ -34,11 +34,32 @@ export function setPassphraseUsed(used: boolean): void {
  * compliant restore elsewhere showed a different, empty wallet.
  * Every derivation site and the vault session boundary run the
  * passphrase through here. Idempotent: normalising twice is a no-op.
- * The mnemonic itself is not normalised here — that flaw (Japanese
- * wordlists, ideographic spaces) stays open and is not claimed fixed.
+ * The mnemonic itself is normalised by normalizeMnemonic below.
  */
 export function normalizePassphrase(passphrase: string): string {
   return passphrase.normalize('NFKD');
+}
+/**
+ * BIP-39 seed derivation takes the mnemonic sentence NFKD-normalised,
+ * and Wallet Core aborts (WASM assertion, not a catchable error) on
+ * any other spacing: ideographic space (U+3000, the Japanese
+ * separator), non-breaking space and double spaces all abort, as
+ * does a Japanese-wordlist phrase in either spacing (probed
+ * 2026-12-24 against wallet-core 4.11.1). So every derivation site
+ * and the vault session boundary run the mnemonic through here:
+ * NFKD (which folds U+3000 and fullwidth letters to plain ASCII),
+ * then single-space joining. A stored or imported English phrase is
+ * already in this form, so this is a no-op for existing wallets; it
+ * only rescues pastes and older stored forms that would otherwise
+ * abort or derive a different seed in the @scure/bip39 paths.
+ * Case is not folded here: the import splitter lowercases English
+ * words, and a phrase that reaches derivation is already canonical.
+ * Non-English wordlists stay unsupported because the engine cannot
+ * derive from them; import validation remains English-only and
+ * refuses them instead of accepting a phrase it cannot restore.
+ */
+export function normalizeMnemonic(mnemonic: string): string {
+  return mnemonic.normalize('NFKD').trim().split(/\s+/u).join(' ');
 }
 
 /**

@@ -103,7 +103,7 @@
 
 **You will learn:**
 
-- Which decisions this record covers, from section 1 through section 83 plus the unnumbered lanes filed between section 70 and section 71.
+- Which decisions this record covers, from section 1 onward, plus the unnumbered lanes filed between section 70 and section 71.
 - How to find any decision by number and state what was decided and why.
 - How the programme ran, from the layout-makeover branch through the merge into main.
 
@@ -114,8 +114,6 @@ This record is for a reader who needs every decision in the Bawa layout-makeover
 **Filing note.** §72 is filed after §75 (it merged late, see the §75 record); three lanes between §70 and §71 are unnumbered (held-items Lane 1, Lane 2 B-3/B-4/B-5, Lane D docs, the coordinator assigns numbers at merge). Section numbers follow merge order, not chronological order. This is a decision record, not a guide — read it as the evidence of what was decided, in the order the decisions merged.
 
 **Failure mode and cost:** a reader skips this page, reads a section out of filing order, and mistakes a superseded record for the current state. Cost: the wrong decision gets applied, and the work recorded as reversed gets built again.
-
-Next: Terminology.
 
 ## Terminology
 
@@ -135,8 +133,6 @@ Next: Terminology.
 - **gh-pages:** the branch GitHub Pages serves as the live site; a republish moves this branch to a new commit.
 
 **Failure mode and cost:** a reader uses the section labels without these definitions and mistakes DECIDED-AND-RECORDED for code shipped. Cost: a recorded position, such as accepting a limit, is claimed as a built feature.
-
-Next: 1. ECDSA 0.19.2 (PYSEC-2026-1325 / CVE-2024-23342).
 
 ## 1. ECDSA 0.19.2 (PYSEC-2026-1325 / CVE-2024-23342) — accept and document
 
@@ -189,8 +185,6 @@ What was done (all four upgrades):
 
 **Failure mode and cost:** a future Python signing path appears, coincurve is dropped, or a fix version appears in OSV, and nobody re-checks. Cost: the timed P-256 sign_digest path becomes reachable, and the guard test fails closed and forces the review, due by 2027-05-20.
 
-Next: 2. confirmation-policy.ts: keep spec-only.
-
 ## 2. confirmation-policy.ts — keep spec-only
 
 **You will learn:**
@@ -222,8 +216,6 @@ a separate piece of work, not a wiring job.
 **Wired state (verified first-hand 2026-12-03, fix-remainders R2).** Production importers of `apps/web/src/engine/confirmation-policy.ts`: `wallet/payment-confirmation.ts` (`assessConfirmation`, `evaluateTron`, `evaluateTon` — chain views for BTC, EVM, TRX and TON), `wallet/payment-pages.ts` (`derivePaymentStatus` applies the verdicts), `state/pending-broadcast-reconcile.ts` (`assessConfirmation`, `evaluateTron`, `transition`), `state/pending-broadcasts.ts` (the `ConfirmationState` type). The live observation path the original decision said did not exist now does: canonical block hash (mempool.space `/block-height` + RPC `eth_getBlockByNumber`), the ETH finalised flag (pinned RPC `eth_getBlockByNumber` `finalized`), the TRX solidified block (Trongrid `walletsolidity/getnowblock`), the TON masterchain head (TonAPI `masterchain-head`). Evaluator tests are 65/65 (was 54/54). The original "unknown always" concern does not apply: an incomplete observation returns `unknown` / `unavailable`, and the payment page falls back to the adapter status on `unavailable` only — a verdict of `unknown` rules and keeps the payment settling.
 
 **Failure mode and cost:** a reader treats this section as current and unwires the production importers. Cost: the payment pages lose their confirmation verdicts and fall back to adapter status only. This decision was superseded on 2026-12-03; do not unwire it.
-
-Next: 3. main-adopt-fixes merge into main: merged as-is.
 
 ## 3. main-adopt-fixes merge into main — merged as-is
 
@@ -261,8 +253,6 @@ unordered follow-up, recorded here, not done silently.
 
 **Failure mode and cost:** assert_bundle_decrypts is wired into main() without the observation path this section says is missing. Cost: a dead integration that looks live. The merge stands as-is; the wiring was a separate decision.
 
-Next: 4. Delete multichain-create: yes, deleted.
-
 ## 4. Delete multichain-create — yes, deleted
 
 **You will learn:**
@@ -282,8 +272,6 @@ writing; it was pushed later by its own programme at `ee248a6` — its merge
 into adopt-proper is a separate step, not delegated here.)
 
 **Failure mode and cost:** multichain-create is recreated. Cost: a dead branch with 0 unique commits returns; it was verified fully contained in adopt-proper before deletion.
-
-Next: 5. Live browser inspection of the merged adopt-proper build.
 
 ## 5. Live browser inspection of the merged adopt-proper build — order a fresh preview
 
@@ -306,8 +294,6 @@ preview + inspection happens on the merged tree (adopt-proper +
 layout-makeover), not on `b20786b` alone.
 
 **Failure mode and cost:** code-level verification alone is accepted for the merged build. Cost: live-browser defects ship unseen, such as the no-adapter failure, flaky balances, and the missing Popular chains strip.
-
-Next: 6. Another fix round: yes, carried out here.
 
 ## 6. Another fix round — yes, carried out here (Phase 3)
 
@@ -341,8 +327,6 @@ clean, Python 119 passed). Per item:
  attempt's start, covering the identity check and retries).
 
 **Failure mode and cost:** any of the eight live-browser items regresses, such as hero blanking. Cost: the Phase 3 fixes must be done again. The gates are the check: tsc 0, build 0, vitest 685 passed plus 1 skipped, npm audit 0.
-
-Next: 7. Vault lock removal: remove the lock; auto-unlock via a stored key.
 
 ## 7. Vault lock removal — remove the lock; auto-unlock via a stored key
 
@@ -419,8 +403,6 @@ Known gaps (not fixed here, flagged to the coordinator):
  UI lane's scope).
 
 **Failure mode and cost:** the stored-key auto-unlock design below is treated as current. Cost: section 54 reversed it. The code at 4f9b33d9 deletes any bawa-vault-key entry on every boot.
-
-Next: 8. Optional auto-lock: auto-lock returns as an optional setting, off by default.
 
 ## 8. Optional auto-lock — auto-lock returns as an optional setting, off by default
 
@@ -516,8 +498,6 @@ Known gaps (not fixed here, flagged to the coordinator):
  the session again (section 7's gap, unchanged).
 
 **Failure mode and cost:** the auto-lock design below is re-added. Cost: section 54 reversed it, and the legacy-vault healing path for auto-lock off is gone with it.
-
-Next: 9. Temporary devnet mode: test networks only, removable without touching mainnet.
 
 ## 9. Temporary devnet mode — test networks only, removable without touching mainnet
 
@@ -705,8 +685,6 @@ run `npx tsc --noEmit` and the full vitest suite in `apps/web`.
 
 **Failure mode and cost:** devnet is treated as a separate temporary branch. Cost: devnet is merged into main, and EVM broadcast is live since 2026-11-29, so the statement that broadcastSigned still throws is stale.
 
-Next: Coordinator calls made during the programme.
-
 ## Coordinator calls made during the programme
 
 **You will learn:**
@@ -735,8 +713,6 @@ Next: Coordinator calls made during the programme.
  Unifying two working strips is a nice-to-have, not a necessity.
 
 **Failure mode and cost:** a later coordinator re-opens a call recorded here without reading this section. Cost: the Doc 4 scope call and the other calls recorded here are decided again from scratch.
-
-Next: Token discovery (2026-11-22, branch panel-rebuild/token-discovery).
 
 ## Token discovery (2026-11-22, branch panel-rebuild/token-discovery)
 
@@ -893,8 +869,6 @@ Decisions:
 
 **Failure mode and cost:** the wallet regresses to showing only the 4 native coins. Cost: the 20-token default load and the POL listing work must be done again. The regression tests pin the current state.
 
-Next: 10. UI/UX Fixes programme: 21 items, merged into token-gaps.
-
 ## 10. UI/UX Fixes programme — 21 items, merged into token-gaps (2026-11-23)
 
 **You will learn:**
@@ -939,8 +913,6 @@ list is now recorded in the programme record (removed 2026-12-14) (reverify lane
 1, item R-16).
 
 **Failure mode and cost:** any of the 21 items regresses. Cost: the programme is run again. Lane E verified each item on the merged tree.
-
-Next: 11. UI/UX Round 2 programme: 10 items, merged into token-gaps.
 
 ## 11. UI/UX Round 2 programme — 10 items, merged into token-gaps (2026-11-23)
 
@@ -1028,8 +1000,6 @@ E1 expires 2027-02-20; TON Issues 5 and 6 in the programme record (removed 2026-
 
 **Failure mode and cost:** an invented dollar value returns, or a recovery-phrase word is misread. Cost: a misread word can lose the wallet. The E2E failures recorded here are the check.
 
-Next: 12. Reverify + Professional Polish programme: 5 lanes, merged into token-gaps.
-
 ## 12. Reverify + Professional Polish programme — 5 lanes, merged into token-gaps (2026-11-23)
 
 **You will learn:**
@@ -1095,8 +1065,6 @@ checklist: the programme record (removed 2026-12-14). Hands-on Muse, 0 Sol calls
  dropped.
 
 **Failure mode and cost:** the merged tree is treated as unverified. Cost: all 5 lanes need re-verification. The fresh worktree failed only on absent node_modules, not on code.
-
-Next: 13. Deep Audit + Devnet E2E programme: 5 lanes, merged into token-gaps.
 
 ## 13. Deep Audit + Devnet E2E programme — 5 lanes, merged into token-gaps (2026-11-23)
 
@@ -1210,8 +1178,6 @@ Decisions and findings recorded here:
 
 **Failure mode and cost:** the LTC zpub rejection or the TON first-send defect returns. Cost: both are pinned by regression tests, and the superseded line must not be applied again.
 
-Next: 14. Marketing Fix + Found-Bugs programme: 8 lanes, merged into token-gaps.
-
 ## 14. Marketing Fix + Found-Bugs programme — 8 lanes, merged into token-gaps (2026-11-23)
 
 **You will learn:**
@@ -1288,8 +1254,6 @@ byte-identical to the verified `a8018fd` tree).
 
 **Failure mode and cost:** the mobile $0.00 (Partial) and desktop history-unavailable states return. Cost: the burst baseline of about 230 requests with 36 failed is the level that must not recur.
 
-Next: §15: Finish-the-product programme, Lane J.
-
 ## §15 — Finish-the-product programme, Lane J (homepage + 4-token sweep + Retry + performance + Scan)
 
 **You will learn:**
@@ -1361,8 +1325,6 @@ Next: §15: Finish-the-product programme, Lane J.
  hand-drawn ink look).
 
 **Failure mode and cost:** the Popular chains strip returns, or a failed row has no Retry. Cost: the Dogecoin row failure mode returns with it, SoChain 429s and BlockCypher CORS blocks.
-
-Next: §16, Finish-the-product programme, Lane D (fix all recorded gaps), 2026-11-23.
 
 ## §16, Finish-the-product programme, Lane D (fix all recorded gaps), 2026-11-23
 
@@ -1459,8 +1421,6 @@ created.
 
 **Failure mode and cost:** a failed devnet broadcast is reported as a success. Cost: the user believes funds moved when they did not. The result-screen copy fix is the guard.
 
-Next: §17, Finish-the-product programme, Lane B, watch-only multi-chain, HD all-chains, real-time tracking.
-
 ## §17, Finish-the-product programme, Lane B, watch-only multi-chain, HD all-chains, real-time tracking (2026-11-23)
 
 **You will learn:**
@@ -1554,8 +1514,6 @@ from token-gaps `e290654`; commit SHA in the lane report.
  `generate-chains.mjs --check` OK, root `npm test` 0.
 
 **Failure mode and cost:** a watch-only chain without an adapter fails silently. Cost: the user sees nothing and cannot tell the chain failed. The honest failure plus Retry balance is the guard.
-
-Next: §18, Finish-the-product programme, merge lane (Lane F), 2026-11-23.
 
 ## §18, Finish-the-product programme, merge lane (Lane F), 2026-11-23
 
@@ -1652,8 +1610,6 @@ commit `69f7d8c` + SVG fix `e0f0c0a`. Merged into `token-gaps` as `8191b2c`.
 
 **Failure mode and cost:** a failed history is shown as an empty history. Cost: the user believes the wallet has no activity. The unavailable plus Retry block is the guard, and six chains stay blocked.
 
-Next: §19, FIX-ALL programme, Lane G (skills archive + final-SHA record fix), 2026-11-24.
-
 ## §19, FIX-ALL programme, Lane G (skills archive + final-SHA record fix), 2026-11-24
 
 **You will learn:**
@@ -1668,9 +1624,9 @@ Worktree `bawa-fixall-g`, branch `panel-rebuild/fix-all-g`, base `8191b2c`
 - **Skills are for Orion's use, not for the repo (owner order 2026-11-24).**
  No plan to add skills into the repo. The three new skills
  (`order-traceability-checklist`, `cdp-visual-verification`,
- `repo-hygiene-scan`) stay live in `/home/boxd/workspace/custom-skills/`
+ `repo-hygiene-scan`) stay live in `~/workspace/custom-skills/`
  on gray-pinee and `~/workspace/custom-skills/` in the sandbox, and are
- archived at `/home/boxd/workspace/bawa-fix-all/skills-archive/` (copies +
+ archived at `~/workspace/bawa-fix-all/skills-archive/` (copies +
  README) for future use when skills are added to the repo. Verified: no
  skills directory exists anywhere in the repo tree (the only `*skill*`
  path is Playwright's own tooling inside `apps/web/node_modules`).
@@ -1692,8 +1648,6 @@ Worktree `bawa-fixall-g`, branch `panel-rebuild/fix-all-g`, base `8191b2c`
  programme-record file was re-pushed there).
 
 **Failure mode and cost:** the docs commits Lane G reasoned would recurse are re-pushed. Cost: that reasoning was wrong, and the record stands as written here.
-
-Next: §20, FIX-ALL programme, Lane I (branches under 4 + renames + pushes), 2026-11-24.
 
 ## §20, FIX-ALL programme, Lane I (branches under 4 + renames + pushes), 2026-11-24
 
@@ -1819,8 +1773,6 @@ scan method + verify-before-deleting rule), `order-traceability-checklist`
 
 **Failure mode and cost:** the superseded doc commits are cherry-picked. Cost: the docs regress. The corrected Lane 8 rewrite is the current state.
 
-Next: §21, FIX-ALL programme, Lane A (watch-only, history, RPCs), 2026-11-24.
-
 ## §21, FIX-ALL programme, Lane A (watch-only, history, RPCs), 2026-11-24
 
 **You will learn:**
@@ -1831,7 +1783,7 @@ Next: §21, FIX-ALL programme, Lane A (watch-only, history, RPCs), 2026-11-24.
 Hands-on Muse, 0 Sol calls, 0 AgentRouter calls. Worktree
 `bawa-fixall-a`, branch `panel-rebuild/fix-all-a`, base `8191b2c`
 (token-gaps tip). Lane report:
-`/home/boxd/workspace/bawa-fix-all/LANE-A-REPORT.md`.
+`~/workspace/bawa-fix-all/LANE-A-REPORT.md`.
 
 - **TRX watch-only fixed (TronScan fallback + PublicNode backup).**
  Trongrid 429s under load (`/v1/accounts/` and `/wallet/getaccount`
@@ -1905,8 +1857,6 @@ Hands-on Muse, 0 Sol calls, 0 AgentRouter calls. Worktree
  a lane change.
 
 **Failure mode and cost:** the browser fetch path is judged by the Node path. Cost: CDP round 2 proved the browser fails every fetch with net::ERR_FAILED while the same URL returns 200 in Node. The browser path must be re-proven.
-
-Next: §22, Fix-all Lane H, the 13 "still needing your word" items.
 
 ## §22, Fix-all Lane H, the 13 "still needing your word" items (2026-11-23/24, branch panel-rebuild/fix-all-h)
 
@@ -2230,8 +2180,6 @@ from wiring.
 
 **Failure mode and cost:** any of the 13 items is re-opened without its live-preview evidence. Cost: the evidence standard is CDP against the statically served dist, with the served-JS hash verified against the dist hash.
 
-Next: §23: FIX-ALL merge lane (Lane J), 2026-11-24.
-
 ## §23 — FIX-ALL merge lane (Lane J), 2026-11-24
 
 **You will learn:**
@@ -2387,8 +2335,6 @@ desktop-layout-v2.
 
 **Failure mode and cost:** a lane fix is reverted at merge. Cost: the cherry-pick record shows none reverted. The 980 px breakpoint port is the check that the merge held.
 
-Next: §24, QR share-card programme, Lane E.
-
 ## §24, QR share-card programme, Lane E (implement + verify + merge), 2026-11-25
 
 **You will learn:**
@@ -2500,8 +2446,6 @@ and the Receive screen at 390/820/1440/1919.
 
 **Failure mode and cost:** the PNG exporter draws a different card from the in-app one. Cost: template picker and exporter parity are the guard, and the CI bundle gate fails on token-gaps until the owner orders a re-baseline or a trim.
 
-Next: §25, Receive redesign + three more QR templates.
-
 ## §25, Receive redesign + three more QR templates (Lane 4), 2026-11-25
 
 **You will learn:**
@@ -2608,8 +2552,6 @@ What was done (branch `redesign/receive-qr`, local-only, not pushed):
  stay legible and tappable.
 
 **Failure mode and cost:** a new template adds decode risk, or Share stops being the first action after the amount. Cost: phone-camera results are the check, and the CI bundle gate fails until the owner orders a re-baseline or a trim elsewhere.
-
-Next: §26, WalletConnect (Lane C, "install all usable" programme), 2026-11-25.
 
 ## §26, WalletConnect (Lane C, "install all usable" programme), 2026-11-25
 
@@ -2728,8 +2670,6 @@ at 390/820/1440/1919 (missing-projectId state) and the More menu at
 
 **Failure mode and cost:** WalletConnect is re-installed without a Cloud projectId. Cost: the relayer never connects and connect() yields no pairing URI. It was removed in commit 7fb1c4a.
 
-Next: §27, Bundle budget re-baseline to 4,650,000.
-
 ## §27, Bundle budget re-baseline to 4,650,000 (owner order), 2026-11-25
 
 **You will learn:**
@@ -2758,8 +2698,6 @@ decision. Full rationale: `docs/CREATE-THIS-SPEC.md` §0.2; numbers:
 `PERF.md` (merged-tree row, 2026-11-26).
 
 **Failure mode and cost:** the bundle grows past 4,650,000 total JS in dist/assets. Cost: the CI bundle gate fails, and a further re-baseline needs an owner order, not a reflex.
-
-Next: §28: UI redesign programme, Lanes 1–3 and 5–6.
 
 ## §28 — UI redesign programme, Lanes 1–3 and 5–6 (merged 2026-11-25)
 
@@ -2814,8 +2752,6 @@ the guide-update pass — nothing to record yet).
 
 **Failure mode and cost:** any of the six lane merges is unpicked. Cost: the full redesign must be merged again. The gates are the check: 2,829 passed plus 5 skipped, QR e2e 7 of 7.
 
-Next: §29: Live-preview republish + G1–G15 closed.
-
 ## §29 — Live-preview republish + G1–G15 closed (2026-11-26, guide-update pass)
 
 **You will learn:**
@@ -2836,8 +2772,6 @@ hash, not the fetched text, when checking the live chain count.
 
 **Failure mode and cost:** the live site lags one publish behind the tip. Cost: the README live claim pins a stale build again. Verification by git ls-remote is the check.
 
-Next: §30, Bundle budget re-baseline to 6,000,000.
-
 ## §30, Bundle budget re-baseline to 6,000,000 (owner order), 2026-11-26
 
 **You will learn:**
@@ -2851,8 +2785,6 @@ Next: §30, Bundle budget re-baseline to 6,000,000.
 
 **Failure mode and cost:** the bundle passes 6,000,000. Cost: the CI gate at ci.yml:193 fails. Headroom at the recorded measure is 1,309,275 bytes.
 
-Next: §31: Registry validator upgraded to v4.
-
 ## §31 — Registry validator upgraded to v4 (2026-11-26, commit `2a0fa75`)
 
 **You will learn:**
@@ -2862,8 +2794,6 @@ Next: §31: Registry validator upgraded to v4.
 **Decision (registry-fix programme, commit `2a0fa75`):** the registry validator is upgraded from v3 to v4 — version check 3 → 4, `chainSupport` keys use the 87-chain schema vocabulary, the v4 profiles rule replaces the v2 model; history I&V goes 10 → 17 chains and the schema enum 84 → 87 (+cardano, kaspa, starknet). The validator exits 0 with 0 errors; registry tests 29/29. The same commit records the 6,000,000 re-baseline in §30 and the CHANGELOG. Pushed `e9d3d3d` → `2a0fa75`.
 
 **Failure mode and cost:** the registry drifts from the v4 schema, in chainSupport keys or the 87-chain vocabulary. Cost: the validator exits non-zero. Registry tests 29 of 29 are the check.
-
-Next: §32: Providers programme pushed (owner order 2026-11-26, pushed 2026-11-27, commit `e9d3d3d`).
 
 ## §32 — Providers programme pushed (owner order 2026-11-26, pushed 2026-11-27, commit `e9d3d3d`)
 
@@ -2875,8 +2805,6 @@ Next: §32: Providers programme pushed (owner order 2026-11-26, pushed 2026-11-2
 
 **Failure mode and cost:** a Buy row invents a key, or WalletConnect is restored without a projectId. Cost: every Buy row must say Not set up yet with exactly what is needed, and the WebSocket probe returns JSON-RPC error 3000.
 
-Next: §33: STON.fi Lanes A–C merged.
-
 ## §33 — STON.fi Lanes A–C merged (2026-11-27, commit `8a1d681`)
 
 **You will learn:**
@@ -2886,8 +2814,6 @@ Next: §33: STON.fi Lanes A–C merged.
 **Decision (STON.fi lanes A–C):** `@ston-fi/omniston-sdk@0.8.13` is installed (exact pin, MIT verified from the installed package), live quotes are wired (`fetchStonfiQuote` over `wss://omni-ws.ston.fi`; proven live 2026-11-27: 1 USDT on TON → 0.972388 USDC on Base, "Best quote"), and TON order signing is wired (`signStonfiOrderTonOffline` in `stonfi-signing.ts` returns the signed BoC only, V4R2, mode 3; 15 tests). TRON stays live-unverified and is never offered; no current official per-transaction limit is published; execution/broadcast still needs the owner's separate go-ahead. Gates at `8a1d681`: tsc 0, eslint 0, build 0, vitest 120 files / 3,121 passed + 5 skipped, bundle 4,457,283 / 6,000,000.
 
 **Failure mode and cost:** TRON is offered, or execution is attempted without the owner's separate go-ahead. Cost: TRON stays live-unverified and is never offered, and no current official per-transaction limit is published.
-
-Next: §34, Style decision: option B, polished financial style.
 
 ## §34, Style decision: option B, polished financial style (owner, 2026-11-27 ~18:26 IST)
 
@@ -2901,8 +2827,6 @@ Next: §34, Style decision: option B, polished financial style.
 **What this reverses:** the 2026-11-20 order to rebuild the layout fully in drawing-illustration style is reversed for the money screens (it stands only for the bounded brand moments above). P0 is the first build under this decision (its commits carry "style B": `2d65daf`, `bee40ee`, `33f1ff1`); P1/P2/P3 follow.
 
 **Failure mode and cost:** a money screen is rebuilt in drawing-illustration style. Cost: the 2026-11-20 illustration order is reversed for money screens, and the P0 commits carry style B.
-
-Next: §35: Bug-hunt fixes: 69 findings, fixed on token-gaps.
 
 ## §35 — Bug-hunt fixes: 69 findings, fixed on token-gaps (2026-11-27, tip `7efba14`)
 
@@ -2919,8 +2843,6 @@ Next: §35: Bug-hunt fixes: 69 findings, fixed on token-gaps.
 
 **Failure mode and cost:** BTC exact-spend or dust-change signing fails again with Signed outputs do not match the plan. Cost: the fix must be re-proven against the real WASM core. The real backup gate stays open.
 
-Next: §36: Desktop-layout merge (2026-11-27, `34849a2` → `b65e8c3`).
-
 ## §36 — Desktop-layout merge (2026-11-27, `34849a2` → `b65e8c3`)
 
 **You will learn:**
@@ -2933,8 +2855,6 @@ Next: §36: Desktop-layout merge (2026-11-27, `34849a2` → `b65e8c3`).
 **Verified:** 980 px shell breakpoint (`globals.css`: Chrome and Brave force the layout viewport to exactly 980 CSS px in "Desktop site" mode); sidebar 224 px with 15 links at 980 / 1280 / 1440, hidden at 390 / 820.
 
 **Failure mode and cost:** the 980 px shell breakpoint is dropped. Cost: Chrome and Brave force the layout viewport to exactly 980 CSS px in Desktop site mode, and the sidebar hides below it.
-
-Next: §37: Android programme: step 1 done, toolchain proven, steps 3–6 blocked.
 
 ## §37 — Android programme: step 1 done, toolchain proven, steps 3–6 blocked (2026-11-27)
 
@@ -2952,8 +2872,6 @@ Next: §37: Android programme: step 1 done, toolchain proven, steps 3–6 blocke
 **Steps 3–6 BLOCKED:** the Step 3 lane's report was removed by safety classifiers before the coordinator could see it, and the coordinator was instructed not to continue that request. The lane left no trace — HEAD stayed `b65e8c3`, worktree clean, nothing committed, nothing pushed. Steps 3–6 need the owner's decision on how to proceed.
 
 **Failure mode and cost:** steps 3 to 6 are treated as blocked. Cost: all are done, Step 3 in section 45, Step 4 in section 46, Steps 5 to 6 in section 70. The blockage is the 2026-11-27 record only.
-
-Next: §38: P0 UX build under style B, pushed and live.
 
 ## §38 — P0 UX build under style B, pushed and live (2026-11-27, `33f1ff1`; gh-pages `4d8a98f`)
 
@@ -2974,8 +2892,6 @@ Next: §38: P0 UX build under style B, pushed and live.
 
 **Failure mode and cost:** the create hub returns, or copying the address takes 4 taps again. Cost: P0 is the first build under style B, and the gates at 33f1ff1 are the check.
 
-Next: §39: Provider keys: still none; swap execution approved, not implemented.
-
 ## §39 — Provider keys: still none; swap execution approved, not implemented (2026-11-27)
 
 **You will learn:**
@@ -2991,8 +2907,6 @@ Next: §39: Provider keys: still none; swap execution approved, not implemented.
 
 **Failure mode and cost:** a provider key is invented. Cost: Buy stays Not set up yet. Swap execution is implemented since section 74, so the approved, not implemented statement is stale.
 
-Next: §40: Standing instruction: move verified work without asking.
-
 ## §40 — Standing instruction: move verified work without asking (owner order, 2026-11-27 ~20:03 IST)
 
 **You will learn:**
@@ -3002,8 +2916,6 @@ Next: §40: Standing instruction: move verified work without asking.
 **Decision (owner order, standing):** "You can move it if you like, you do not have to take permission from me." The owner does not want to be asked for permission to move or apply verified work. Once work is verified, move/apply it without re-asking. This covers moving and applying verified work only; other promotions and guard installations are still each their own question.
 
 **Failure mode and cost:** permission is asked to move verified work. Cost: the owner ordered no re-asking for verified work. Other promotions and guard installations stay their own question each time.
-
-Next: §41: Link-text colour: deep coral for text.
 
 ## §41 — Link-text colour: deep coral for text (Lane T2 F1/F4, 2026-11-28)
 
@@ -3017,8 +2929,6 @@ Next: §41: Link-text colour: deep coral for text.
 **What changed:** `--link` / `--color-link` tokens in `apps/web/src/ui/styles/globals.css`; `text-primary` (used only for link text) and `text-destructive` (used only for error text) are overridden at the token layer to the link colour, so all 17 link sites pass including the ones in files this lane does not own; the destructive Alert icon uses `text-link` in `apps/web/src/ui/components/alert.tsx` (its coral border is unchanged).
 
 **Failure mode and cost:** coral #FF6B4A text returns on paper #FFFDF7. Cost: 2.77:1, below WCAG AA 4.5:1 for normal text. The palette-audit allowlist entry is the guard.
-
-Next: §42: Style B on the money screens + shared chrome: flat defaults, semantic colour, solid focus.
 
 ## §42 — Style B on the money screens + shared chrome: flat defaults, semantic colour, solid focus (Lane P3-B, 2026-11-28)
 
@@ -3041,8 +2951,6 @@ Next: §42: Style B on the money screens + shared chrome: flat defaults, semanti
 
 **Failure mode and cost:** a shared-component default is flipped back to wobbly. Cost: the flip is done by shared defaults, so one revert re-wobbles every money screen at once.
 
-Next: §43: P2 + P3 merged and live.
-
 ## §43 — P2 + P3 merged and live (2026-11-28, `2205f15`; gh-pages `5d64609`)
 
 **You will learn:**
@@ -3058,8 +2966,6 @@ Next: §43: P2 + P3 merged and live.
 
 **Failure mode and cost:** the live site serves a stale bundle. Cost: gh-pages 5d64609 serves index-B2tRFRuM.js, and the live root must return 200.
 
-Next: §44: NFT indexer stays guide-only, out of the live wallet.
-
 ## §44 — NFT indexer stays guide-only, out of the live wallet (owner decision, 2026-11-28; SUPERSEDED by §104, 2026-12-12)
 
 **You will learn:**
@@ -3072,8 +2978,6 @@ Next: §44: NFT indexer stays guide-only, out of the live wallet.
 **What this means:** the live wallet has no NFT support and no NFT indexer. The dashboard says so plainly (`dashboard.tsx`: "No NFTs tab: no NFT support exists"; the dashboard NFT box is one line saying NFTs aren't listed yet — no indexer connected). No code change is needed for the app. The guide keeps NFT indexer guidance as reference only, clearly marked guide-only (see `docs/06-tracking/README.md` §5) — not a live or planned wallet feature. Do not present an NFT indexer as a live or planned feature in any doc, and do not re-open the provider pick for the live wallet.
 
 **Failure mode and cost:** an indexer is added to the live wallet. Cost: the owner closed the pick. The dashboard states plainly that no NFT support exists.
-
-Next: §45: Wobbly-cards + Starknet QR warning + web follow-ups live; Android Step 3 done, Step 4 running; docs-currency pass.
 
 ## §45 — Wobbly-cards + Starknet QR warning + web follow-ups live; Android Step 3 done, Step 4 running; docs-currency pass (2026-11-28, `734cfef` + `04a17b2`)
 
@@ -3102,8 +3006,6 @@ Next: §45: Wobbly-cards + Starknet QR warning + web follow-ups live; Android St
 
 **Failure mode and cost:** a wobbly radius returns, or the Starknet QR warning is dropped from a template. Cost: jsQR decodes 7 of 7 exported PNGs, and the warning renders in all 7 templates and in the PNG export.
 
-Next: §46: Fix programme + mobile-overflow fix + QR-card redesign + README preview; Android Step 4 done.
-
 ## §46 — Fix programme + mobile-overflow fix + QR-card redesign + README preview; Android Step 4 done (2026-11-28, `7f24ef1`)
 
 **You will learn:**
@@ -3113,7 +3015,7 @@ Next: §46: Fix programme + mobile-overflow fix + QR-card redesign + README prev
 
 **Fix programme (owner order 2026-11-28 ~15:05 IST, hands-on, 0 Sol calls; commits `f77b803`–`4adbd30` on `token-gaps`, pushed `d06a224` -> `4adbd30`, ls-remote verified):** fix all 4 broken + 3 partial items from the functional verification. (1) Change password on /security (`f77b803`): current password verified by trial decrypt, new password >= 8 chars, vault re-encrypted, old password rejected. (2) Remove an added token (`9fc01e9`): `removeCustomToken` API + two-tap Remove on asset detail; removed tokens stay gone after reload. (3) Activity (`63fb8c4`): wallet switcher `#history-wallet`, watch-only history (27 real rows), counted progress, /track auto-retry (3 attempts). (4) /wallets rename + per-account delete (`65edc90`): inline rename persists, two-tap delete, deleting Current moves to first remaining, last account refused. (5) Asset chart (`ae519f0`): retry + Coinbase daily-candles fallback (keyless). (6) Watch balances + TRON + failed rows + 24h (`e6a2727`): dashboard + /assets Watch-only section, TRON fallback POST to tron-rpc.publicnode.com (keyless), failed rows stay visible with their honest error and never vanish, 24h change on the rows. (7) Watch-only-only Home (`4adbd30`): routes to Dashboard, header says "Watch-only" not "No wallet", gated on hydrating so Welcome never flashes. Gates at `4adbd30` (the programme's own verification): tsc 0, eslint clean, build exit 0, vitest 3,409 passed + 5 skipped (129 files), bundle 4,508,592 / 6,000,000, worktree clean. Republished gh-pages `43fe69f` -> `6fc6051`; live root 200 serving `index-CUzI5YH_.js`, bundle 200 verified.
 
-**History-blocked chains: 1 of 5 fixed (2026-11-28 ~14:40 IST, hands-on, 0 Sol calls; `d06a224`):** Gnosis FIXED via gnosisscan.io keyless (browser fetch; plain curl is Cloudflare-403). CDP-verified in the real app: /track?chain=gnosis rendered 10 real Gnosis transactions, tx detail loads. History now covers 18 chains (12 EVM `historyBaseUrl` entries in `chains.ts` + 6 non-EVM adapters with `getHistory`: btc, doge, ltc, sol, ton, trx). FOUR STAY BLOCKED, each probed live, no keyless source exists: BSC (Etherscan V2 refuses keyless; no Blockscout; BscScan V1 needs a key), opBNB (Etherscan V2 502s; opbnbscan HTML only, no JSON API; no Blockscout), Fantom (Etherscan V2 dropped the chainid; Blockscout 503; ftmscout 522), Metis (Andromeda returns real txs to curl but sends NO CORS header, so the browser blocks every fetch; the wiring was built then correctly REVERTED after CDP caught the CORS block; diff preserved at `/home/boxd/workspace/metis-history-cdp/metis-wiring.diff`). OWNER DECISION NEEDED: the remaining 4 need a KEYED source (free Etherscan/BscScan key, NodeReal free-tier for BSC, or Blockscout PRO) — no key invented, nothing faked. LESSON: curl probes cannot see CORS; future history probes must include a browser fetch. Pre-existing, not fixed: inline-script CSP violation logs on every page load; `security-headers.test.ts` stale devnet-origin count. Partial remains: 7(b) vault-path Activity still ~19–21 s to settle (needs `wallet-context.tsx` refreshHistory change); 7(c) /track recovery-to-rows needs indexer availability (no code change); 6 residual unmapped chart ids (Fantom, Celo, xDai, TRON, USDC, WETH…) need a keyed history source or another keyless CORS-enabled history API; 5 caveat transient 429s still occur (honest + recoverable, not eliminated; CoinLore fallback drops percent_change_24h). No crypto moved; fresh disposable wallets only; phrases never logged.
+**History-blocked chains: 1 of 5 fixed (2026-11-28 ~14:40 IST, hands-on, 0 Sol calls; `d06a224`):** Gnosis FIXED via gnosisscan.io keyless (browser fetch; plain curl is Cloudflare-403). CDP-verified in the real app: /track?chain=gnosis rendered 10 real Gnosis transactions, tx detail loads. History now covers 18 chains (12 EVM `historyBaseUrl` entries in `chains.ts` + 6 non-EVM adapters with `getHistory`: btc, doge, ltc, sol, ton, trx). FOUR STAY BLOCKED, each probed live, no keyless source exists: BSC (Etherscan V2 refuses keyless; no Blockscout; BscScan V1 needs a key), opBNB (Etherscan V2 502s; opbnbscan HTML only, no JSON API; no Blockscout), Fantom (Etherscan V2 dropped the chainid; Blockscout 503; ftmscout 522), Metis (Andromeda returns real txs to curl but sends NO CORS header, so the browser blocks every fetch; the wiring was built then correctly REVERTED after CDP caught the CORS block; diff preserved at `~/workspace/metis-history-cdp/metis-wiring.diff`). OWNER DECISION NEEDED: the remaining 4 need a KEYED source (free Etherscan/BscScan key, NodeReal free-tier for BSC, or Blockscout PRO) — no key invented, nothing faked. LESSON: curl probes cannot see CORS; future history probes must include a browser fetch. Pre-existing, not fixed: inline-script CSP violation logs on every page load; `security-headers.test.ts` stale devnet-origin count. Partial remains: 7(b) vault-path Activity still ~19–21 s to settle (needs `wallet-context.tsx` refreshHistory change); 7(c) /track recovery-to-rows needs indexer availability (no code change); 6 residual unmapped chart ids (Fantom, Celo, xDai, TRON, USDC, WETH…) need a keyed history source or another keyless CORS-enabled history API; 5 caveat transient 429s still occur (honest + recoverable, not eliminated; CoinLore fallback drops percent_change_24h). No crypto moved; fresh disposable wallets only; phrases never logged.
 
 **Mobile-overflow fix — Lane A (owner order 2026-11-28 ~17:21 IST + 2 phone screenshots, hands-on, 0 Sol calls; `aea4b58`, merged `f60c266`):** the Add Token dialog overflowed horizontally on phones — helper text "Search finds chain + contract. Not found? Add by contra" truncated mid-word, chain tabs cut off ("Bitcoir"), inputs + result rows past the right edge. The earlier verification's "no horizontal overflow at 390px" was wrong on the owner's real phone (1080 px wide, ~412 CSS px). Fixed; also fixed the CAKE fixture address in the same pass (`8d6f553`: 41 hex chars with a duplicated `c8` -> the real checksummed address `0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82`).
 
@@ -3133,8 +3035,6 @@ Next: §46: Fix programme + mobile-overflow fix + QR-card redesign + README prev
 
 **Failure mode and cost:** change-password, the mobile overflow, or the QR redesign regresses. Cost: the fix commits f77b803 to 4adbd30 are the record, and Gnosis history is the 1-of-5 fixed proof.
 
-Next: §47: Dashboard row count fixed at 43.
-
 ## §47 — Dashboard row count fixed at 43 (2026-11-28, `3db591e`)
 
 **You will learn:**
@@ -3146,11 +3046,9 @@ Next: §47: Dashboard row count fixed at 43.
 
 **AMENDMENT — Row count is 22 groups (2026-12-10, Lane D3).** The dashboard now renders 22 groups (44 pre-grouping models: 22 native + 22 default tokens — the 23rd default token, Starknet ETH, is filtered out by the balance gate). The 44 in the amendment above counted pre-grouping models; the 43 in the heading was correct at `3db591e` only.
 
-**Lane 2 (owner order 2026-11-28 ~18:43 IST, hands-on, 0 Sol calls):** the dashboard row count varied 41–43 across runs against the canonical 43 (22 natives + 21 default tokens). Fresh count at the tip, real browser (production build served locally, fresh disposable test wallet per viewport, phrases never logged), 5 reloads at 390 px + 5 at 1280 px, 4 samples per load: the `<li>` count was 43 in every sample — `e6a2727` held, failed rows never leave the DOM — but the linked-row count settled at 41–42. Mechanism: a failed or still-loading row rendered as a plain `<li>` with no link (`ListRow`/`TableRow` in `screens/asset-rows.tsx` only wrapped ready rows in a `Link`), so the navigable-row count was 43 minus the rows whose balance fetch had failed. The missing rows: native Dogecoin in 10/10 baseline runs (SoChain 429s on the shared egress; BlockCypher, its only fallback, is CORS-blocked in the browser) and TRON USDT in 3/10 (Trongrid `wallet/triggerconstantcontract` 429 — the native TRX row survives the same 429s via its PublicNode fallback, the token path has none). Fix (`3db591e`): every main-list row is a link to its asset detail in every state, ready, failed, or still loading, in both the list and table variants (the detail page shows the same honest failure, never a fabricated balance); watch-only rows are never links, in any state (a watched address can never send). Two regression tests pin it (13 links in the mocked 4-chain + 9-token list/table variants, mixed failed/ready/loading). Verified first-hand after the fix, same method: 5 reloads at 390 px + 5 at 1280 px, `li` = 43 and linked = 43 at every sample (40 samples, including mid-load and with 1 balance failed — Dogecoin still 429s, now linked to `/assets/doge`). Gates at `3db591e`: tsc 0, eslint clean, build exit 0, total JS 4,509,662 / 6,000,000; full vitest 3,428 passed + 5 skipped (129 files) on the worktree as tested — that tree also held other lanes' uncommitted test edits (qr-card, token-logo), so the isolated figure for this lane is its own suites, dashboard + asset-list, 61 passed. Count logs + screenshots: `/home/boxd/workspace/lane2-counts/` (baseline390, baseline1280, verify390, verify1280). Not yet republished — the live site still serves the `7f24ef1` build (`index-DY516Vr9.js`). Side observations, not fixed here: wallet creation does not work under `vite dev` at this tip (the wallet-core WASM 404s — dev serves `public/` under `/bawa/` while the page's `<base href="/">` makes the loader request `/wallet-core.wasm`; the production build rewrites the base, so probes must use the production build); an inline-script CSP violation logs on every page load (pre-existing, §46).
+**Lane 2 (owner order 2026-11-28 ~18:43 IST, hands-on, 0 Sol calls):** the dashboard row count varied 41–43 across runs against the canonical 43 (22 natives + 21 default tokens). Fresh count at the tip, real browser (production build served locally, fresh disposable test wallet per viewport, phrases never logged), 5 reloads at 390 px + 5 at 1280 px, 4 samples per load: the `<li>` count was 43 in every sample — `e6a2727` held, failed rows never leave the DOM — but the linked-row count settled at 41–42. Mechanism: a failed or still-loading row rendered as a plain `<li>` with no link (`ListRow`/`TableRow` in `screens/asset-rows.tsx` only wrapped ready rows in a `Link`), so the navigable-row count was 43 minus the rows whose balance fetch had failed. The missing rows: native Dogecoin in 10/10 baseline runs (SoChain 429s on the shared egress; BlockCypher, its only fallback, is CORS-blocked in the browser) and TRON USDT in 3/10 (Trongrid `wallet/triggerconstantcontract` 429 — the native TRX row survives the same 429s via its PublicNode fallback, the token path has none). Fix (`3db591e`): every main-list row is a link to its asset detail in every state, ready, failed, or still loading, in both the list and table variants (the detail page shows the same honest failure, never a fabricated balance); watch-only rows are never links, in any state (a watched address can never send). Two regression tests pin it (13 links in the mocked 4-chain + 9-token list/table variants, mixed failed/ready/loading). Verified first-hand after the fix, same method: 5 reloads at 390 px + 5 at 1280 px, `li` = 43 and linked = 43 at every sample (40 samples, including mid-load and with 1 balance failed — Dogecoin still 429s, now linked to `/assets/doge`). Gates at `3db591e`: tsc 0, eslint clean, build exit 0, total JS 4,509,662 / 6,000,000; full vitest 3,428 passed + 5 skipped (129 files) on the worktree as tested — that tree also held other lanes' uncommitted test edits (qr-card, token-logo), so the isolated figure for this lane is its own suites, dashboard + asset-list, 61 passed. Count logs + screenshots: `~/workspace/lane2-counts/` (baseline390, baseline1280, verify390, verify1280). Not yet republished — the live site still serves the `7f24ef1` build (`index-DY516Vr9.js`). Side observations, not fixed here: wallet creation does not work under `vite dev` at this tip (the wallet-core WASM 404s — dev serves `public/` under `/bawa/` while the page's `<base href="/">` makes the loader request `/wallet-core.wasm`; the production build rewrites the base, so probes must use the production build); an inline-script CSP violation logs on every page load (pre-existing, §46).
 
 **Failure mode and cost:** 43 is read as the current row count. Cost: the count is 44 since 2026-11-30, section 76 item D. 43 was correct at 3db591e only. The current rendering is 22 groups (44 pre-grouping models).
-
-Next: §48: Honest remains: BSC third RPC, BNB header icon, vanished node_modules.
 
 ## §48 — Honest remains: BSC third RPC, BNB header icon, vanished node_modules (2026-11-28)
 
@@ -3163,13 +3061,11 @@ Next: §48: Honest remains: BSC third RPC, BNB header icon, vanished node_module
 
 **Lane 4 — native BNB header icon (owner order 2026-11-28 ~18:42 IST, hands-on, 0 Sol calls; `1253bf6`):** native BNB showed the link-fallback mark in the QR card header circle instead of the real BNB icon — pre-existing, same as in the owner's screenshot. Root cause: the "header circle" is the QR card header (`data-testid="qr-card-header"` on Receive; the app headers carry no logo circle, confirmed by elimination). The BNB asset was never missing (`smartchain.webp` + `.png`, registered as `CHAIN_LOGOS['bsc']`). But `QrCard` resolved the header logo by symbol only: `TOKEN_LOGOS` covers just four native symbols (BTC/ETH/TRX/TON) plus 8 ERC-20s, no BNB, so `tokenLogoFor('BNB')` returned `undefined` and `LogoImage` rendered the deliberate link-mark `FallbackMark`. A pre-fix probe showed 42 of 66 balance-capable natives hitting the fallback, including 12 of the 22 curated natives (SOL, BNB, POL, AVAX, LTC, DOGE, XDAI, CELO, MNT, METIS, FTM). Fix: new shared helper `qrCardHeaderLogoFor(token, chain)` in `token-logo.tsx` — native goes to `chainLogoFor(chain)` (a native coin's mark IS its chain's mark, the repo's own rule); token goes to its recorded `iconUrl` first, bundled symbol logo only for curated defaults (so a copycat never borrows a real mark). Applied in `qr-card.tsx` (on-screen) and `receive.tsx` (exported PNG shares the on-screen logo). Browser proof (6 disposable random watch-only addresses via the real UI, never funded): 390px: 21 REAL-LOGO, 0 fallback; 1280px: 21 REAL-LOGO, 0 fallback, 1 NO-CARD (TON — no TON address imported; its path is the same symbol-map lookup proven by unit test and by btc/eth/trx rendering). All 12 previously-failing curated natives now show real logos. 10 new tests. This also fixes Cake's header (the owner's shot 2 token): its recorded `iconUrl` was previously ignored.
 
-**Lane 3 — vanished node_modules (owner order 2026-11-28 ~18:42 IST, hands-on, 0 Sol calls; infra, no code):** `/home/boxd/node_modules` (playwright) and the worktree-root `node_modules` (jsqr) vanished mid-session on loud-stone. Disk stable: `tune2fs` error count still 4, first/last error Thu Nov 26 07:05:37 2026 — unchanged from Nov 26. State "clean with errors", mounted read-write, 98G / 54G used / 39G avail. dmesg/journalctl show only the Nov 26 errors re-logged at mount; zero new errors or journal aborts in 2 days 3h uptime. `/lost+found` empty. Cleanup ruled out (no user crontab; only logrotate + systemd-tmpfiles-clean timers with no `/home` rule; e2scrub is a checker, not a deleter; `git clean -fdx` ruled out — ignored `tools/hdwallet-gen/node_modules` survived untouched). Both folders were ad-hoc, non-canonical installs (no package.json at `/home/boxd`, no jsqr in the root lockfile, 0/11 worktrees has a root node_modules) — the canonical installs in `apps/web/node_modules` were never touched. The deleting command left no trace, so no mechanism is named; the pattern is surgical (exactly the two ad-hoc installs gone), inconsistent with corruption. Reinstalled and smoke-checked: playwright 1.65.1 in `/home/boxd/node_modules` (launched Chromium headless, extracted a QR), jsqr 1.4.0 in the worktree root (decoded that PNG to exactly `LANE3-SMOKE-2026-11-28-BAWA-QR-OK`). Recommendation: keep e2fsck after the Android work as approved — still owed ("clean with errors" + kernel recommendation stand), just not urgent. Durable fix for the fragility: lanes should use canonical `apps/web/node_modules` instead of scratch installs in `/home/boxd` and worktree roots. Full report at `~/workspace/LANE3-NODEMODULES-REPORT.md` (sandbox copy).
+**Lane 3 — vanished node_modules (owner order 2026-11-28 ~18:42 IST, hands-on, 0 Sol calls; infra, no code):** `~/node_modules` (playwright) and the worktree-root `node_modules` (jsqr) vanished mid-session on loud-stone. Disk stable: `tune2fs` error count still 4, first/last error Thu Nov 26 07:05:37 2026 — unchanged from Nov 26. State "clean with errors", mounted read-write, 98G / 54G used / 39G avail. dmesg/journalctl show only the Nov 26 errors re-logged at mount; zero new errors or journal aborts in 2 days 3h uptime. `/lost+found` empty. Cleanup ruled out (no user crontab; only logrotate + systemd-tmpfiles-clean timers with no `/home` rule; e2scrub is a checker, not a deleter; `git clean -fdx` ruled out — ignored `tools/hdwallet-gen/node_modules` survived untouched). Both folders were ad-hoc, non-canonical installs (no package.json at `~`, no jsqr in the root lockfile, 0/11 worktrees has a root node_modules) — the canonical installs in `apps/web/node_modules` were never touched. The deleting command left no trace, so no mechanism is named; the pattern is surgical (exactly the two ad-hoc installs gone), inconsistent with corruption. Reinstalled and smoke-checked: playwright 1.65.1 in `~/node_modules` (launched Chromium headless, extracted a QR), jsqr 1.4.0 in the worktree root (decoded that PNG to exactly `LANE3-SMOKE-2026-11-28-BAWA-QR-OK`). Recommendation: keep e2fsck after the Android work as approved — still owed ("clean with errors" + kernel recommendation stand), just not urgent. Durable fix for the fragility: lanes should use canonical `apps/web/node_modules` instead of scratch installs in `~` and worktree roots. Full report at `~/workspace/LANE3-NODEMODULES-REPORT.md` (sandbox copy).
 
 **New findings for a later lane (not in the 4 remains):** wallet creation is broken under `vite dev` at this tip (the wallet-core WASM 404s — dev serves `public/` under `/bawa/` while `<base href="/">` makes the loader request `/wallet-core.wasm`; the production build rewrites the base, so probes run against `vite preview`). TRON USDT token path has no PublicNode fallback (native TRX survives Trongrid 429s via PublicNode, the TRC-20 token read does not — the same fallback model as Lane 1 would fix it). mmdc is gone from `/tmp` (reboot-wiped tmpfs — reinstalling it to `/tmp/mmd` will wipe again on the next reboot; needs a persistent-path decision).
 
 **Failure mode and cost:** the BSC read path relies on two endpoints that both 429. Cost: the third RPC is the fix, and the BNB header icon and node_modules items are the open remains.
-
-Next: §49: Three new findings: vite dev WASM, TRON USDT fallback, mmdc persistent path.
 
 ## §49 — Three new findings: vite dev WASM, TRON USDT fallback, mmdc persistent path (2026-11-28)
 
@@ -3182,13 +3078,11 @@ Next: §49: Three new findings: vite dev WASM, TRON USDT fallback, mmdc persiste
 
 **Lane 2 — TRON USDT PublicNode fallback (owner order 2026-11-28 ~19:52 IST, hands-on, 0 Sol calls; `8a7943d`, merged `5a5bbc0`):** the TRC-20 read in `apps/web/src/wallet/adapters/token-balances.ts` used only `resolveRpcEndpoints('trx')[0]` — Trongrid alone. When Trongrid's keyless tier 429s the shared egress IP, the USDT balance read died, while native TRX survived the same 429s via its PublicNode fallback in `adapters/trx.ts`. Fix: `triggerConstant` now sweeps the TRON token endpoints in order (Trongrid → PublicNode) with `tryEndpoints` + one `withRetry` around the whole sweep — the same shape as the EVM sweep in `createJsonRpcClient` and the native TRX fallback. New `tronTokenBaseUrls()` resolver: explicit override wins, else the owner's resolved TRON list (registry Trongrid → PublicNode), else the two known hosts. `fetchTrc20Balance` reports the endpoint that actually answered as its `source`, so a PublicNode balance never claims Trongrid; the decimals fallback passes the same swept list. `fetchTronTokenMetadata` / `verifyTronToken` (the Add Token path) sweep the same way. No CSP change: `tron-rpc.publicnode.com` was already in `connect-src` for the native fallback. No API key anywhere. Live probe evidence: Trongrid `POST /wallet/triggerconstantcontract` balanceOf USDT `TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t` → 200, 258880897 base units; PublicNode same call → 200, same 258880897, `decimals()` → 6, OPTIONS preflight 204 with `access-control-allow-origin: *`. TronScan cannot join the sweep: `POST /api/triggerconstantcontract` answers 405 — so the token fallback chain is Trongrid → PublicNode only (native keeps its TronScan second fallback; the token path never had one). Browser verification (new spec `apps/web/e2e/lane2-tron-usdt-fallback.spec.ts`, 2 passed): with `api.trongrid.io` aborted at the network layer, the funded watch-only address shows the TRON USDT row at 258.880897 USDT / $258.88 with `tron-rpc.publicnode.com` in the request log; same row on the normal path. Guide updated factually with file:line citations. Gates in the lane worktree: tsc 0, lint clean, build exit 0, vitest 3,433 passed + 5 skipped (129 files), bundle 4,509,436 / 6,000,000 (e2e build; Pages build 4,509,960).
 
-**Lane 3 — mmdc persistent path (owner order 2026-11-28 ~19:52 IST, hands-on, 0 Sol calls; `aece05d`, merged `1b24b26`):** mmdc (Mermaid CLI) was installed in `/tmp` and wiped on reboot (tmpfs). Correction to the finding: only the `/tmp/mmd` copy was wiped — a global `@mermaid-js/mermaid-cli` 12.2.0 install (dated 2026-11-25) was already sitting in the Node 22 prefix at `/home/boxd/node22/bin/mmdc` and survived the very reboot that wiped `/tmp`. Adopted as the persistent home instead of duplicating Puppeteer + Chromium (~500 MB) in a second location; the install command was re-run fresh to prove the documented path is reproducible (`PATH=/home/boxd/node22/bin:$PATH npm install -g @mermaid-js/mermaid-cli@12.2.0`, `mmdc --version` → 12.2.0). Update (2026-12-05): the Node 22 prefix install is gone; the current home is `/home/boxd/.local/bin/mmdc` — see `docs/TOOLS.md`. Why this path: already persistent (survived the reboot); on the PATH every lane already uses for Node 22; outside every repo `node_modules`, so the `node_modules` disappearances don't touch it; headless Chromium comes from the persistent Puppeteer cache at `/home/boxd/.cache/puppeteer/chrome/`. Honest coupling, recorded in the doc: it lives inside the Node 22 toolchain dir, so a Node 22 reinstall removes it — the one-command reinstall is documented for that case. Usage found: no script calls mmdc anywhere (grep across `.sh/.mjs/.js/.json/.yml/.yaml`: zero hits), and no doc references a `/tmp` mmdc path except §48 (left as the dated record). Live usage is the three Mermaid blocks in `docs/HOW-IT-WORKS.md` plus archived `.mmd` sources under `docs/archive/lane-d-diagrams-2026-11-20/`. Changes: new `docs/TOOLS.md` (path, pinned version, install/reinstall command, end-to-end verify command, the never-`/tmp` rule, the Node 22 coupling caveat); `docs/HOW-IT-WORKS.md` now names the persistent install instead of the vague "on the development VM"; `docs/index.md` lists the new `docs/TOOLS.md`. Verified end to end: all 3 Mermaid blocks from `HOW-IT-WORKS.md` rendered to valid SVGs (203,240 / 205,772 / 207,858 bytes, labels intact); diagram 1 re-rendered on the refreshed install byte-identical. Docs-only change: the one test the docs touch (`tests/diagram-references.test.mjs`) is 4 pass / 1 fail, identical on base `ceade79` — the single failure is pre-existing and unrelated (`validation-draft files stay out of the repo` — `apps/android/.../EthSendComposer.kt` exists on the branch).
+**Lane 3 — mmdc persistent path (owner order 2026-11-28 ~19:52 IST, hands-on, 0 Sol calls; `aece05d`, merged `1b24b26`):** mmdc (Mermaid CLI) was installed in `/tmp` and wiped on reboot (tmpfs). Correction to the finding: only the `/tmp/mmd` copy was wiped — a global `@mermaid-js/mermaid-cli` 12.2.0 install (dated 2026-11-25) was already sitting in the Node 22 prefix at `~/node22/bin/mmdc` and survived the very reboot that wiped `/tmp`. Adopted as the persistent home instead of duplicating Puppeteer + Chromium (~500 MB) in a second location; the install command was re-run fresh to prove the documented path is reproducible (`PATH=~/node22/bin:$PATH npm install -g @mermaid-js/mermaid-cli@12.2.0`, `mmdc --version` → 12.2.0). Update (2026-12-05): the Node 22 prefix install is gone; the current home is `~/.local/bin/mmdc` — see `docs/TOOLS.md`. Why this path: already persistent (survived the reboot); on the PATH every lane already uses for Node 22; outside every repo `node_modules`, so the `node_modules` disappearances don't touch it; headless Chromium comes from the persistent Puppeteer cache at `~/.cache/puppeteer/chrome/`. Honest coupling, recorded in the doc: it lives inside the Node 22 toolchain dir, so a Node 22 reinstall removes it — the one-command reinstall is documented for that case. Usage found: no script calls mmdc anywhere (grep across `.sh/.mjs/.js/.json/.yml/.yaml`: zero hits), and no doc references a `/tmp` mmdc path except §48 (left as the dated record). Live usage is the three Mermaid blocks in `docs/HOW-IT-WORKS.md` plus archived `.mmd` sources under `docs/archive/lane-d-diagrams-2026-11-20/`. Changes: new `docs/TOOLS.md` (path, pinned version, install/reinstall command, end-to-end verify command, the never-`/tmp` rule, the Node 22 coupling caveat); `docs/HOW-IT-WORKS.md` now names the persistent install instead of the vague "on the development VM"; `docs/index.md` lists the new `docs/TOOLS.md`. Verified end to end: all 3 Mermaid blocks from `HOW-IT-WORKS.md` rendered to valid SVGs (203,240 / 205,772 / 207,858 bytes, labels intact); diagram 1 re-rendered on the refreshed install byte-identical. Docs-only change: the one test the docs touch (`tests/diagram-references.test.mjs`) is 4 pass / 1 fail, identical on base `ceade79` — the single failure is pre-existing and unrelated (`validation-draft files stay out of the repo` — `apps/android/.../EthSendComposer.kt` exists on the branch).
 
 **Flagged for a separate decision (Lane 1 caveat, pre-existing, not a regression):** preview probes show one console error — the frame-buster inline script is blocked by the build CSP meta (`script-src 'self' 'wasm-unsafe-eval'`). Proven pre-existing by the old-vs-new byte-identical build output, so the frame-buster appears dead in the production build. Not touched here.
 
 **Failure mode and cost:** wallet creation under vite dev 404s the WASM again, or TRON USDT reads die on a Trongrid 429. Cost: base /bawa/ serving and the PublicNode fallback are the guards.
-
-Next: §50, Frame-buster: NOT dead, kept, mechanism corrected.
 
 ## §50, Frame-buster: NOT dead, kept, mechanism corrected (2026-11-28)
 
@@ -3214,11 +3108,9 @@ Next: §50, Frame-buster: NOT dead, kept, mechanism corrected.
 
 **What is and is not protected now (unchanged behaviour, now stated honestly):** top-level loads — no CSP violation on Pages (0 console errors on that narrow top-level load); one expected console error per load under header delivery (the header CSP blocking the inline script). Framed on Pages — the wallet renders nothing (hidden by the buster's catch) in Chromium 159; the bust-out does not happen. Framed under header delivery — refused by `frame-ancestors 'none'` / `X-Frame-Options: DENY`. What is **not** protected: there is still no `frame-ancestors` enforcement on Pages, GitHub Pages cannot send the header, so the defence there rests on the buster's hide fallback, which depends on the browser throwing on the gesture-less top navigation (current Chrome does; a browser where the assignment fails silently without throwing would render the framed page). Standards-grade protection still needs a host/CDN that sends `Content-Security-Policy: frame-ancestors 'none'` (plus `X-Frame-Options: DENY`) — that remains the open owner decision recorded in §49 and in the 2026-11-28 ~20:40 orders. The devnet E1 exception (expires 2027-02-20) was not touched. No crypto moved; no wallet created (spot-checks used the no-wallet Home only).
 
-**Verification (post-change, same probe, header-less server):** rebuilt production build; top-level 1280px + 390px, 0 console errors on that narrow top-level load, Home renders; framed, page hidden (`display: none`), parent stays. Gates in the lane worktree: tsc 0, eslint clean, build exit 0, vitest 3,437 passed + 5 skipped (129 files), bundle 4,509,960 / 6,000,000 (unchanged — comment-only change in `index.html`). Evidence: `/home/boxd/workspace/bawa-framebuster/` (baseline + preview + isolation probe JSONs and screenshots).
+**Verification (post-change, same probe, header-less server):** rebuilt production build; top-level 1280px + 390px, 0 console errors on that narrow top-level load, Home renders; framed, page hidden (`display: none`), parent stays. Gates in the lane worktree: tsc 0, eslint clean, build exit 0, vitest 3,437 passed + 5 skipped (129 files), bundle 4,509,960 / 6,000,000 (unchanged — comment-only change in `index.html`). Evidence: `~/workspace/bawa-framebuster/` (baseline + preview + isolation probe JSONs and screenshots).
 
 **Failure mode and cost:** the inline script is removed on the section 49 appears dead premise. Cost: on the production host it is the only framing defence, and the premise was wrong for that host.
-
-Next: §51: Watch-only wallet display programme: combined hero, watched tokens, allocation, live balances.
 
 ## §51 — Watch-only wallet display programme: combined hero, watched tokens, allocation, live balances (2026-11-28)
 
@@ -3227,7 +3119,7 @@ Next: §51: Watch-only wallet display programme: combined hero, watched tokens, 
 - **What this section records:** The owner ordered the watch-only display rebuilt so it shows the address, balance and transactions in real time; is convenient, simple to find and simple to see.
 - **The evidence:** F1 [blocks-use], homepage total silently understated by ~96%: settled hero $354,498.85 (Partial) while the rows summed to ~$8.21M, the 4,774.55 ETH ($7.86M) fetch failed and counted as $0.
 
-**Owner order 2026-11-28 ~20:17 IST, hands-on, 0 Sol calls; build commit `4728ff1` (27 files, +2,371/−379, apps/web only), on `panel-rebuild/token-gaps` at `0640e1e` together with the frame-buster merge (§50 — referenced, not repeated here).** The owner ordered the watch-only display rebuilt so it shows the address, balance and transactions in real time; is convenient, simple to find and simple to see; shows WHICH TOKENS the watched wallet holds on EVM, Solana and every other chain; and shows the TOTAL WORTH at the top of the homepage. Three lanes ran in order on loud-stone, all hands-on, 0 Sol calls, 0 external-model calls: audit (`/home/boxd/workspace/bawa-watchonly-audit/report.md`), research (`/home/boxd/workspace/bawa-watchonly-research/REPORT.md`), build + four verification rounds (`/home/boxd/workspace/bawa-watchonly-build/`, verify logs + shots + text dumps).
+**Owner order 2026-11-28 ~20:17 IST, hands-on, 0 Sol calls; build commit `4728ff1` (27 files, +2,371/−379, apps/web only), on `panel-rebuild/token-gaps` at `0640e1e` together with the frame-buster merge (§50 — referenced, not repeated here).** The owner ordered the watch-only display rebuilt so it shows the address, balance and transactions in real time; is convenient, simple to find and simple to see; shows WHICH TOKENS the watched wallet holds on EVM, Solana and every other chain; and shows the TOTAL WORTH at the top of the homepage. Three lanes ran in order on loud-stone, all hands-on, 0 Sol calls, 0 external-model calls: audit (`~/workspace/bawa-watchonly-audit/report.md`), research (`~/workspace/bawa-watchonly-research/REPORT.md`), build + four verification rounds (`~/workspace/bawa-watchonly-build/`, verify logs + shots + text dumps).
 
 **The audit (build `1a85258`, served by `vite preview` on loud-stone, build stamp `1a85258 2026-11-28T14:45:53Z`, `index-B9gxTjOm.js`; EF address `0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe`, ~4,774.55 ETH + WETH/USDC/USDT etc., reference total ~$8,214,800; ETH $1,645.74–$1,646.13 during the audit vs market ~$1,648–$1,661, so the price feed was accurate and the total-worth failures were balance failures, not price errors).** Headline findings, all first-hand in Playwright Chromium at 390px and 1280px, two states — B watch-only-only, A fresh disposable HD wallet + the same watched address:
 
@@ -3266,15 +3158,13 @@ Sources: Phantom help centre ("Manage watch-only addresses in Phantom", "Add ano
 9. /wallets legible (F11): per-chain rows behind a "N chains — show balances" disclosure (`screens/wallet-management.tsx:1080-1082`), each row with a fiat value (`WatchOnlyBalance`, `:63`, `:1107`); the 59 per-chain "Forget stored key" buttons are gone — one two-tap "Forget this wallet" per card (`:1132`); the "You don't have a wallet yet" line no longer shows when watched wallets exist.
 10. /track linked + prefilled; Mnemonic backup hidden (F12, F16): Track is in the nav/sidebar (`app/sidebar-nav.tsx:37-50`); /track prefills from `?address=`/`?chain=` or the first watched wallet and auto-runs its recent activity once (`screens/track-transaction.tsx:182-197`, `:239-279`); "Mnemonic backup" is hidden when no vault exists (`sidebar-nav.tsx:83`, `app/app.tsx:351`).
 
-**Verification (four rounds, Playwright Chromium on loud-stone, EF address, both states, 390px + 1280px; `verify-log.txt` `verify4-log.txt` in `/home/boxd/workspace/bawa-watchonly-build/`):** rounds 2–4 settled; round 1 was the first pass (early reads before settle — 1280px $354,777.23 mid-load in B, $0 in A; tokens/allocation not yet present at first paint) and the remaining items landed before rounds 2–4. Settled hero totals, all in-band against the audit's ~$8.2148M reference: round 2 — B $8,233,510.41 (390px), $8,234,805.62 (1280px); A $8,234,805.62 (390px), $8,231,358.01 (1280px). Round 3 — B $8,234,204.81; A $8,230,594.20. Round 4 — B $8,219,288.68; A $8,216,789.42. Full range across all settled reads $8,212,114.74–$8,263,060.89 (round 1 included; the spread is price movement between runs). State A split line reads "Your wallets $0.00 · Watched $8,23x,xxx.xx" in every settled round; State B shows no split line (correct, nothing to split) and 0 "(Partial)" occurrences in round 4 once loaded (rounds 2–3 still showed a single "(Partial)" occurrence in page text at settle with no missing note, the straggler-naming gap the lane closed before round 4). Poll proven: "Balances updated 15:47" → "15:48" across a 55 s window (244 external requests in the window), hero stable at $8,212,114.74 after the poll. Allocation present in both states ("Ethereum 100.0% | BNB Smart Chain 0.0% | Polygon 0.0% | Base 0.0% | Arbitrum One 0.0%" — ETH + WETH are both the Ethereum chain, ~99.9% combined). Watch-only section in State A at page y=841 (was y=4,580). WETH/USDC/USDT present in the State A watch section. Activity auto-defaulted to the watched wallet in State A (switcher value `watch:0xde0b…` after ≤60 s). /wallets: disclosure present, "Forget this wallet" present, "Forget stored key" absent, "You don't have a wallet yet" absent; opened disclosure shows fiat values + Ethereum row. /track: address field prefilled with the full EF address. Send tile disabled in watch-only-only State B ("Send (unavailable for watch-only wallets)"). Add flow still 2 taps from landing; detection line "Detected: Ethereum — watches all 59 EVM chains."; address field DOM-before chain search in both states.
+**Verification (four rounds, Playwright Chromium on loud-stone, EF address, both states, 390px + 1280px; `verify-log.txt` `verify4-log.txt` in `~/workspace/bawa-watchonly-build/`):** rounds 2–4 settled; round 1 was the first pass (early reads before settle — 1280px $354,777.23 mid-load in B, $0 in A; tokens/allocation not yet present at first paint) and the remaining items landed before rounds 2–4. Settled hero totals, all in-band against the audit's ~$8.2148M reference: round 2 — B $8,233,510.41 (390px), $8,234,805.62 (1280px); A $8,234,805.62 (390px), $8,231,358.01 (1280px). Round 3 — B $8,234,204.81; A $8,230,594.20. Round 4 — B $8,219,288.68; A $8,216,789.42. Full range across all settled reads $8,212,114.74–$8,263,060.89 (round 1 included; the spread is price movement between runs). State A split line reads "Your wallets $0.00 · Watched $8,23x,xxx.xx" in every settled round; State B shows no split line (correct, nothing to split) and 0 "(Partial)" occurrences in round 4 once loaded (rounds 2–3 still showed a single "(Partial)" occurrence in page text at settle with no missing note, the straggler-naming gap the lane closed before round 4). Poll proven: "Balances updated 15:47" → "15:48" across a 55 s window (244 external requests in the window), hero stable at $8,212,114.74 after the poll. Allocation present in both states ("Ethereum 100.0% | BNB Smart Chain 0.0% | Polygon 0.0% | Base 0.0% | Arbitrum One 0.0%" — ETH + WETH are both the Ethereum chain, ~99.9% combined). Watch-only section in State A at page y=841 (was y=4,580). WETH/USDC/USDT present in the State A watch section. Activity auto-defaulted to the watched wallet in State A (switcher value `watch:0xde0b…` after ≤60 s). /wallets: disclosure present, "Forget this wallet" present, "Forget stored key" absent, "You don't have a wallet yet" absent; opened disclosure shows fiat values + Ethereum row. /track: address field prefilled with the full EF address. Send tile disabled in watch-only-only State B ("Send (unavailable for watch-only wallets)"). Add flow still 2 taps from landing; detection line "Detected: Ethereum — watches all 59 EVM chains."; address field DOM-before chain search in both states.
 
 **Partials (honest, not hidden):** the two history-dependent checks never produced rows in any round — USDC token-history rows and /track recent-activity rows. The cause is the indexer, not the code: USDC detail shows "Could not load token transactions. HTTP 429" (Blockscout `tokentx` 429 on loud-stone's shared egress IP); /track shows "Recent activity could not be loaded. Tried 3 times — the indexer stayed unreachable." (its 3-attempt auto-retry exhausted; `track-transaction.tsx:44`, `:262`). The token-history wiring itself is proven by the code path + the named 429 error surfacing with Retry; the rows will load once the rate-limit window resets, a different egress IP is used, or a keyed history source is configured. The keyed-source choice is the owner decision already pending for the four history-blocked chains (guide §2.7) — this lane adds no new decision, it extends the same one to the `tokentx` path. Second partial, smaller: in State A the hero still reads "(Partial)" with the note "Missing: Dogecoin balance." — the HD wallet's derived Dogecoin address fails its balance fetch (an `error`, not a never-fetchable `no-adapter`, so it is named rather than skipped) and is retried on the 45 s poll; it is one holding, named, not a silent understatement. **Not changed by this lane (F9, F13, F14):** the hero count-up still animates from $0 at first paint (t+0 reads $0 before settle); amounts still render at full precision (4,774.551794456062094343 ETH) and truncations still vary by screen; "Hide zero balances" is still a manual toggle, off by default.
 
-**Gates (build lane, `4728ff1` worktree):** tsc 0, eslint clean, build exit 0, vitest 3,451 passed + 5 skipped, bundle 4,528,486 / 6,000,000, build `index-C5GhUS5H.js` (served copy in `/home/boxd/workspace/bawa-watchonly-build/serve/bawa/assets/`). Guide + decisions recorded by the docs lane on the same tip (this section; guide §9/§15.1/§17). No code changed by the docs lane. Nothing pushed — parent verifies and pushes.
+**Gates (build lane, `4728ff1` worktree):** tsc 0, eslint clean, build exit 0, vitest 3,451 passed + 5 skipped, bundle 4,528,486 / 6,000,000, build `index-C5GhUS5H.js` (served copy in `~/workspace/bawa-watchonly-build/serve/bawa/assets/`). Guide + decisions recorded by the docs lane on the same tip (this section; guide §9/§15.1/§17). No code changed by the docs lane. Nothing pushed — parent verifies and pushes.
 
 **Failure mode and cost:** the hero understates the total by about 96 percent again, settling near $354,498.85 while the rows sum to about $8.21M. Cost: a failed 4,774.55 ETH fetch counted as $0. The combined hero is the fix.
-
-Next: §52: 24th UX point named, two removals, sidebar re-count, key-configuration docs.
 
 ## §52 — 24th UX point named, two removals, sidebar re-count, key-configuration docs (2026-11-28)
 
@@ -3295,8 +3185,6 @@ Next: §52: 24th UX point named, two removals, sidebar re-count, key-configurati
 
 **Failure mode and cost:** a 24th point is invented for the owner standard. Cost: the owner named it, price alerts, and the sidebar count is 11, not 15.
 
-Next: §53: Honest partials fixed: Ethereum history moves to Routescan, Blockscout v2 fallback.
-
 ## §53 — Honest partials fixed: Ethereum history moves to Routescan, Blockscout v2 fallback (2026-11-28)
 
 **You will learn:**
@@ -3306,7 +3194,7 @@ Next: §53: Honest partials fixed: Ethereum history moves to Routescan, Blocksco
 
 **What was broken (§51 partials).** USDC token-history rows and /track recent-activity rows never rendered in any verification round: Blockscout v1 `tokentx` 429s on loud-stone's shared egress IP (a 10-request bucket) and its `tokentx` + `contractaddress` filter hangs >30 s; the /track 3-attempt auto-retry exhausted.
 
-**Fix (owner order 2026-11-28 ~22:25 IST; research first in `/home/boxd/workspace/bawa-partials-research/REPORT.md`; hands-on, 0 Sol, 0 external-model calls).** Primary: Ethereum history now reads Routescan's keyless Etherscan-compatible API — `historyBaseUrl` in `wallet/adapters/eth.ts` and the `eth` entry in `wallet/chains.ts` now point at `https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api`. The explorer base stays `https://eth.blockscout.com`, so the tx links, the tracker's Blockscout v2 lookup-by-hash (already on the healthy 180-bucket v2, untouched), and the new v2 fallback keep working. The `evm.ts` source label already derived `'routescan'` from the URL. No CSP change: `https://api.routescan.io` was already in `connect-src`. No key anywhere; Etherscan V2 was not used (it needs a key for chain 1); dRPC `eth_getLogs` was not built (last resort only, 100-block pages).
+**Fix (owner order 2026-11-28 ~22:25 IST; research first in `~/workspace/bawa-partials-research/REPORT.md`; hands-on, 0 Sol, 0 external-model calls).** Primary: Ethereum history now reads Routescan's keyless Etherscan-compatible API — `historyBaseUrl` in `wallet/adapters/eth.ts` and the `eth` entry in `wallet/chains.ts` now point at `https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api`. The explorer base stays `https://eth.blockscout.com`, so the tx links, the tracker's Blockscout v2 lookup-by-hash (already on the healthy 180-bucket v2, untouched), and the new v2 fallback keep working. The `evm.ts` source label already derived `'routescan'` from the URL. No CSP change: `https://api.routescan.io` was already in `connect-src`. No key anywhere; Etherscan V2 was not used (it needs a key for chain 1); dRPC `eth_getLogs` was not built (last resort only, 100-block pages).
 
 **Fallback (bonus, landed cleanly): Blockscout v2 REST in `wallet/adapters/evm.ts` (`fetchBlockscoutV2`, new exported parsers `parseBlockscoutV2TxList` / `parseBlockscoutV2TokenTransfers`, strict, null on a wrong shape).** It runs only after the primary errors *transiently* (429 / 5xx / timeouts / network errors, or a rate-limit message in the body); a terminal primary error never falls back, the item-2 "does not retry a terminal 404" contract is preserved (a 404 makes exactly one fetch). v2 `txlist` is one page (`items_count=limit`, source `'blockscout-v2'`; an empty page is conclusive). v2 `tokentx` reads `token-transfers?type=ERC-20` and filters client-side on `token.address_hash` (the server-side `?token=` filter hangs, the same slow path as v1's contract filter), in a bounded 3-page × 50 walk with keyset pagination, one attempt per page with a 30 s timeout and no retry loop. An inconclusive v2 answer (a page fails, or no match in the bounded pages) returns null so the caller keeps the primary error — never a false "no transactions". The fallback is gated on the explorer base being a `*.blockscout.com` host, so it also covers matic/base/arb/celo; Routescan/Etherscan/scrollscan hosts have no v2 endpoint here.
 
@@ -3314,13 +3202,11 @@ Next: §53: Honest partials fixed: Ethereum history moves to Routescan, Blocksco
 
 **Live probes (loud-stone, 2026-11-28).** Routescan `txlist` 200 in 0.09 s, `tokentx` 200 in 1.68 s with 4 rows — the research report counted 3, but the live list has a 4th (1,000 USDC @ block 10657415, from `0x10ef38…`); the UI renders all 4, matching the API exactly. Blockscout v2 `transactions` 200 in 0.4–0.7 s; v2 `token-transfers` 200 in 13–30 s a page (slow — hence the 30 s single-attempt fallback reads); the v2 50-page holds 1 USDC row (the newest, block 26163453).
 
-**Verification (Playwright Chromium on loud-stone, EF address `0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe`, State B watch-only-only, 390 px + 1280 px; logs, text dumps and screenshots in `/home/boxd/workspace/bawa-partials-fix-verify/`).** USDC asset-detail shows all 4 real transfers (115.68205 USDC 10 Oct 2026, 20.909127 16 Dec 2025, 0.01 12 Oct 2020, 1,000 14 Aug 2020) with `Source: routescan — Powered by Routescan.io APIs`, at both widths, zero "Could not load" occurrences. /track shows 10 real rows (newest 23/11/2026) with the same source line, at both widths, zero "could not be loaded" occurrences. First rows appeared ~5 s after navigation at every check. The fallback itself did not fire live, Routescan answered every call, so its live rescue is proven by the 8 new unit tests plus the v2 probes above, not by a browser run. One console error was observed (a single `ERR_NAME_NOT_RESOLVED` resource during import-wallet load); it affected no verified flow, its host was not identified, recorded not chased.
+**Verification (Playwright Chromium on loud-stone, EF address `0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe`, State B watch-only-only, 390 px + 1280 px; logs, text dumps and screenshots in `~/workspace/bawa-partials-fix-verify/`).** USDC asset-detail shows all 4 real transfers (115.68205 USDC 10 Oct 2026, 20.909127 16 Dec 2025, 0.01 12 Oct 2020, 1,000 14 Aug 2020) with `Source: routescan — Powered by Routescan.io APIs`, at both widths, zero "Could not load" occurrences. /track shows 10 real rows (newest 23/11/2026) with the same source line, at both widths, zero "could not be loaded" occurrences. First rows appeared ~5 s after navigation at every check. The fallback itself did not fire live, Routescan answered every call, so its live rescue is proven by the 8 new unit tests plus the v2 probes above, not by a browser run. One console error was observed (a single `ERR_NAME_NOT_RESOLVED` resource during import-wallet load); it affected no verified flow, its host was not identified, recorded not chased.
 
-**Gates (lane worktree, `panel-rebuild/partials-fix`):** tsc 0, eslint clean, build exit 0, vitest 3,459 passed + 5 skipped (129 files), bundle total JS 4,532,436 / 6,000,000 (largest chunk 2,906,616 / 3,050,000), build `index-CQv3c1AG.js` (served copy in `/home/boxd/workspace/bawa-partials-fix-verify/serve/bawa/assets/`). Guide §9 "Known partial" updated to record the fix; Doc 06 §3 and Doc 13 ETH history lines corrected to Routescan. Nothing pushed — parent verifies and pushes.
+**Gates (lane worktree, `panel-rebuild/partials-fix`):** tsc 0, eslint clean, build exit 0, vitest 3,459 passed + 5 skipped (129 files), bundle total JS 4,532,436 / 6,000,000 (largest chunk 2,906,616 / 3,050,000), build `index-CQv3c1AG.js` (served copy in `~/workspace/bawa-partials-fix-verify/serve/bawa/assets/`). Guide §9 "Known partial" updated to record the fix; Doc 06 §3 and Doc 13 ETH history lines corrected to Routescan. Nothing pushed — parent verifies and pushes.
 
 **Failure mode and cost:** Ethereum history returns to Blockscout v1 tokentx. Cost: 429s on a 10-request bucket and hangs over 30 s. Routescan is the primary.
-
-Next: §54: Password-only vault: autoUnlock KEEP decision reversed, password optional.
 
 ## §54 — Password-only vault: autoUnlock KEEP decision reversed, password optional (owner order 2026-11-28 ~22:25 IST; build `a606beb`)
 
@@ -3346,8 +3232,6 @@ Next: §54: Password-only vault: autoUnlock KEEP decision reversed, password opt
 
 **Failure mode and cost:** stored-key auto-unlock or the IndexedDB key rework is re-added. Cost: this section reversed both, and changing or removing the password cancels existing Shamir share sets.
 
-Next: §55: Fix all found bugs from the last 3 messages.
-
 ## §55 — Fix all found bugs from the last 3 messages (owner order 2026-11-29 ~00:00 IST; coordinator, 5 lanes, hands-on, 0 Sol calls)
 
 **You will learn:**
@@ -3371,8 +3255,6 @@ Next: §55: Fix all found bugs from the last 3 messages.
 
 **Failure mode and cost:** the README live claim pins a stale build again, or import-wallet fans out to all 59 EVM chains. Cost: the claim is unpinned by design, and the fan-out is the ERR_NAME_NOT_RESOLVED cause.
 
-Next: §56: Hero wallet-switcher placement fix.
-
 ## §56 — Hero wallet-switcher placement fix (owner order 2026-11-29 ~01:37 IST; Lane 1 diagnosis, Lane 2 fix `77a0291`, Lane 3 verify + merge `d94d4b1`, hands-on, 0 Sol calls)
 
 **You will learn:**
@@ -3382,7 +3264,7 @@ Next: §56: Hero wallet-switcher placement fix.
 
 **The complaint (owner, phone screenshot, 2026-11-29 ~01:37 IST):** the Wallet switcher in the Portfolio balance hero card on Home is in the wrong place.
 
-**Old placement (Lane 1 diagnosis, base `c631f65`, report `/home/boxd/workspace/bawa-hero-switcher-diagnosis/REPORT.md`):** the switcher was the 4th row of the hero stack, below the balance figure *and* the address row, with exactly 4 px clear space above it (to the address row) and 4 px below it (to the watching banner), the same as every other row in the card (`space-y-1`). The select was `flex-1`: 275 px @390 (85% of the card's inner width), 297 px @412 (86%), 554 px @1280 (92%) — a near-full-width bar reading as a text input, not a chooser. A fixed 41 px visible "Wallet" label sat beside it. Lane 1's diagnosis in brief: the switcher decides what the giant balance figure means ("Portfolio balance *of what?*") yet sat three rows below the heading it qualifies, sandwiched between the address row and the watching banner, the same shortened address appearing three times in ~90 px, with nothing distinguishing it from the other rows. The switcher belongs with the hero header, above the balance figure — but *not* beside "Portfolio balance" in the header row: only ~122 px is free beside the heading + eye button at 390 px, too little for the select.
+**Old placement (Lane 1 diagnosis, base `c631f65`, report `~/workspace/bawa-hero-switcher-diagnosis/REPORT.md`):** the switcher was the 4th row of the hero stack, below the balance figure *and* the address row, with exactly 4 px clear space above it (to the address row) and 4 px below it (to the watching banner), the same as every other row in the card (`space-y-1`). The select was `flex-1`: 275 px @390 (85% of the card's inner width), 297 px @412 (86%), 554 px @1280 (92%) — a near-full-width bar reading as a text input, not a chooser. A fixed 41 px visible "Wallet" label sat beside it. Lane 1's diagnosis in brief: the switcher decides what the giant balance figure means ("Portfolio balance *of what?*") yet sat three rows below the heading it qualifies, sandwiched between the address row and the watching banner, the same shortened address appearing three times in ~90 px, with nothing distinguishing it from the other rows. The switcher belongs with the hero header, above the balance figure — but *not* beside "Portfolio balance" in the header row: only ~122 px is free beside the heading + eye button at 390 px, too little for the select.
 
 **New placement (Lane 2 fix, branch `fix-hero-switcher-placement`, `77a0291`, `apps/web/src/screens/dashboard.tsx` only, +34/−31):** the switcher block is its own compact row directly under the header row and above the balance figure (`dashboard.tsx:904-937`; header `</div>` at `:903`, balance `<p>` at `:943`). The wrapper is `pt-2 pb-2` — 12 px clear space above and below the select (8 px padding + 4 px card `space-y-1`), up from 4 px. The select is `w-auto min-w-0 max-w-[min(100%,260px)] sm:max-w-[320px]` — width-to-content with a cap. The visible "Wallet" label is removed; the select carries `aria-label="Wallet"`. Unchanged: options, value, `onChange`, `id="hero-wallet"`, the same render conditional. Row order is now: header → switcher → balance figure → split line ("Your wallets $X · Watched $Y", when both sides exist) → address row → watching banner → attribution/timestamps → Refresh buttons.
 
@@ -3404,8 +3286,6 @@ Next: §56: Hero wallet-switcher placement fix.
 **Gates on the merge tip (Lane 3, first-hand on loud-stone, Node 22 only, `npm ci` in the fresh merge worktree):** tsc 0, eslint clean, build exit 0, vitest 3,479 passed + 5 skipped (130 files — exactly the `c631f65` figure, nothing dropped), bundle total JS 4,536,877 / 6,000,000 (headroom 1,463,123; largest chunk `boundary-TUConxlZ.js` 2,906,616; built `index-YSAVjlxk.js` 465,054). Merge `d94d4b1` was clean (no conflicts; Lane 2's branch was based directly on `c631f65`). Nothing pushed — parent merges + pushes + republishes + verifies live.
 
 **Failure mode and cost:** the switcher returns to the 4th row of the hero stack with 4 px clear space. Cost: the owner phone screenshot is the evidence, and the placement fix is 77a0291.
-
-Next: §57: QR-card colour fix: Template A collapsed to one flat teal field.
 
 ## §57 — QR-card colour fix: Template A collapsed to one flat teal field (owner order 2026-11-29 ~01:34 IST; Lane D merge, hands-on, 0 Sol calls)
 
@@ -3442,8 +3322,6 @@ Next: §57: QR-card colour fix: Template A collapsed to one flat teal field.
 **Caveat carried forward (not caused by this lane):** port 4235 on loud-stone is held by a leftover Lane A static server (`node lane-a-serve-4235.mjs`, pid 339472, serving the BASE build) — Lane D's first render run hit it and measured the OLD colours before the port was identified; the verified run used Lane D's own preview server on port 4236 (merged bundle `index-DjmikQDB.js`). The stale server was stopped by the parent during the rebase/push (pid 339472 killed, port 4235 free).
 
 **Failure mode and cost:** a new colour literal is added without a recorded decision. Cost: globals.css and globals.test.ts both require a DECISIONS.md record. The two new literals are recorded here.
-
-Next: §58: Send-flow fix programme: research + docs.
 
 ## §58 — Send-flow fix programme: research + docs (Lane E, 2026-11-29)
 
@@ -3492,7 +3370,7 @@ copied verbatim and no dependency was added; adoption is a follow-up owner decis
 non-commercial use only), so no pattern may be copied; Rainbow — GPL-3.0 (copyleft);
 Cake Wallet, MIT but Dart/Flutter (stack mismatch); Taho, not locatable via the
 GitHub API under either name. The MetaMask clone
-(`/home/boxd/workspace/sendfix-research/metamask-extension/`) was made for licence
+(`~/workspace/sendfix-research/metamask-extension/`) was made for licence
 inspection only and is quarantined — do not copy from it, do not add it as a
 dependency. (One read-only `git rev-parse` was run against that clone after an
 execution-risk notice on its content; no further command will be run against it.)
@@ -3536,8 +3414,6 @@ permits copying with attribution; no code was taken yet).
 
 **Failure mode and cost:** the Send flow is built from the research without the lane fixes. Cost: the research is Lane E, and the fixes are section 59.
 
-Next: §59: Send-flow fix programme: all 5 lanes merged.
-
 ## §59 — Send-flow fix programme: all 5 lanes merged (owner order 2026-11-29 ~01:54 IST; coordinator, 5 lanes, hands-on, 0 Sol calls)
 
 **You will learn:**
@@ -3563,8 +3439,6 @@ Base `c631f65`. Merge tip `9d0344b` + merge-time fixes (see below). Owner order 
 
 **Failure mode and cost:** the gas price displays 0 Gwei again, or the Result screen strands the user. Cost: the RPCs return real non-zero values, and display precision was the defect.
 
-Next: §60: Send-fix merge-time fix: the L1 fee broke signing on OP-stack chains.
-
 ## §60 — Send-fix merge-time fix: the L1 fee broke signing on OP-stack chains (coordinator, 2026-11-29, hands-on, 0 Sol calls)
 
 **You will learn:**
@@ -3587,8 +3461,6 @@ Found by the coordinator's first-hand browser verification of the merge tip (not
 **Superseded (2026-11-29, §73).** The two-step flow this section records ("Sign offline" → "Signed — ready to send" → "Send now") no longer exists — §73 replaces it with a single Send tap, and Max now leaves an L1-fee reserve. This section stands as the history of the flow that shipped and was live at `index-Ba_-F3Kb.js`. Flag (e) above is also resolved by §73: the stub hex `0x16345785d8a0000` is 1e17 wei = **0.1 ETH**, not 0.0001 ETH — the "0.1 ETH" display was correct and the probe comment was wrong.
 
 **Failure mode and cost:** the gas price is recovered by dividing the preview fee by the gas limit. Cost: the L1 fee breaks the division. The tier maxFeePerGasWei is the price to sign with.
-
-Next: §61: QR-card colour deep re-fix: Template A restructured, PNG reconciled, locked-vault Receive fixed.
 
 ## §61 — QR-card colour deep re-fix: Template A restructured, PNG reconciled, locked-vault Receive fixed (owner order 2026-11-29 ~02:45 IST; Lane D merge + reconcile + verify + docs, hands-on, 0 Sol calls)
 
@@ -3616,8 +3488,6 @@ Next: §61: QR-card colour deep re-fix: Template A restructured, PNG reconciled,
 **Docs in this lane:** this section (§61); guide §8 updated (one coral accent; white disc + dark silhouette, `buildSilhouette`; single-row band in-app and PNG with the 168 px / 220 px re-proof; restructure record; eight tokens, not ten); `docs/DESIGN-SYSTEM.md` §2.2 dated note + two stale "DECISIONS §56" citations for the QR-colour fix corrected to §57 (§56 is the hero wallet-switcher fix).
 
 **Failure mode and cost:** Template A overflows one phone screen again, a 324 by 921 card at 390 px against an 844 px viewport. Cost: the restructure is the fix, and the locked-vault Receive path must rehydrate.
-
-Next: §62: Hero wallet-switcher v2 re-fix: real per-wallet totals, borderless menu button.
 
 ## §62 — Hero wallet-switcher v2 re-fix: real per-wallet totals, borderless menu button (owner doubt 2026-11-29 ~02:45 IST; Lane 1 diagnosis, Lane 2 reference, Lane 3 fix `8f6db31`, Lane 4 verify + merge `86a7f5f`, hands-on, 0 Sol calls)
 
@@ -3651,8 +3521,6 @@ Next: §62: Hero wallet-switcher v2 re-fix: real per-wallet totals, borderless m
 ---
 
 **Failure mode and cost:** the switcher leaves the figure at the combined watched aggregate. Cost: per-wallet totals are feasible, and the section 56 fix did not change the figure for watched wallets.
-
-Next: §63: Polish F3: Security / Backup / Lock fixes.
 
 ## §63 — Polish F3: Security / Backup / Lock fixes (S4 survey I-01–I-13, I-30; coordinator polish programme, 2026-11-29, hands-on, 0 Sol calls)
 
@@ -3701,8 +3569,6 @@ Base `c631f65`, branch `polish-security-backup`, worktree `bawa-polish-f3`. Ever
 
 **Failure mode and cost:** a Security, Backup or Lock fix regresses unnoticed. Cost: every issue was confirmed first-hand in Chromium at 390, 412 and 1280 px before fixing and re-verified after.
 
-Next: §64: Wallets + Address book polish.
-
 ## §64 — Wallets + Address book polish (polish programme lane F2, 2026-11-29; branch `polish-wallets-addressbook`, base token-gaps `c631f65`, hands-on, 0 Sol calls)
 
 **You will learn:**
@@ -3733,16 +3599,14 @@ Next: §64: Wallets + Address book polish.
 
 **Failure mode and cost:** Your accounts prints twice, or a TRON address wraps to a lone Q at 390 px. Cost: the card is the vault, so it says Your vault, and text-balance is the wrap guard.
 
-Next: §65: Swap polish: all 15 S3 survey issues fixed.
-
 ## §65 — Swap polish: all 15 S3 survey issues fixed (polish programme lane F1, 2026-11-29, hands-on, 0 Sol calls)
 
 **You will learn:**
 
-- **What this section records:** token-gaps `c631f65`, branch `polish-swap`, worktree `/home/boxd/workspace/bawa-polish-f1`, served on port 4241, own profile copy `/home/boxd/workspace/bawa-polish-profile-f1` (wallet 0xF998…9F88, check-only).
+- **What this section records:** token-gaps `c631f65`, branch `polish-swap`, worktree `~/workspace/bawa-polish-f1`, served on port 4241, own profile copy `~/workspace/bawa-polish-profile-f1` (wallet 0xF998…9F88, check-only).
 - **The evidence:** The empty-amount reason ("Enter an amount to get a quote.") and the idle helper ("Enter an amount for a quote. Free to check; signs nothing.") stacked as two near-identical lines.
 
-**Base:** token-gaps `c631f65`, branch `polish-swap`, worktree `/home/boxd/workspace/bawa-polish-f1`, served on port 4241, own profile copy `/home/boxd/workspace/bawa-polish-profile-f1` (wallet 0xF998…9F88, check-only). Nothing moved, sent, signed or broadcast. **Numbering note:** this was §56 on this branch (next after §55 at the base). Merged as §58 in the polish merge (merge order F3 §56, F2 §57, F1 §58, F4 §59, F5 §60), then renumbered to §65 on the rebase onto token-gaps 4dfcce4 (upstream had since taken §56–§62). The branch version also claimed token-gaps had since taken §56–§60 on sibling lanes; checked against the actual base tip c631f65, which ends at §55, that claim does not hold for this base.
+**Base:** token-gaps `c631f65`, branch `polish-swap`, worktree `~/workspace/bawa-polish-f1`, served on port 4241, own profile copy `~/workspace/bawa-polish-profile-f1` (wallet 0xF998…9F88, check-only). Nothing moved, sent, signed or broadcast. **Numbering note:** this was §56 on this branch (next after §55 at the base). Merged as §58 in the polish merge (merge order F3 §56, F2 §57, F1 §58, F4 §59, F5 §60), then renumbered to §65 on the rebase onto token-gaps 4dfcce4 (upstream had since taken §56–§62). The branch version also claimed token-gaps had since taken §56–§60 on sibling lanes; checked against the actual base tip c631f65, which ends at §55, that claim does not hold for this base.
 
 **S1, duplicated helper under Get quote, FIXED.** The empty-amount reason ("Enter an amount to get a quote.") and the idle helper ("Enter an amount for a quote. Free to check; signs nothing.") stacked as two near-identical lines. The reason line now stays hidden for that one case; every other reason still shows. One line at 390/412/1280, verified by eye and by test.
 
@@ -3782,8 +3646,6 @@ Next: §65: Swap polish: all 15 S3 survey issues fixed.
 
 **Failure mode and cost:** the empty-amount reason and the idle helper stack as two near-identical lines. Cost: one line at 390, 412 and 1280 px, verified by eye and by test.
 
-Next: §66: Activity / Track / Networks / Settings polish.
-
 ## §66 — Activity / Track / Networks / Settings polish (F4 lane, 2026-11-29; branch `polish-activity-settings`, base `c631f65`, hands-on, 0 Sol calls)
 
 **You will learn:**
@@ -3815,18 +3677,16 @@ Next: §66: Activity / Track / Networks / Settings polish.
 
 **Failure mode and cost:** a failed price renders as Price error on every row, or failed chains hide behind No transactions yet. Cost: the quiet dash and the named-failure note are the guards.
 
-Next: §67: Polish lane F5: asset detail + Assets screen.
-
 ## §67 — Polish lane F5: asset detail + Assets screen (2026-11-29, base token-gaps `c631f65`, branch `polish-assets-detail`, hands-on, 0 Sol calls)
 
 **You will learn:**
 
 - **What this section records:** The asset-detail and Assets-screen issues only: D1–D8, L2, L3, L4, L5, L10-minor.
-- **The evidence:** The lane's profile copy held no vault (only a `bawa-watch-only-xpubs` skeleton; home showed Welcome), and the shared profile `/home/boxd/workspace/bawa-polish-profile` was ALSO vault-less at the same check (keys `[bawa-watch-only-xpubs]`, `hasVault=false`, no EF): despite S1's report saying the coordinator had restored it from S4's recovered copy.
+- **The evidence:** The lane's profile copy held no vault (only a `bawa-watch-only-xpubs` skeleton; home showed Welcome), and the shared profile `~/workspace/bawa-polish-profile` was ALSO vault-less at the same check (keys `[bawa-watch-only-xpubs]`, `hasVault=false`, no EF): despite S1's report saying the coordinator had restored it from S4's recovered copy.
 
-**Scope (S1 survey report `/home/boxd/workspace/bawa-polish-survey/s1/REPORT.md`, build `c631f65`):** the asset-detail and Assets-screen issues only — D1–D8, L2, L3, L4, L5, L10-minor. Dashboard hero issues (H1, H3, H6, L1, H7, H8) are NOT fixed here — a deep re-verification coordinator owns `screens/dashboard.tsx`, which this lane never edited. QR-card code and the Send flow were likewise untouched. All work hands-on on loud-stone via Playwright (Chromium, own serve on port 4245, own profile copy); 0 Sol calls, 0 external-model calls. No funds moved, sent or broadcast; nothing signed.
+**Scope (S1 survey report `~/workspace/bawa-polish-survey/s1/REPORT.md`, build `c631f65`):** the asset-detail and Assets-screen issues only — D1–D8, L2, L3, L4, L5, L10-minor. Dashboard hero issues (H1, H3, H6, L1, H7, H8) are NOT fixed here — a deep re-verification coordinator owns `screens/dashboard.tsx`, which this lane never edited. QR-card code and the Send flow were likewise untouched. All work hands-on on loud-stone via Playwright (Chromium, own serve on port 4245, own profile copy); 0 Sol calls, 0 external-model calls. No funds moved, sent or broadcast; nothing signed.
 
-**Profile incident (2026-11-29, recorded because other lanes may hit it).** The lane's profile copy held no vault (only a `bawa-watch-only-xpubs` skeleton; home showed Welcome), and the shared profile `/home/boxd/workspace/bawa-polish-profile` was ALSO vault-less at the same check (keys `[bawa-watch-only-xpubs]`, `hasVault=false`, no EF) — despite S1's report saying the coordinator had restored it from S4's recovered copy. The broken shared copy was preserved at `/home/boxd/workspace/bawa-polish-profile-broken-20261129`. Resolution, in the F5 profile only: a FRESH empty vault was created via the UI Create flow (no password; the phrase was read into process memory only to satisfy the in-app confirm step and was never printed, logged or written to any file). Fresh vault address `0xdf6D65662A79D0e6F58da9bCDD21DE7015796464` (short `0xdf6D…6464`). The EF watch-only address `0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe` was added via the UI (public address only, no phrase) for the D1 verification and forgotten again at the end, so the profile returns to vault-only. The fresh vault reproduces D1 identically (empty vault 0 ETH vs watched 4,774 ETH) — the defect is address-independent.
+**Profile incident (2026-11-29, recorded because other lanes may hit it).** The lane's profile copy held no vault (only a `bawa-watch-only-xpubs` skeleton; home showed Welcome), and the shared profile `~/workspace/bawa-polish-profile` was ALSO vault-less at the same check (keys `[bawa-watch-only-xpubs]`, `hasVault=false`, no EF) — despite S1's report saying the coordinator had restored it from S4's recovered copy. The broken shared copy was preserved at `~/workspace/bawa-polish-profile-broken-20261129`. Resolution, in the F5 profile only: a FRESH empty vault was created via the UI Create flow (no password; the phrase was read into process memory only to satisfy the in-app confirm step and was never printed, logged or written to any file). Fresh vault address `0xdf6D65662A79D0e6F58da9bCDD21DE7015796464` (short `0xdf6D…6464`). The EF watch-only address `0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe` was added via the UI (public address only, no phrase) for the D1 verification and forgotten again at the end, so the profile returns to vault-only. The fresh vault reproduces D1 identically (empty vault 0 ETH vs watched 4,774 ETH) — the defect is address-independent.
 
 **D1 — detail ignored the watched wallet (most serious).** ETH detail showed the vault's `0 ETH / $0.00 / Zero balance` while the list row showed the watched 4,774 ETH ($7.85M); no selector; the watched address appeared only as "Index 0" with no balance. Root cause: `asset-detail.tsx` read vault-only `balances` / `tokenBalances`, vault-first `firstAddress` / `tokenHistoryAddress`, and watch rows were never links (deliberate: "a watched address can never send"). Fixed: (a) URL param `?wallet=vault|watch:<address>` (`useSearchParams`); vault rows link as today, watch rows link to `/assets/:chain?wallet=watch:<address>` (tokens likewise) — all ListRow/TableRow watch-only link gates removed. (b) A wallet selector on detail (mirrors the hero switcher `<select>`: "My wallet — Account N" / "<shortened> — Watch-only"), shown when more than one wallet holds this chain. (c) The viewed balance follows the selection: vault → `balances`/`tokenBalances`; watched (when a vault exists) → context `watchBalances`/`watchTokenBalances`; in watch-only-only state the main maps already ARE the watch balances, so the same code reads them. (d) `firstAddress`, `tokenHistoryAddress`, the derived-addresses section, the import-source row, and the Send/Swap disabled state all follow the selection; viewing a watched wallet disables Send/Swap with the reason (like the existing `watchOnlyOnly`) and shows the "Watching <address> — view-only, can't send." banner; Receive stays. (e) Native history in watch view fetches directly via `getRecentActivity(chain, selectedAddress, 5)` (mirroring the token-history pattern); token history follows the selection. The mount effect's history refresh is unconditional — see the loop bug below. The "watch rows are never links" comments in `asset-rows.tsx` were updated (the rationale is gone once detail disables Send in watch view).
 
@@ -3868,8 +3728,6 @@ Next: §67: Polish lane F5: asset detail + Assets screen.
 
 **Failure mode and cost:** a token-history failure renders a raw HTTP 429. Cost: the Lane G rule is the guard, that no screen may render a raw reason.
 
-Next: §68: Hero re-check + fix: hide-balance scope, watch-section chain coverage, capped amounts, mobile Activity, progressive history.
-
 ## §68 — Hero re-check + fix: hide-balance scope, watch-section chain coverage, capped amounts, mobile Activity, progressive history (owner order 2026-11-29 ~02:00 IST; Lane H1, hands-on, 0 Sol calls)
 
 **You will learn:**
@@ -3895,8 +3753,6 @@ Next: §68: Hero re-check + fix: hide-balance scope, watch-section chain coverag
 
 **Failure mode and cost:** hide-balance masks the figure but leaves a row amount visible. Cost: H3 masks everything that names the money. The transient split-line read is a known defect, recorded not fixed.
 
-Next: §69: QR-card re-check: double logo, dead PNG Copy, one Copy pill, link line gone.
-
 ## §69 — QR-card re-check: double logo, dead PNG Copy, one Copy pill, link line gone (owner order 2026-11-29 ~02:00 IST; Lane Q1, hands-on, 0 Sol calls)
 
 **You will learn:**
@@ -3914,7 +3770,7 @@ Next: §69: QR-card re-check: double logo, dead PNG Copy, one Copy pill, link li
 
 **S2-19 closed.** QR-type payloads, read from the DOM svg title and jsQR-decoded from the exported PNGs (B template, 390): address = bare `0xF998…9F88`; payment = EIP-681 `ethereum:0xF998…9F88@10?value=10000000000000000` (0.01 ETH, chain 10); link = the full `…/bawa/send?chain=op&to=…&amount=0.01` URL. All 7 template PNGs + A @1280 decode to the address payload (11/11). (Probe note: the first decode script shipped the whole pixel array back to Node and died with "Execution context was destroyed" — rewritten to run jsQR inside the page and return only the string.)
 
-**Mistakes caught in-loop (recorded honestly).** (1) A `//` comment placed inside a JSX `<p>` rendered as visible page text ("// Q1 (S2-17)…" on the Receive page) — caught by a failing test, fixed to `{/* */}` before verification. (2) The first `boxd machine cp` upload ran without the proxy env and silently copied nothing — caught by mtime + grep on loud-stone, re-copied with the proxy env. (3) One edit duplicated the `headerLogoAlt` const (the tool matched the wrong of two identical blocks) — caught by grep, fixed before build.
+**Mistakes caught in-loop (recorded honestly).** (1) A `//` comment placed inside a JSX `<p>` rendered as visible page text ("// Q1 (S2-17)…" on the Receive page) — caught by a failing test, fixed to `{/* */}` before verification. (2) The first `VM cp` upload ran without the proxy env and silently copied nothing — caught by mtime + grep on loud-stone, re-copied with the proxy env. (3) One edit duplicated the `headerLogoAlt` const (the tool matched the wrong of two identical blocks) — caught by grep, fixed before build.
 
 **Verification (first-hand, branch tip, serve:4249, build `index-CaVwo7Bj.js`).** All 7 templates at 390/412/1280 in-app (21 DOM audits) + PNG downloads (all 7 @390, A @1280, per-type B @390); every screenshot viewed by eye. Single header img everywhere (optimism webp once, alt "OP Mainnet logo", no badge span); labelled Copy pill 74–76×44 px on every template; A band gap 12 px @390/412 (address 190/212 px, no overlap); QR-type labels one line everywhere; page footer exactly "Share the card, keep the keys."; no "Open the Bawa link", no "share the drawing", no old "Address N." anywhere. PNGs: no Copy, no double logo, no link line on any template; the A PNG carries no coral accent (the in-app pill keeps D4's single coral); jsQR 11/11.
 
@@ -3923,8 +3779,6 @@ Next: §69: QR-card re-check: double logo, dead PNG Copy, one Copy pill, link li
 **Files changed (code commit `92454a0`, 6 files, +464/−324):** `apps/web/src/screens/qr-card.tsx`, `apps/web/src/screens/receive.tsx`, `apps/web/src/wallet/payment-links.ts`. **Tests:** `payment-links.test.ts` (A/C/G heights + texts, D4 counts — A coral 1→0, white 10→9, strokes `['#011F29']`→`[]`), `qr-card.test.tsx` (Zora/BNB single-logo, native ETH alt, +2 new tests), `receive.test.tsx` ("Receiving address N.", Dark Teal footer, nowrap assertions). **Docs:** this section (§69); guide `docs/CREATE-THIS-SPEC.md` §8 updated (single native logo in-app + PNG, one labelled Copy pill, two-row D/E/F strips, no Copy in any PNG, link line gone, one-line QR-type labels, "Receiving address N.", jsQR payload proof).
 
 **Failure mode and cost:** the double logo returns, or PNG Copy dies again. Cost: the same webp served as the 56 px header mark and the 20 px badge, and S2-13 and S2-14 are the checks.
-
-Next: §70: Android Steps 5–6: live data wired into the UI.
 
 ## §70 — Android Steps 5–6: live data wired into the UI (2026-11-28)
 
@@ -3940,8 +3794,6 @@ Next: §70: Android Steps 5–6: live data wired into the UI.
 **Honest gaps (still open, not claimed done):** the on-device fixture gate and the on-device camera check were never run (the 148 tests are JVM unit tests); TON watch-only import is unsupported; fee estimation and sending are not implemented; scanned text is stored verbatim; SPL/Jetton balances read Unavailable by design; history covers only the keyless-indexer chains. Recorded in the guide (CREATE-THIS-SPEC §2.6, §15, §17 trace row) and in `apps/android/STEP5-STEP6.md`. (Recorded 2026-11-29, bughunt fix-phase Lane D; the Step 5/6 commits predate this record — this section is the dated record, not a new lane.)
 
 **Failure mode and cost:** the UI shows stale data instead of live prices, balances and history. Cost: the three repositories are the live path, and Step 6 wires them in.
-
-Next: Lane 1 (held-items fix programme), B-1 allowlist-vs-code decisions + B-2 marker re-verification (2026-11-29, unnumbered, coordinator to number at merge; do NOT cite as §71).
 
 ## Lane 1 (held-items fix programme), B-1 allowlist-vs-code decisions + B-2 marker re-verification (2026-11-29, unnumbered, coordinator to number at merge; do NOT cite as §71)
 
@@ -3972,8 +3824,6 @@ Next: Lane 1 (held-items fix programme), B-1 allowlist-vs-code decisions + B-2 m
 
 **Failure mode and cost:** this entry is cited as section 71. Cost: the coordinator assigns numbers at merge, and this entry is unnumbered by design.
 
-Next: Bug-hunt held-items Lane 2: B-3 / B-4 / B-5.
-
 ## Bug-hunt held-items Lane 2 — B-3 / B-4 / B-5 (2026-11-29; branch `fix-held-b3-b5`, base token-gaps `75429bb9`; hands-on, 0 Sol calls)
 
 **You will learn:**
@@ -3998,8 +3848,6 @@ Next: Bug-hunt held-items Lane 2: B-3 / B-4 / B-5.
 
 **Failure mode and cost:** the one-prompt workflow is made to support Android create. Cost: the product does not ship wallet creation on Android, and three in-repo sources agree.
 
-Next: Bug-hunt fix phase: Lane D.
-
 ## Bug-hunt fix phase — Lane D (docs): remaining findings fixed + Lane F teaching adopted (2026-11-29, branch `fix-held-docs`, base token-gaps `75429bb9`, hands-on, 0 Sol calls; NO section number claimed — the coordinator assigns numbers at merge)
 
 **You will learn:**
@@ -4022,8 +3870,6 @@ Next: Bug-hunt fix phase: Lane D.
 **Still open (not this lane's scope; recorded in the new `docs/CAPABILITY-MAP.md` update block).** (Update 2026-12-02, fix-audit-3 Lane C: all three items below are now closed — the android-wallet engine wording was corrected by B-3 (`6774269f`, no such wording remains in `profiles.json`); the CLI no longer refuses swap requests (B-5; `classify-request.mjs` has only `REFUSAL_STAKING_BRIDGES`); the `security-headers.test.ts` prose now reads "two hundred and nine pinned provider origins plus the six TEMPORARY devnet origins". The `profiles.json` android-wallet `engine.status` stays OPEN honestly — no 4.9.3 Android AAR exists.)
 
 **Failure mode and cost:** the superseded doc commits are cherry-picked, or the full Diátaxis migration is adopted. Cost: the migration was not adopted, with reasons recorded, and Vale reports 0 errors in 165 files.
-
-Next: §71: Held-items fix programme: the 10 held findings + Q3 + docs teaching.
 
 ## §71 — Held-items fix programme: the 10 held findings + Q3 + docs teaching (owner order 2026-11-29 ~13:57–13:59 IST; base token-gaps `75429bb9`; hands-on Muse on loud-stone, 0 Sol calls, 0 external-model calls; no crypto moved; commits local only, never pushed — parent pushes)
 
@@ -4061,8 +3907,6 @@ Next: §71: Held-items fix programme: the 10 held findings + Q3 + docs teaching.
 (Correction 2026-12-01, Lane B: item (2) above is CLOSED — Phase 11 Finding 10-2 (Lane A, `d4136703`) re-copied the Android asset copies byte-identical and moved the stamp pin to `a52e126d`; see §81 Finding 2.)
 
 **Failure mode and cost:** the 9 findings with no outcome stated are treated as fixed. Cost: 130 plus 10 is 140 of 149. The likely explanation is cross-lane duplicates, but no dedup is recorded.
-
-Next: §73: Send-flow fix: Max leaves an L1-fee reserve; one tap sends.
 
 ## §73 — Send-flow fix: Max leaves an L1-fee reserve; one tap sends (owner order 2026-11-29 ~14:14 IST, hands-on, 0 Sol calls)
 
@@ -4130,8 +3974,6 @@ The owner ordered the third attempt (replying to the "Two linked decisions" mess
 
 **Failure mode and cost:** Max sends the full balance and the send is refused with insufficient funds for gas. Cost: shortfalls of 19,747,279 and 67,059,310 wei on a 0.00005 ETH balance are the recorded proof.
 
-Next: Repo-survey follow-through Lane 3: price alerts V1 + design system + address book + caching pattern.
-
 ## Repo-survey follow-through Lane 3 — price alerts V1 + design system + address book + caching pattern (2026-11-29; branch `survey-l3-alerts`, base token-gaps `6d60fb53`; hands-on Muse on loud-stone, 0 Sol calls, 0 external-model calls; no crypto moved; commits local only, never pushed)
 
 **You will learn:**
@@ -4156,8 +3998,6 @@ Next: Repo-survey follow-through Lane 3: price alerts V1 + design system + addre
 **Still open (recorded, not fixed here).** (1) Background push for price alerts needs a server Bawa does not have — V1 is foreground-only by design; the survey's `ntfy` delivery half (Lane D) exists but no alert engine feeds it yet. (2) Token-balances cache + hero-total-from-cache (see §4 above). (3) History cache + SW merge (perf branches, not in this base). (4) A `send.test.tsx` picker test for the address book (browser-verified here; no unit coverage yet). (5) The pre-existing per-load CSP frame-buster console error. **Parent merges + republishes + verifies live.**
 
 **Failure mode and cost:** an expired, missing or errored quote fires a price alert. Cost: only a fresh quote fires. The cap is 50 alerts, one per asset and direction.
-
-Next: §74: Swap / Refuel / Token balance / Add Token fix programme.
 
 ## §74 — Swap / Refuel / Token balance / Add Token fix programme (owner order 2026-11-29 ~21:34 IST; base token-gaps `9ff381eb`; Phase 2 merge on the internal VM, hands-on Muse, 0 Sol calls, 0 external-model calls; no crypto moved; commits local only, never pushed — parent pushes)
 
@@ -4189,8 +4029,6 @@ Next: §74: Swap / Refuel / Token balance / Add Token fix programme.
 
 **Failure mode and cost:** Swap ends at the quote again, or Refuel stays quotes-only. Cost: the LI.FI transactionRequest was never read before Lane 2, and execution is the fix.
 
-Next: §75: Repo-survey follow-through programme (owner order 2026-11-29 ~21:36 IST; base token-gaps `6d60fb53`, merged onto `5c0eec98`; hands-on Muse on loud-stone, 0 Sol calls, 0 external-model calls; no crypto moved; commits local only, never pushed: parent pushes).
-
 ## §75 — Repo-survey follow-through programme (owner order 2026-11-29 ~21:36 IST; base token-gaps `6d60fb53`, merged onto `5c0eec98`; hands-on Muse on loud-stone, 0 Sol calls, 0 external-model calls; no crypto moved; commits local only, never pushed — parent pushes)
 
 **You will learn:**
@@ -4212,11 +4050,11 @@ Next: §75: Repo-survey follow-through programme (owner order 2026-11-29 ~21:36 
 
 **The TurkoRat distinction (recorded for the reason the owner asked about).** TurkoRat is NOT listed as a credited dependency in the README. Bawa does not use it, and listing a wallet stealer as a credit would mislead users into thinking Bawa uses or endorses malware. Instead, the README Credits section references the security research note for the studied threats, and the note itself credits the survey for surfacing both flagged repos. Same treatment covers TonTradingBot (leak finding, not a credit). The owner's order, "give those repos credit in readme at very below", is honoured for the legitimate repos Bawa uses and learns from; the two flagged repos are credited in the research note, not as dependencies.
 
-**Merge conflicts resolved (coordinator, first-hand on loud-stone).** Lane 2 `send.tsx` (one hunk): kept Lane 2's `lookalikeWarning` prop (Kenning warning) + HEAD's `disabledReason` (the single-Send wording from the send-flow fix); discarded Lane 2's `disabledReason` (the old two-step wording — stale, since Lane 2 was based on `6d60fb53` before the send-flow fix). Verified `recognition` and `poisoningDust` are defined in the merged file. Resolved via a locally-written Python script transferred with `boxd machine cp` (backticks in the content would have been mangled by the boxd exec transport). Lane 3 `DECISIONS.md` (append-append): kept both in order — §73 first, then Lane 3's unnumbered entry. Resolved the same way. Lanes 1, 4, 5 merged cleanly (no conflicts).
+**Merge conflicts resolved (coordinator, first-hand on loud-stone).** Lane 2 `send.tsx` (one hunk): kept Lane 2's `lookalikeWarning` prop (Kenning warning) + HEAD's `disabledReason` (the single-Send wording from the send-flow fix); discarded Lane 2's `disabledReason` (the old two-step wording — stale, since Lane 2 was based on `6d60fb53` before the send-flow fix). Verified `recognition` and `poisoningDust` are defined in the merged file. Resolved via a locally-written Python script transferred with `VM cp` (backticks in the content would have been mangled by the VM exec transport). Lane 3 `DECISIONS.md` (append-append): kept both in order — §73 first, then Lane 3's unnumbered entry. Resolved the same way. Lanes 1, 4, 5 merged cleanly (no conflicts).
 
 **Coordinator post-merge fix.** `docs/CREATE-THIS-SPEC.md` had 3 × "170 RPCs" (lines 319, 1716, 1866) — stale after Lane 4 added the Tatum Fantom gateway. Fixed to "171 RPCs" (commit `f7dd3b81`); line 1866 also has `sourceCommit 4bee1a5c` (was `ccad793e`). The Android README and AGENTS.md already said 171 (Lane 4 updated them). The guide has 0 mentions of "11 nav links", so no fix needed there (sidebar is 14 links; the 11-link figure in DECISIONS.md §52 is a dated record, amended at §52).
 
-**Gates on the merged tip `f7dd3b81` (first-hand on loud-stone, Node v22.23.4, `apps/web`; `node_modules` hardlink-copied from `bawa-sendflow-fix` — package-lock matched, zero extra disk).** `npx tsc --noEmit`: **0**. `npm run lint`: **clean**. `npm run build`: **0** (palette audit passed, 46 approved colour literals; build `index-BBjEgs6m.js`). `npx vitest run` (full suite): **135 files passed, 3,692 passed + 5 skipped, 0 failed** — reconciles exactly: base 3,607 (send-flow fix) + 37 (Lane 2: lookalike 34 + send 3) + 48 (Lane 3) = 3,692; files 131 + 1 (lookalike.test.ts) + 3 (Lane 3) = 135. Bundle total JS in `dist/assets`: **4,608,696 / 6,000,000** (headroom 1,391,304; largest chunk `boundary-DD5Us-t1.js` 2,906,616). `python tools/check-links.py`: **OK (202 files)**. `node scripts/check-live-claim.mjs`: **OK**. `node scripts/crypto-architecture.test.js`: **7/7**. `node tests/diagram-references.test.mjs`: **5/5**. `llms.txt` regeneration produces no diff (git status clean — freshness passes). `node apps/web/scripts/generate-android-registry.mjs --check`: **OK** — registry matches sources, 87 chains, 171 RPC endpoints, 4 testnets, 22 tokens. `node apps/web/scripts/generate-chains.mjs --check`: **OK**. `./gradlew testDebugUnitTest` (Android, ANDROID_HOME=/home/boxd/Android/Sdk, JAVA_HOME=java-17): **BUILD SUCCESSFUL — 226 tests, 0 skipped, 0 failures, 0 errors** (base 175 + 51 Lane 4). **Sol calls: 0. No external-model calls. No crypto moved. No push — parent pushes + republishes + verifies live.**
+**Gates on the merged tip `f7dd3b81` (first-hand on loud-stone, Node v22.23.4, `apps/web`; `node_modules` hardlink-copied from `bawa-sendflow-fix` — package-lock matched, zero extra disk).** `npx tsc --noEmit`: **0**. `npm run lint`: **clean**. `npm run build`: **0** (palette audit passed, 46 approved colour literals; build `index-BBjEgs6m.js`). `npx vitest run` (full suite): **135 files passed, 3,692 passed + 5 skipped, 0 failed** — reconciles exactly: base 3,607 (send-flow fix) + 37 (Lane 2: lookalike 34 + send 3) + 48 (Lane 3) = 3,692; files 131 + 1 (lookalike.test.ts) + 3 (Lane 3) = 135. Bundle total JS in `dist/assets`: **4,608,696 / 6,000,000** (headroom 1,391,304; largest chunk `boundary-DD5Us-t1.js` 2,906,616). `python tools/check-links.py`: **OK (202 files)**. `node scripts/check-live-claim.mjs`: **OK**. `node scripts/crypto-architecture.test.js`: **7/7**. `node tests/diagram-references.test.mjs`: **5/5**. `llms.txt` regeneration produces no diff (git status clean — freshness passes). `node apps/web/scripts/generate-android-registry.mjs --check`: **OK** — registry matches sources, 87 chains, 171 RPC endpoints, 4 testnets, 22 tokens. `node apps/web/scripts/generate-chains.mjs --check`: **OK**. `./gradlew testDebugUnitTest` (Android, ANDROID_HOME=~/Android/Sdk, JAVA_HOME=java-17): **BUILD SUCCESSFUL — 226 tests, 0 skipped, 0 failures, 0 errors** (base 175 + 51 Lane 4). **Sol calls: 0. No external-model calls. No crypto moved. No push — parent pushes + republishes + verifies live.**
 
 **Browser verification on the merged tip (first-hand, Playwright Chromium, on loud-stone).** Kenning warning — **verified**: Lane 2's `e2e/lookalike-warning.spec.ts` re-run against the merged tip, **1 passed (4.3s)** — the `send.tsx` conflict resolution did not break the warning. App loads — **verified**: smoke check served the built dist on 127.0.0.1:4299; title "Bawa Web Wallet", no page errors, no horizontal overflow at 390px and 1280px. Sidebar — **verified**: at 1280px the sidebar includes "Price alerts" (the 8th link) among Home, Assets, Receive, Send, Swap, Activity, Track, Price alerts, Wallets, Address book, Security, Networks. `/alerts` screen — **verified by Lane 3 on its branch (17/17 at 390px and 1280px) + source on the merged tip**: the route exists (`app.tsx` lines 103, 568), the component renders the "Price alerts" heading (line 319) and the honest limit ("Alerts work while Bawa is open. There is no server to push one while the app is closed…", lines 325–331). The coordinator's own `/alerts` e2e attempt hit harness friction, not an app defect: without a vault the app correctly shows Welcome (the no-vault guard, `app.tsx:154,329`); with a test wallet, a full `page.goto('/alerts')` re-boots the app and the password vault locks (pre-existing — E2E-02/E2E-04 are stale for exactly this reason), and the in-app `gotoInApp` navigation hit the same lock. Lane 3's branch verification (which created alerts and crossed the threshold with a mocked price) stands; the merge was clean for Lane 3's files (no code conflicts) and the unit tests pass. Address book — **verified by Lane 3 on its branch (5/5 Send-picker checks)** + unit tests pass on the merged tip. README Credits — **verified**: `check-links` OK (202 files); the Credits section is the last section of root `README.md`. **No real funds moved; nothing signed or broadcast in any browser check.**
 
@@ -4232,11 +4070,9 @@ Next: §75: Repo-survey follow-through programme (owner order 2026-11-29 ~21:36 
 
 (Closure pointers 2026-12-02, fix-audit-3 Lane G: the other items on this list are CLOSED in §76 — (4) token-balances cache implemented, hero-total-from-cache already closed by §72 Lane 3A (Lane W E(4)); (5) history cache + SW merge closed by §72, verified by the §76 coordinator (E(5)); (6) `send.test.tsx` picker tests 3/3 (Lane W E(6)); (7) Lane 1 follow-ups — PulseChain Blockscout v2 host, Rootstock, six null-explorer chains (Lane W E(7), Lane X E(7)); (8) Velora closed by §74, E2E specs rewritten to password-only behaviour, Playwright 3/3 (Lane W E(8)); (9) OS-level deep links (Lane X E(9)); (10) CI secret-scanning gap (Lane Y E(10)); (11) per-load CSP frame-buster console error (Lane W E(11)); (12) §71 still-open items (Lane Y E(12a)/E(12b), Lane X E(12)); (14) §72 and §74 had both merged by the time §76 ran.)
 
-**Branch disposition — verified, owner word still owed (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1I-F03).** The remote branch `survey-followthrough-merge` (tip `39a88796`, 2026-11-29) still carries 14 commits not on main. Verified first-hand on mild-elm against main `4f9b33d9`: the branch's **content is on main** — 7 of its 9 non-merge commits have exact patch-id equivalents on main (`git cherry`), and the 2 exceptions are accounted for: `37e6962d` (Lane 2 Kenning) — `apps/web/src/wallet/lookalike.ts` is 611 lines on main, differing from the merged tip `f7dd3b81` by 3 insertions / 2 deletions only, and `send.tsx` on main carries the `lookalikeWarning` conflict resolution; `5bd11723` (Lane 3 DECISIONS entry) — present on main as the unnumbered Lane 3 entry at `docs/DECISIONS.md:3283`. Note: the merged tip `f7dd3b81` itself is NOT an ancestor of main — the content reached main by another route, not by that merge commit. **Disposition still needs the owner's word: delete the remote branch now that its content is verified on main, or record explicitly that it is kept as the programme record.** Until then it stays as an unowned ref with 14 commits that exist nowhere else as commits.
+**Branch disposition — verified, owner word still owed (2026-12-02, fix-audit-3 Lane F, audit-redo finding 1I-F03).** The remote branch `survey-followthrough-merge` (tip `39a88796`, 2026-11-29) still carries 14 commits not on main. Verified first-hand on the build VM against main `4f9b33d9`: the branch's **content is on main** — 7 of its 9 non-merge commits have exact patch-id equivalents on main (`git cherry`), and the 2 exceptions are accounted for: `37e6962d` (Lane 2 Kenning) — `apps/web/src/wallet/lookalike.ts` is 611 lines on main, differing from the merged tip `f7dd3b81` by 3 insertions / 2 deletions only, and `send.tsx` on main carries the `lookalikeWarning` conflict resolution; `5bd11723` (Lane 3 DECISIONS entry) — present on main as the unnumbered Lane 3 entry at `docs/DECISIONS.md:3283`. Note: the merged tip `f7dd3b81` itself is NOT an ancestor of main — the content reached main by another route, not by that merge commit. **Disposition still needs the owner's word: delete the remote branch now that its content is verified on main, or record explicitly that it is kept as the programme record.** Until then it stays as an unowned ref with 14 commits that exist nowhere else as commits.
 
 **Failure mode and cost:** the surveyed repos are credited nowhere. Cost: the owner ordered credit in the README at the very bottom, and the honest gaps are the scope.
-
-Next: §72: Performance recovery: wallet loading fix.
 
 ## §72 — Performance recovery: wallet loading fix (owner order 2026-11-29 ~08:31 UTC; base token-gaps `c279b906`; branch `perf-recovery-merge`; hands-on Muse on the internal VM, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast)
 
@@ -4275,8 +4111,6 @@ Next: §72: Performance recovery: wallet loading fix.
 
 **Failure mode and cost:** the dashboard fan-out returns, about 520 requests with about 15 percent failing on 429s. Cost: dashboard settle was 20 to 30 s, and the cache and critical-path fixes are the record.
 
-Next: §76: Still-open programme: closing the §72 + §75 leftovers.
-
 ## §76 — Still-open programme: closing the §72 + §75 leftovers (owner order 2026-11-30 ~15:29 IST; base token-gaps `177d4b0b`; coordinator fd8b96fc, 4 lanes in parallel worktrees, hands-on Muse on the internal VM, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast)
 
 **You will learn:**
@@ -4308,7 +4142,7 @@ Next: §76: Still-open programme: closing the §72 + §75 leftovers.
 - **E(9) OS-level deep links — CLOSED.** `AndroidManifest.xml`: `singleTop` + two VIEW intent-filters — `bitcoin`/`litecoin`/`dogecoin`/`ethereum`/`solana`, and `ton` with `host="transfer"`. Exactly the schemes `parsePaymentUri` handles; no `tron:` (refused on the web, never invented). New `ui/scanner/DeepLink.kt`: pure-Kotlin scheme gate (`extractPaymentDeepLinkUri`); TON only counts as `ton://transfer/`. `WalletViewModel.onDeepLink()`: reuses `onScanned`, so a link prefills Send exactly like a QR scan of the same text, then navigates to Send. Never sends. `MainActivity`: ViewModel moved to `onCreate`, `handleDeepLink()` on `onCreate` + `onNewIntent`. 16 new tests (`DeepLinkTest` 7, `WalletViewModelDeepLinkTest` 9) — all pass. README updated.
 - **E(7) six null-explorer chains — CLOSED for 2, RECORDED-BLOCKED for 4.** Fixed: avax → `https://snowscan.xyz`, mantle → `https://mantlescan.xyz` in `LiveHistoryRepository.EVM_HISTORY_SOURCES` (+3 new tests). Both verified live twice (pre-outage and re-run after the ~15:47–15:52 IST outage, identical): a real Routescan tx hash resolves on each explorer's `/tx/<hash>` page — 200, hash in body. Blocked: bsc, opbnb, metis, fantom have no keyless history indexer — Routescan "chain not supported" for all four; Etherscan V2 refuses BSC (free tier), 502s opBNB, doesn't list Metis/Fantom. No tx record exists to attach a link to, so no URL was invented. Needs an indexer first (owner decision: Etherscan API key or another indexer).
 - **E(12) diagram-references `EthSendComposer.kt` — ALREADY CLOSED, no change.** The file was deleted as dead code in `5afaa9f4`; the §13.0 diagram names it only in the "NOT IN REPO" box with a correction paragraph recording the deletion. `node tests/diagram-references.test.mjs` passes 5/5 on this base, before and after the lane's changes. The §75 entry is stale.
-- **Environment caveat (honest).** `./gradlew testDebugUnitTest` could NOT run here: Gradle can't resolve AGP 8.2.2 because Java TLS handshakes are reset by the egress path (proven with a minimal `HttpsURLConnection` probe; curl/OpenSSL to the same URLs returns 200). Tried direct, hatch proxy, and the 127.0.0.1:3129 forwarder — same reset. `assembleDebug` likewise not run. Substitute verification: 217 unit tests PASS via standalone Kotlin 1.9.22 + the project's declared dependency versions (all curl-downloaded): compiled the JVM-testable main sources including `WalletViewModel.kt`, `LiveHistoryRepository.kt`, `DeepLink.kt`, and ran JUnitCore — `OK (217 tests)`; the three touched classes alone are `OK (37 tests)`. Scripts kept at `~/workspace/kotlinc-check/` (`compile.sh`, `run-tests.sh`) for re-runs. Manifest XML well-formedness: pass. `MainActivity.kt` + manifest merge are review-only (not compiled) — **`assembleDebug` + full Gradle suite on a normal machine is the one owed check for this lane.** Environment notes: JDK 17 + Android SDK (platform 35, build-tools 35.0.0) + Gradle 8.7 are now installed on this VM under `/home/hatch`; `localhost` resolves to `::1` first and IPv6 loopback times out, so Gradle needs `-Djava.net.preferIPv4Stack=true`.
+- **Environment caveat (honest).** `./gradlew testDebugUnitTest` could NOT run here: Gradle can't resolve AGP 8.2.2 because Java TLS handshakes are reset by the egress path (proven with a minimal `HttpsURLConnection` probe; curl/OpenSSL to the same URLs returns 200). Tried direct, hatch proxy, and the 127.0.0.1:3129 forwarder — same reset. `assembleDebug` likewise not run. Substitute verification: 217 unit tests PASS via standalone Kotlin 1.9.22 + the project's declared dependency versions (all curl-downloaded): compiled the JVM-testable main sources including `WalletViewModel.kt`, `LiveHistoryRepository.kt`, `DeepLink.kt`, and ran JUnitCore — `OK (217 tests)`; the three touched classes alone are `OK (37 tests)`. Scripts kept at `~/workspace/kotlinc-check/` (`compile.sh`, `run-tests.sh`) for re-runs. Manifest XML well-formedness: pass. `MainActivity.kt` + manifest merge are review-only (not compiled) — **`assembleDebug` + full Gradle suite on a normal machine is the one owed check for this lane.** Environment notes: JDK 17 + Android SDK (platform 35, build-tools 35.0.0) + Gradle 8.7 are now installed on this VM under `~`; `localhost` resolves to `::1` first and IPv6 loopback times out, so Gradle needs `-Djava.net.preferIPv4Stack=true`.
 
 **Lane Y — CI + docs (`3bdfd052`, 21 files, +67/−35; report `~/workspace/bawa-stillopen-ci-REPORT.md`).**
 
@@ -4328,8 +4162,6 @@ Next: §76: Still-open programme: closing the §72 + §75 leftovers.
 (Carried forward 2026-12-02, fix-audit-3 Lane G: items (1)–(9) stay open as recorded — (1) live re-measurement, (2) owner-side browser check, (3) Gradle suite on a normal machine, (4) first secret-scan CI run, (5) indexer owner decision, (6)/(7) registry decisions, (8) owner-gated, (9) recorded follow-ups. Correction 2026-12-03, fix-remainders R2: item (7) is closed — see the updated list above; (6) stays open.)
 
 **Failure mode and cost:** an owner-gated item is treated as programme work. Cost: the five section 75 proposals, the TurkoRat study, background push and the rest stay pending on the owner word.
-
-Next: §77: External-audit fix programme (owner order 2026-11-30 ~15:33 IST; base token-gaps `177d4b0b`; hands-on Muse on the internal VM, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast; commits local only, never pushed: parent pushes).
 
 ## §77 — External-audit fix programme (owner order 2026-11-30 ~15:33 IST; base token-gaps `177d4b0b`; hands-on Muse on the internal VM, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast; commits local only, never pushed — parent pushes)
 
@@ -4512,9 +4344,7 @@ removed here (verified by grep over `tests/`, `scripts/`,
 
 **Failure mode and cost:** funds sent to a rotated receive address never appear and cannot be spent. Cost: W-03 is HIGH. The gap-20 scan and the index-aware signers are the fix.
 
-Next: §78: Swap/refuel call signers spend from a discovered receive index.
-
-## §78 — Swap/refuel call signers spend from a discovered receive index (W-03 follow-up; owner order 2026-11-30 ~21:10 IST; base token-gaps `77e9cda7`; branch `swap-refuel-address-index`; hands-on Muse on mild-elm, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast)
+## §78 — Swap/refuel call signers spend from a discovered receive index (W-03 follow-up; owner order 2026-11-30 ~21:10 IST; base token-gaps `77e9cda7`; branch `swap-refuel-address-index`; hands-on Muse on the build VM, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast)
 
 **You will learn:**
 
@@ -4529,13 +4359,11 @@ Next: §78: Swap/refuel call signers spend from a discovered receive index.
 
 **Regression tests (`apps/web/src/wallet/send.test.ts`, new describe 'W-03 follow-up: swap/refuel call signers spend from a chosen receive index', 3 tests).** `signEvmCalldataOffline` at index 2 signs the swap with the index-2 key (recovered sender matches, EIP-1559 recovery payload); `signEvmCallOffline` at index 2 signs the refuel deposit with the index-2 key (`from` matches, `verifyEvmCallSignedTx` accepts); both refuse -1 / 1.5 with `invalid-input` 'Invalid receive address index.'.
 
-**Gates (mild-elm, Node 22.23.4, first-hand).** tsc 0 errors; lint clean (one real finding fixed in-lane: the unused `deriveAddresses` import); build exit 0, palette audit 54 approved colour literals, bundle JS 4,752,703 / 6,000,000; focused vitest — `send.test.ts` + `swap.test.tsx` 243 passed / 4 skipped (2 files), including the 3 new tests and all existing index-0 signer tests; full vitest 146 files, 3,905 passed / 5 skipped / 0 failed. **Sol calls: 0. No external-model calls.**
+**Gates (the build VM, Node 22.23.4, first-hand).** tsc 0 errors; lint clean (one real finding fixed in-lane: the unused `deriveAddresses` import); build exit 0, palette audit 54 approved colour literals, bundle JS 4,752,703 / 6,000,000; focused vitest — `send.test.ts` + `swap.test.tsx` 243 passed / 4 skipped (2 files), including the 3 new tests and all existing index-0 signer tests; full vitest 146 files, 3,905 passed / 5 skipped / 0 failed. **Sol calls: 0. No external-model calls.**
 
 **Failure mode and cost:** a swap from a discovered address signs with the main key. Cost: nonce and balance are prepared against the discovered address, so the signer must match it.
 
-Next: §79: Audit re-verification prose fixes: W-11 broadcast, A-02 4.9.2 pin, A-03 K.2 scope.
-
-## §79 — Audit re-verification prose fixes: W-11 broadcast, A-02 4.9.2 pin, A-03 K.2 scope (owner order 2026-11-30 ~15:33 IST, external-audit fix programme; re-verification owner order ~20:51 IST; base token-gaps `77e9cda7`; hands-on Muse on mild-elm via boxd exec, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast)
+## §79 — Audit re-verification prose fixes: W-11 broadcast, A-02 4.9.2 pin, A-03 K.2 scope (owner order 2026-11-30 ~15:33 IST, external-audit fix programme; re-verification owner order ~20:51 IST; base token-gaps `77e9cda7`; hands-on Muse on the build VM via VM exec, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast)
 
 **You will learn:**
 
@@ -4552,20 +4380,18 @@ Next: §79: Audit re-verification prose fixes: W-11 broadcast, A-02 4.9.2 pin, A
 
 **llms.txt regeneration (also fixes the docs-checks CI failure).** Regenerated `apps/web/public/llms.txt` + `llms-full.txt` with `node scripts/generate-llms-txt.mjs`; the committed files were stale (missing the §77 W-02 gas-estimation text). CI freshness check now passes (git diff --exit-code clean after regeneration).
 
-**Gates (mild-elm, Node 22.23.4).** check-links OK, check-live-claim OK, llms.txt freshness check passes. Docs only; no code changed, so no typecheck/lint/vitest run was owed; no test pins any string removed here (verified by grep over `tests/`, `scripts/`, `apps/web/src`). **Sol calls: 0. No external-model calls.**
+**Gates (the build VM, Node 22.23.4).** check-links OK, check-live-claim OK, llms.txt freshness check passes. Docs only; no code changed, so no typecheck/lint/vitest run was owed; no test pins any string removed here (verified by grep over `tests/`, `scripts/`, `apps/web/src`). **Sol calls: 0. No external-model calls.**
 
 **Failure mode and cost:** a stale operative sentence stands as live instruction next to its correction note. Cost: each stale sentence was amended in place to a past-tense dated record.
 
-Next: §80: Bawa 12+ Hour Deep Verification & Completion Programme, Phases 0–5.
-
-## §80 — Bawa 12+ Hour Deep Verification & Completion Programme, Phases 0–5 (owner order 2026-12-01 ~03:29 IST; hands-on Muse on mild-elm via boxd exec, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast; commits local only, never pushed)
+## §80 — Bawa 12+ Hour Deep Verification & Completion Programme, Phases 0–5 (owner order 2026-12-01 ~03:29 IST; hands-on Muse on the build VM via VM exec, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast; commits local only, never pushed)
 
 **You will learn:**
 
-- **What this section records:** Programme worktrees under `/home/boxd/workspace/bawa-12h-*`; reports in `/home/boxd/workspace/bawa-12h-verification/` (`PHASE-00-INVENTORY.md`, `PHASE-01-REA.md`, `PHASE-01-MERGE.md`, `PHASE-02-PERFECT-WALLET.md`, `PHASE-03-SYNTHESIS.md`, `PHASE-04-FIXES.md`, `PHASE-05-LIVE.md`, `PROGRESS.md`).
+- **What this section records:** Programme worktrees under `~/workspace/bawa-12h-*`; reports in `~/workspace/bawa-12h-verification/` (`PHASE-00-INVENTORY.md`, `PHASE-01-REA.md`, `PHASE-01-MERGE.md`, `PHASE-02-PERFECT-WALLET.md`, `PHASE-03-SYNTHESIS.md`, `PHASE-04-FIXES.md`, `PHASE-05-LIVE.md`, `PROGRESS.md`).
 - **The evidence:** All branches mapped (20 remote incl. 15 dependabot, 4 local, 4 worktrees, 7 tags).
 
-**Bases (untouched throughout):** token-gaps `843f0948`, main `d23e92e2`. Programme worktrees under `/home/boxd/workspace/bawa-12h-*`; reports in `/home/boxd/workspace/bawa-12h-verification/` (`PHASE-00-INVENTORY.md`, `PHASE-01-REA.md`, `PHASE-01-MERGE.md`, `PHASE-02-PERFECT-WALLET.md`, `PHASE-03-SYNTHESIS.md`, `PHASE-04-FIXES.md`, `PHASE-05-LIVE.md`, `PROGRESS.md`). Nothing from this programme has been pushed — that is the rule.
+**Bases (untouched throughout):** token-gaps `843f0948`, main `d23e92e2`. Programme worktrees under `~/workspace/bawa-12h-*`; reports in `~/workspace/bawa-12h-verification/` (`PHASE-00-INVENTORY.md`, `PHASE-01-REA.md`, `PHASE-01-MERGE.md`, `PHASE-02-PERFECT-WALLET.md`, `PHASE-03-SYNTHESIS.md`, `PHASE-04-FIXES.md`, `PHASE-05-LIVE.md`, `PROGRESS.md`). Nothing from this programme has been pushed — that is the rule.
 
 **Phase 0 — Complete inventory (COMPLETE).** All branches mapped (20 remote incl. 15 dependabot, 4 local, 4 worktrees, 7 tags). File counts: token-gaps 1,174; main 1,258; gh-pages 255. Main-only content: 84 files, all under `captcha/`. Arsenal verified: 4,586 skills, 85 agent repos, 19 wallet repos.
 
@@ -4585,20 +4411,18 @@ Next: §80: Bawa 12+ Hour Deep Verification & Completion Programme, Phases 0–5
 
 (Record 2026-12-02, fix-audit-3 Lane G: item (3) stays open as an owed live re-measurement on the published build; items (4) and (5) stay open as recorded.)
 
-**Gates (this section's own claims).** Every count above is copied from the Phase 0–5 reports in `/home/boxd/workspace/bawa-12h-verification/`; no new measurement was taken for this section. **Sol calls: 0. No external-model calls.**
+**Gates (this section's own claims).** Every count above is copied from the Phase 0–5 reports in `~/workspace/bawa-12h-verification/`; no new measurement was taken for this section. **Sol calls: 0. No external-model calls.**
 
 **Failure mode and cost:** programme work is treated as pushed. Cost: nothing from this programme has been pushed, and that is the rule. The bases token-gaps 843f0948 and main d23e92e2 are untouched throughout.
 
-Next: §81: Phase 11 remaining-findings fix programme.
-
-## §81 — Phase 11 remaining-findings fix programme (owner order 2026-12-01 ~17:40 IST; hands-on Muse on mild-elm via boxd exec, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast; commits local only, never pushed)
+## §81 — Phase 11 remaining-findings fix programme (owner order 2026-12-01 ~17:40 IST; hands-on Muse on the build VM via VM exec, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast; commits local only, never pushed)
 
 **You will learn:**
 
 - **What this section records:** Eight lanes (A–H) in parallel worktrees, merged into local `p11-fixes` at `23ed9952` (Lane F merged last by the completion agent, with its helper adapted to Lane G's `wallet/template.ts` move).
 - **The evidence:** `llms-full.txt` regenerated; `(8 profiles)` → `(12 profiles)` at line 231.
 
-**Base:** local `p9-merged` tip `cfcec2cf`. Eight lanes (A–H) in parallel worktrees, merged into local `p11-fixes` at `23ed9952` (Lane F merged last by the completion agent, with its helper adapted to Lane G's `wallet/template.ts` move). Lane D stays on its own main-based branch `p11d-captcha-main` (`3d91364d`) and was deliberately NOT merged into `p11-fixes`. Reports in `/home/boxd/workspace/bawa-12h-verification/` (`PHASE-11-LANE-A-REGEN.md` `PHASE-11-LANE-H-ANDROID.md`, `PHASE-11-FIXES.md`, `p11-gates.log`, `PROGRESS.md`).
+**Base:** local `p9-merged` tip `cfcec2cf`. Eight lanes (A–H) in parallel worktrees, merged into local `p11-fixes` at `23ed9952` (Lane F merged last by the completion agent, with its helper adapted to Lane G's `wallet/template.ts` move). Lane D stays on its own main-based branch `p11d-captcha-main` (`3d91364d`) and was deliberately NOT merged into `p11-fixes`. Reports in `~/workspace/bawa-12h-verification/` (`PHASE-11-LANE-A-REGEN.md` `PHASE-11-LANE-H-ANDROID.md`, `PHASE-11-FIXES.md`, `p11-gates.log`, `PROGRESS.md`).
 
 **Finding 1 — 10-1 (Lane A, `4eb8cfbf`): FIXED.** `llms-full.txt` regenerated; `(8 profiles)` → `(12 profiles)` at line 231. Freshness check passes.
 
@@ -4618,7 +4442,7 @@ Next: §81: Phase 11 remaining-findings fix programme.
 
 **Finding 9, 9B-1b STON.fi message-target pinning (Lane E): OPEN with proof, no code change.** The recorded fix (a published-set allowlist checked before signing) cannot be implemented soundly: decoded live from the repo's own RFQ fixture, the only observed message target is the trader's own USDT jetton wallet (payload op 0x0f8a7ea5, code hash 89468f02… = StablecoinWallet), a per-user derived address, not a STON.fi-published address; the STON.fi-published address in that flow (Escrow Minter rev2) sits one level deeper as the inner destination. For swaps the target depends on the route (STON.fi v1 router, v2 per-pool routers, pTON wallets, DeDust/TONCO/CoffeeSwap) — no closable published set exists. An allowlist would false-refuse the only real orderTx. The one stable STON.fi-published address rotates (rev1 → rev2 on 2026-11-10, admin-upgradable after 7 days). Mitigations stand (screen review + the 9B-1 attached-TON bound, re-confirmed present). The sound fix needs its own lane: payload-level decoding against the quote (inner destination = trusted Escrow Minter, jetton amount = reviewed from amount, target = trader's own jetton wallet), plus a live native-TON escrow probe first. Full evidence in `PHASE-11-LANE-E-STONFI.md`.
 
-**Final gates (merged tip `23ed9952`, mild-elm, Node 22.23.4).** tsc 0; eslint 0 (web + root); build 0, bundle 4,752,338/6,000,000 (`index-BS8f8g4v.js`); full vitest 149 files / 3,960 passed + 5 skipped / 0 failed; root suite 448/448; registry suite 39/39; diagram-references 5/5; llms `--check` fresh; registry `--check` pass; validate-registry OK (7 files, 37 entries); secret-scan OK; check-links OK (255 files — correction 2026-12-02, fix-audit-2 Lane A: 212 was never a full-tree count at this tip); check-live-claim OK; npm audit 0/0; check-wallet-cycles OK (157 files, 763 edges, 0 cycles, 0 layer violations); hdwallet-gen passed; Gradle testDebugUnitTest 295/295 + testReleaseUnitTest 295/295; assembleRelease BUILD SUCCESSFUL. Full log: `p11-gates.log` in `/home/boxd/workspace/bawa-12h-verification/`.
+**Final gates (merged tip `23ed9952`, the build VM, Node 22.23.4).** tsc 0; eslint 0 (web + root); build 0, bundle 4,752,338/6,000,000 (`index-BS8f8g4v.js`); full vitest 149 files / 3,960 passed + 5 skipped / 0 failed; root suite 448/448; registry suite 39/39; diagram-references 5/5; llms `--check` fresh; registry `--check` pass; validate-registry OK (7 files, 37 entries); secret-scan OK; check-links OK (255 files — correction 2026-12-02, fix-audit-2 Lane A: 212 was never a full-tree count at this tip); check-live-claim OK; npm audit 0/0; check-wallet-cycles OK (157 files, 763 edges, 0 cycles, 0 layer violations); hdwallet-gen passed; Gradle testDebugUnitTest 295/295 + testReleaseUnitTest 295/295; assembleRelease BUILD SUCCESSFUL. Full log: `p11-gates.log` in `~/workspace/bawa-12h-verification/`.
 
 **Still open (needs the owner's word).** D-03; provider keys (Ramp/MoonPay/Onramper/Banxa/Transak/Relay/STON.fi); Send Max with a funded vault (needs real funds); 9B-1b (see above). The deeper-audit's 44 findings were not touched — that programme remains stopped by the 2026-12-01 safety flag.
 
@@ -4628,9 +4452,7 @@ Next: §81: Phase 11 remaining-findings fix programme.
 
 **Failure mode and cost:** Lane D is merged into p11-fixes. Cost: Lane D stays on its own main-based branch p11d-captcha-main, 3d91364d, by design.
 
-Next: UI/UX next-phase programme, Section S4: Desktop shell.
-
-## UI/UX next-phase programme, Section S4 — Desktop shell (owner order 2026-12-02 ~02:16 IST; branch `ui-next-phase`, hands-on Muse on mild-elm via boxd exec, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast; commits local only, never pushed)
+## UI/UX next-phase programme, Section S4 — Desktop shell (owner order 2026-12-02 ~02:16 IST; branch `ui-next-phase`, hands-on Muse on the build VM via VM exec, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast; commits local only, never pushed)
 
 **You will learn:**
 
@@ -4655,9 +4477,7 @@ Next: UI/UX next-phase programme, Section S4: Desktop shell.
 
 **Failure mode and cost:** Baloo 2 returns to money screens. Cost: the rounded comic face on money screens read as a prototype, not a financial product. H1 is 24, not 28.
 
-Next: §82: Payment-chain allowlist: Aptos + Starknet payable, BSC/Base stay excluded.
-
-## §82 — Payment-chain allowlist: Aptos + Starknet payable, BSC/Base stay excluded (owner order 2026-12-04, "Add all of them"; hands-on Muse on mild-elm via boxd exec, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast)
+## §82 — Payment-chain allowlist: Aptos + Starknet payable, BSC/Base stay excluded (owner order 2026-12-04, "Add all of them"; hands-on Muse on the build VM via VM exec, 0 Sol calls, 0 external-model calls; no crypto moved; nothing signed or broadcast)
 
 **You will learn:**
 
@@ -4672,9 +4492,7 @@ Next: §82: Payment-chain allowlist: Aptos + Starknet payable, BSC/Base stay exc
 
 **Failure mode and cost:** BSC or Base joins the payable set without a keyless history source. Cost: the free-scan re-probe found none, and both stay excluded with an honest note.
 
-Next: §83, G-02, Pre-send transaction simulation: EVM + Solana engines, review UI, tap-time revert gate.
-
-## §83, G-02, Pre-send transaction simulation: EVM + Solana engines, review UI, tap-time revert gate (owner-delegated decision 2026-12-04 ~20:25 IST, G-02 is the next build, P-01 queued second; audit-redo Phase 5 §1.1, rank 1, Top pick; branch `g02-presend-simulation`, base main `cafe6cf0`; hands-on Muse on mild-elm, 0 Sol calls, 0 external-model calls; no crypto moved, nothing signed or broadcast)
+## §83, G-02, Pre-send transaction simulation: EVM + Solana engines, review UI, tap-time revert gate (owner-delegated decision 2026-12-04 ~20:25 IST, G-02 is the next build, P-01 queued second; audit-redo Phase 5 §1.1, rank 1, Top pick; branch `g02-presend-simulation`, base main `cafe6cf0`; hands-on Muse on the build VM, 0 Sol calls, 0 external-model calls; no crypto moved, nothing signed or broadcast)
 
 **You will learn:**
 
@@ -4703,9 +4521,7 @@ Next: §83, G-02, Pre-send transaction simulation: EVM + Solana engines, review 
 
 **Failure mode and cost:** a revert is caught only after signing. Cost: the review-time and tap-time runs exist so the user sees the expected outcome first. BTC, LTC, DOGE, TRX and TON have no simulation leg in V1, and the review says so.
 
-Next: docs/HOW-IT-WORKS.md describes the running system these decisions produced, and docs/CREATE-THIS-SPEC.md records the build steps that implement them.
-
-## §84 — Payer page fixes B2/D2/D3/D4: deep scan, "Last checked" only on success, payment-set confirmation policy, terminal demotion re-arms polling (owner order 2026-12-10 ~12:42 IST, "Yes, go ahead with the payer fixes"; branch `fix-r3-payer`, base main `606e079d`; hands-on Muse on hard-stone via boxd exec, 0 Sol calls, 0 external-model calls; no crypto moved, nothing signed or broadcast)
+## §84 — Payer page fixes B2/D2/D3/D4: deep scan, "Last checked" only on success, payment-set confirmation policy, terminal demotion re-arms polling (owner order 2026-12-10 ~12:42 IST, "Yes, go ahead with the payer fixes"; branch `fix-r3-payer`, base main `606e079d`; hands-on Muse on the build VM via VM exec, 0 Sol calls, 0 external-model calls; no crypto moved, nothing signed or broadcast)
 
 **You will learn:**
 
@@ -4725,8 +4541,6 @@ Next: docs/HOW-IT-WORKS.md describes the running system these decisions produced
 **Sol calls: 0. No external-model calls.**
 
 **Failure mode and cost:** a payment to a busy address was never detected, a Base payment never completed, a failed check claimed to have just checked, and polling died on first detection. Cost: the payer waited on a page that had stopped looking.
-
-Next: docs/HOW-IT-WORKS.md describes the running system these decisions produced, and docs/CREATE-THIS-SPEC.md records the build steps that implement them.
 
 ## Guide integration (2026-12-11, hands-on, 0 Sol calls)
 
@@ -4944,7 +4758,7 @@ new runtime dependencies, behind VITE_PRICE_FEED_STREAM=off by
 default. This deviates from the 2026-12-09 re-verification's CCXT
 Pro recommendation: this is a browser app on GitHub Pages with a
 pinned-origin CSP (connect-src 301 -> 306 pinned origins, five wss
-origins added, each live-probed keyless from hard-stone before
+origins added, each live-probed keyless from the build VM before
 pinning; pinning is not connecting). CCXT Pro would add a large
 dependency, open library-chosen endpoints against the pinning
 discipline, and still need the same watchdog/backoff/dedupe/
@@ -5242,7 +5056,7 @@ it where used. Long Send/Swap/Alerts copy is safety copy and
 stays. Counts unchanged: 95 supported, 73 expanded, 71
 balance-verified, 30 history-verified and payable.
 
-D2 history, keyless probes from hard-stone 2026-12-12 (status,
+D2 history, keyless probes from the build VM 2026-12-12 (status,
 CORS and counts only; no account created, no key used). Pharos:
 pharosscan.xyz and the www host answer 404 HTML for
 Blockscout v1 txlist, v2 address transactions and v2 stats, with
@@ -5637,7 +5451,7 @@ covered entries left, missing entries added with conflicts kept,
 cryptofeed corrected to not archived (GitHub API 2026-12-12,
 pushed 2026-12-04), Binance hosts reconciled to the verified
 pinned `data-stream.binance.vision`, and CCXT 4.5.97 installed
-and run on hard-stone (105 exchanges) as the P1 proof. Android
+and run on the build VM (105 exchanges) as the P1 proof. Android
 untouched.
 
 ## §117 — Enable-all Batch 1: More sheet, button sweep, Velas balance, no payment expiry (2026-12-13; hands-on Muse, 0 external-model calls)
@@ -5747,7 +5561,7 @@ paywall/ToS bypass, and no identity may be invented.
   Helius signup requires an email, first/last name and payment
   (Agent tier $10 one-time; the dashboard free tier needs an
   account identity). No identity was provided and none invented.
-  Keyless routes probed 2026-12-13 from hard-stone and the
+  Keyless routes probed 2026-12-13 from the build VM and the
   sandbox did not genuinely work: api.mainnet-beta.solana.com
   DAS 403, PublicNode refuses getTokenAccountsByOwner (-32602),
   Ankr/BlockPI/OnFinality/dRPC/RpcPool public endpoints
@@ -5766,7 +5580,7 @@ payable without confirmation proof.
 
 - Sui ENABLED live. The recorded blocker (public GraphQL
   rate-limited) was re-probed first-hand 2026-12-13 from
-  hard-stone: `graphql.mainnet.sui.io` answers keyless with CORS
+  the build VM: `graphql.mainnet.sui.io` answers keyless with CORS
   `*`; `address.transactions(last: N)` returns real rows with
   signed SUI balanceChanges, effects status and timestamps for a
   known active address; the balances query returns SUI
@@ -6439,7 +6253,7 @@ docs/PRICE-FEED.md: substance already covered by the
 2026-12-12 addendum check; the missing URLs/details were added
 as a dated re-check supplement, CONFLICT/UNVERIFIED marks kept,
 nothing deleted or duplicated. (3) The flagged screenshot copy
-completed: 27 lane-docs screenshots copied from hard-stone
+completed: 27 lane-docs screenshots copied from the build VM
 /tmp/lane-docs-shots/ to the programme records. (4) NFT
 failure naming: the one unnamed failing source on a fresh
 wallet is XRP Ledger — XRPL answers actNotFound for a fresh
@@ -7138,7 +6952,7 @@ discoverability named, not changed (design calls).
 
 Iteration 17 fixes verified live (print long-link note, 200% text
 Home, swap exceeds-balance copy, label limit, watch-only Receive,
-price-alert already-passed on hard-stone). New weaknesses fixed:
+price-alert already-passed on the build VM). New weaknesses fixed:
 (1) Locked asset detail misled: deep-linking /assets/eth while
 locked said "No source for this network. No address is available
 for this chain yet.", Details "Address | Not imported", history

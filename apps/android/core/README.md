@@ -103,6 +103,8 @@ re-implemented in Kotlin.
 
 ## Open verification items for the builder with the AAR — TO-VERIFY
 
+Items 1 and 2 are resolved (see the update under each). Item 3 is a current limit.
+
 1. Whether the 4.8.4 generated `HDWallet` class exposes an
    explicit `delete()`/close for prompt native disposal.
    The phantom-reference cleanup itself is CONFIRMED from the
@@ -142,7 +144,7 @@ java -cp /tmp/pure-tests.jar:<kotlinc>/lib/kotlin-stdlib.jar PureModuleTestsKt
 (`CoreWalletEngine.kt` is excluded: it needs the AAR. Use absolute
 paths — a `~` after `:` in `-cp` is not tilde-expanded.)
 
-Fixture gate (needs a device/emulator — cannot run on loud-stone):
+Fixture gate (needs a device or emulator):
 run the app's fixture gate; it must print all Core checks passing
 (coin values, purposes, Core-validates-fixtures, fresh-wallet-24-words,
 probe-addresses-validate, probe-xpub-prefixes). Any failure blocks all
