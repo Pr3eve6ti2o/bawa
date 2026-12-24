@@ -31,6 +31,7 @@ import {
 import { Checkbox } from '../ui/components/checkbox';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
+import { passwordStrengthHint } from '../ui/password-strength';
 import {
   Disclosure,
   PageHeader,
@@ -316,7 +317,7 @@ export function CreateWalletScreen() {
                     autoComplete="new-password"
                     value={password}
                     onChange={(event) => { setPassword(event.target.value); setError(null); }}
-                    hint="Empty = no password. Min. 8 characters."
+                    hint={passwordStrengthHint(password) ?? 'Empty = no password. Min. 8 characters.'}
                   />
                   <PasswordField
                     id="vault-password-confirm"

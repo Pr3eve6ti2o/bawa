@@ -24,6 +24,7 @@ import {
   type StoragePersistenceStatus,
 } from "../wallet/storage-persistence";
 import { ApiKeySection } from "./api-key-section";
+import { passwordStrengthHint } from "../ui/password-strength";
 
 // Keep in sync with apps/web/package.json ("version"); a test reads
 // the package version and expects this screen to show it.
@@ -381,6 +382,7 @@ export function SecuritySettingsScreen() {
                 label={vaultHasPassword ? "New password" : "Password"}
                 autoComplete="new-password"
                 value={newPassword}
+                hint={passwordStrengthHint(newPassword) ?? undefined}
                 onChange={(event) => { setNewPassword(event.target.value); setChangeError(null); setChangeErrorField(null); setChangeSuccess(null); }}
                 disabled={isChanging}
                 error={

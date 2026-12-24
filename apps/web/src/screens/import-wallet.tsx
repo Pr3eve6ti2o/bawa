@@ -69,6 +69,7 @@ import {
   SegmentedControl,
 } from '../ui/components/patterns';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
+import { passwordStrengthHint } from '../ui/password-strength';
 
 // Unique-prefix completion for the recovery-phrase input (repo-study
 // Phase 3, item 31): Tab completes the word being typed when exactly
@@ -849,7 +850,7 @@ export function ImportWalletScreen() {
                     autoComplete="new-password"
                     value={pkPassword}
                     onChange={(event) => { setPkPassword(event.target.value); setPkError(null); }}
-                    hint="Min. 8 characters. The key is sealed under it on this device."
+                    hint={passwordStrengthHint(pkPassword) ?? 'Min. 8 characters. The key is sealed under it on this device.'}
                   />
                   <PasswordField
                     id="private-key-password-confirm"
@@ -1253,7 +1254,7 @@ export function ImportWalletScreen() {
                   autoComplete="new-password"
                   value={vaultPassword}
                   onChange={(event) => { setVaultPassword(event.target.value); setPasswordError(null); }}
-                  hint="Empty = no password — anyone with this device can open it. Min. 8 characters."
+                  hint={passwordStrengthHint(vaultPassword) ?? 'Empty = no password — anyone with this device can open it. Min. 8 characters.'}
                 />
                 <PasswordField
                   id="import-vault-password-confirm"

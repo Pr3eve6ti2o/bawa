@@ -110,6 +110,21 @@ export function buildFeeBreakdown(input: {
         label: 'Max fee',
         value: `${formatGwei(input.tier.maxFeePerGasWei)} Gwei`,
       });
+      // Row 2.19: the per-gas cap alone does not tell the user the
+      // most this send can cost. Total cap = gas limit x max fee;
+      // display only (the signer already caps at maxFeePerGas), and
+      // a malformed tier figure omits the row.
+      const maxFeeWei = tryBigInt(input.tier.maxFeePerGasWei);
+      if (maxFeeWei !== null) {
+        rows.push({
+          label: 'Fee cap (most you can pay)',
+          value: formatNativeWithSymbol(
+            (gasLimit * maxFeeWei).toString(),
+            decimals,
+            symbol,
+          ),
+        });
+      }
       // C-L06: a malformed priority fee omits the row instead of
       // throwing inside BigInt().
       const priorityFee = tryBigInt(input.tier.maxPriorityFeePerGasWei);
@@ -137,6 +152,12 @@ export function buildFeeBreakdown(input: {
         rows.push({
           label: 'Max fee',
           value: `${formatGwei(fee / gasLimit)} Gwei`,
+        });
+        // Row 2.19: without a tier the preview fee IS the cap
+        // (gas limit x recovered gas price) — name it as such.
+        rows.push({
+          label: 'Fee cap (most you can pay)',
+          value: formatNativeWithSymbol(fee.toString(), decimals, symbol),
         });
       }
     }

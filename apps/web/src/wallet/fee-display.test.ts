@@ -67,6 +67,7 @@ describe('buildFeeBreakdown', () => {
     ).toEqual([
       { label: 'Gas limit', value: '21,000' },
       { label: 'Max fee', value: '87.86 Gwei' },
+      { label: 'Fee cap (most you can pay)', value: '0.0018451238085 ETH' },
       { label: 'Priority fee', value: '0.000000941 Gwei' },
     ]);
   });
@@ -90,6 +91,7 @@ describe('buildFeeBreakdown', () => {
     ).toEqual([
       { label: 'Gas limit', value: '100,000' },
       { label: 'Max fee', value: '50 Gwei' },
+      { label: 'Fee cap (most you can pay)', value: '0.005 BNB' },
     ]);
   });
 
@@ -104,6 +106,7 @@ describe('buildFeeBreakdown', () => {
     ).toEqual([
       { label: 'Gas limit', value: '21,000' },
       { label: 'Max fee', value: '20 Gwei' },
+      { label: 'Fee cap (most you can pay)', value: '0.00042 ETH' },
     ]);
   });
 
@@ -210,6 +213,7 @@ describe('buildFeeBreakdown', () => {
     ).toEqual([
       { label: 'Gas limit', value: '21,000' },
       { label: 'Max fee', value: '20 Gwei' },
+      { label: 'Fee cap (most you can pay)', value: '0.00042 ETH' },
     ]);
   });
 
@@ -243,6 +247,7 @@ describe('buildFeeBreakdown', () => {
     ).toEqual([
       { label: 'Gas limit', value: '21,000' },
       { label: 'Max fee', value: '20 Gwei' },
+      { label: 'Fee cap (most you can pay)', value: '0.00042 ETH' },
     ]);
   });
 

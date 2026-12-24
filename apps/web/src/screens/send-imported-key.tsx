@@ -11,7 +11,7 @@
 // EVM address; the screen says so instead of offering chains the
 // key cannot spend on. In devnet mode only Ethereum Sepolia can
 // send, exactly like the phrase wallet.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { amountPasteHandler } from './amount-paste';
 import { EVM_TX_CHAINS } from '../engine/watch-only-families';
@@ -150,6 +150,21 @@ export function SendImportedKeyScreen() {
   const [password, setPassword] = useState('');
   const [result, setResult] = useState<Result | null>(null);
   const [balanceText, setBalanceText] = useState<string>('Loading…');
+
+  // Claim T9a: a review previewed in one mode must never be signed
+  // in the other. Flipping devnet mode clears the preview, intent
+  // and stage back to the form (the network label alone updating
+  // was the bug: a test-mode review could be signed for mainnet).
+  const previousDevnetEnabled = useRef(devnetEnabled);
+  useEffect(() => {
+    if (previousDevnetEnabled.current === devnetEnabled) return;
+    previousDevnetEnabled.current = devnetEnabled;
+    setPreview(null);
+    setIntent(null);
+    setStage('form');
+    setError(null);
+    setPassword('');
+  }, [devnetEnabled]);
 
   // Live native balance for the chosen key on the chosen chain.
   // Honest states only: loading, the figure, or unavailable with the
