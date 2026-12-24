@@ -166,7 +166,7 @@ Android is another builder's workstream, but the guide covers building it: the s
 ### Prompt A3 — Data layer from the export
 
 - **Input:** spec §2.6; the registry export at `registry/chains.json` + `registry/tokens.json`.
-- **Prompt:** "Load chain, RPC, testnet and token data from the Step 1 JSON export (`registry/chains.json` + `registry/tokens.json`: 95 chains, 191 RPCs, 56 testnets, 23 tokens) through the data layer. Never hand-write chain data from the TypeScript files. Know the trap: the copy bundled in the app (`apps/android/app/src/main/assets/registry/`) is stale at 87 chains, 174 RPCs, 4 testnets, 22 tokens, and the generator writes only `registry/` — regenerating does not sync the bundled copy. Syncing it is the Android owner's step; until it lands, state both figures and never claim the app carries 95. Record the bundled-logo gap honestly: 87 chain logos plus 8 token logos are bundled, so 8 chains have no Android logo yet."
+- **Prompt:** "Load chain, RPC, testnet and token data from the Step 1 JSON export (`registry/chains.json` + `registry/tokens.json`: 95 chains, 191 RPCs, 56 testnets, 23 tokens) through the data layer. Never hand-write chain data from the TypeScript files. The Android wallet carries its own chain set (see the canonical merge note at the top and `apps/android/README.md`); it does not bundle this export. "
 - **Expected output:** registry, balances, prices and history over the export, with the bundled-copy figures stated separately from the `registry/` figures.
 - **Gate:** counts match the export they are claimed against (bundled copy and `registry/` named apart); the 8 missing logos are a named gap with a fallback mark, not a crash or a fake logo.
 
