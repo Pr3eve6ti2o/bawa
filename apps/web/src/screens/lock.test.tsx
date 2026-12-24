@@ -290,6 +290,25 @@ describe('lock screen', () => {
     }
   });
 
+  it('shows the NFKD composed-form warning in Advanced, matching create/import (D7)', async () => {
+    setWallet('locked', vi.fn(async () => {}));
+    const mounted = await mountScreen();
+    try {
+      const summary = mounted.div.querySelector('summary');
+      expect(summary?.textContent).toContain('Advanced');
+      expect(mounted.div.textContent).toContain(
+        'composed-form passphrase',
+      );
+      expect(mounted.div.textContent).toContain(
+        'your funds are not lost',
+      );
+      // Still no passphrase field: the warning is copy, not an input.
+      expect(mounted.div.querySelector('#lock-passphrase')).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('shows the no-vault state with create/import links', async () => {
     setWallet('no-vault', async () => {});
     const mounted = await mountScreen();

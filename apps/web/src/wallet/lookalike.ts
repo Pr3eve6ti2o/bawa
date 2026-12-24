@@ -388,6 +388,16 @@ const KIND_PRECEDENCE: Record<KnownKind, number> = {
 };
 
 /**
+ * A known-address label as it reads after "your": the own-wallet
+ * label "My wallet" would give "This is not your My wallet", so a
+ * leading "My " is dropped ("your wallet"). Other labels pass
+ * through unchanged ("your Cold wallet").
+ */
+export function labelAfterYour(label: string): string {
+  return label.replace(/^my\s+/i, '');
+}
+
+/**
  * Decide what an entered address is, against the user's known addresses
  * (own wallets, address book, history counterparties) plus the built-in
  * public labels. `known` must already be filtered to this chain's family;
@@ -465,7 +475,7 @@ export function recogniseAddress(
       state: 'lookalike',
       lookalike: best,
       moreLookalikes: matches.length - 1,
-      headline: `This is not your ${knownLabel}`,
+      headline: `This is not your ${labelAfterYour(knownLabel)}`,
       detail: `Matches ${best.similarity.samePrefix} + ${best.similarity.sameSuffix} characters, ${best.similarity.differing} differ.`,
     };
   }

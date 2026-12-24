@@ -2529,7 +2529,7 @@ describe('send screen lookalike warning (survey Lane 2, Kenning)', () => {
     const mounted = await mountScreen();
     try {
       await enterRecipient(mounted.div, POISONED);
-      await waitForText(mounted.div, 'This is not your My wallet');
+      await waitForText(mounted.div, 'This is not your wallet');
       expect(mounted.div.textContent).toContain('Matches 6 + 4 characters');
       // The full addresses are shown with the differing characters
       // marked, so the check is on the whole address.
@@ -2551,11 +2551,11 @@ describe('send screen lookalike warning (survey Lane 2, Kenning)', () => {
     const mounted = await mountScreen();
     try {
       await enterRecipient(mounted.div, POISONED);
-      await waitForText(mounted.div, 'This is not your My wallet');
+      await waitForText(mounted.div, 'This is not your wallet');
       await click(mounted.div, 'Use My wallet instead');
       const recipient = mounted.div.querySelector('#send-recipient') as HTMLInputElement;
       expect(recipient.value).toBe(FROM);
-      expect(mounted.div.textContent).not.toContain('This is not your My wallet');
+      expect(mounted.div.textContent).not.toContain('This is not your wallet');
     } finally {
       await mounted.cleanup();
     }
@@ -2566,7 +2566,7 @@ describe('send screen lookalike warning (survey Lane 2, Kenning)', () => {
     const mounted = await mountScreen();
     try {
       await enterRecipient(mounted.div, POISONED);
-      await waitForText(mounted.div, 'This is not your My wallet');
+      await waitForText(mounted.div, 'This is not your wallet');
       await click(mounted.div, 'I checked — continue anyway');
       const amount = await waitForInput(mounted.div, '#send-amount');
       await act(async () => {
@@ -2575,7 +2575,7 @@ describe('send screen lookalike warning (survey Lane 2, Kenning)', () => {
       await click(mounted.div, 'Review');
       await waitForText(mounted.div, 'Review your send');
       expect(mounted.div.textContent).toContain('Check the recipient — lookalike address');
-      expect(mounted.div.textContent).toContain('This is not your My wallet');
+      expect(mounted.div.textContent).toContain('This is not your wallet');
     } finally {
       await mounted.cleanup();
     }

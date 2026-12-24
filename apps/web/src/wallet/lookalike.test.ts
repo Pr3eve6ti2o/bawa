@@ -23,6 +23,7 @@ import {
   isDismissedLookalike,
   isDustAmount,
   isLookalike,
+  labelAfterYour,
   readDismissedLookalikes,
   looksLikeAddress,
   recogniseAddress,
@@ -226,6 +227,18 @@ describe('Kenning corpus (17 cases)', () => {
     );
     expect(result.headline).toBe('This is not your Cold wallet');
     expect(result.detail).toBe('Matches 6 + 6 characters, 27 differ.');
+  });
+
+  it('own-wallet label reads "your wallet", never "your My wallet"', () => {
+    const result = recogniseAddress(
+      '0x5aaeb6aaaaaaaaaaaaaaaaaaaaaaaaaaaa1beaed',
+      [{ address: COLD_WALLET, kind: 'mine', label: 'My wallet' }],
+      'evm',
+    );
+    expect(result.state).toBe('lookalike');
+    expect(result.headline).toBe('This is not your wallet');
+    expect(labelAfterYour('My wallet')).toBe('wallet');
+    expect(labelAfterYour('Cold wallet')).toBe('Cold wallet');
   });
 });
 

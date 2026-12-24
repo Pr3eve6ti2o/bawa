@@ -41,6 +41,7 @@ import {
   buildKnownAddresses,
   dismissLookalike,
   findPoisoningDust,
+  labelAfterYour,
   lookalikeFamily,
   looksLikeAddress,
   readDismissedLookalikes,
@@ -3664,7 +3665,11 @@ export function SendScreen() {
                   </p>
                   <p className="break-all">
                     <span className="font-sans text-muted-foreground">
-                      Your {recognition.lookalike.known.label ?? 'known address'}:{' '}
+                      Your{' '}
+                      {labelAfterYour(
+                        recognition.lookalike.known.label ?? 'known address',
+                      )}
+                      :{' '}
                     </span>
                     {recognition.lookalike.knownSpans.map((span, index) => (
                       <span
