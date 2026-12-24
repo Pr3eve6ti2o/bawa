@@ -34,6 +34,7 @@ import {
 } from 'viem';
 import { estimateL1Fee } from 'viem/op-stack';
 import { isRecord } from '../guards';
+import { isUnknownBroadcastOutcome } from '../broadcast-outcome';
 import type { ChainId } from '../../engine/boundary';
 import {
   assertNetworkId,
@@ -1232,7 +1233,16 @@ export function createEvmAdapter(
 
   const runOnHealthyClient = async <T>(
     operation: (client: PublicClient) => Promise<T>,
-    opts: { timeoutMs?: number; firstPaint?: boolean } = {},
+    opts: {
+      timeoutMs?: number;
+      firstPaint?: boolean;
+      // Broadcast only: an earlier endpoint may have accepted the
+      // transaction before its acknowledgement was lost, so an
+      // unknown-outcome failure must never be overwritten by a
+      // later endpoint's clear refusal (that would offer a blind
+      // retry and could pay twice — claim T5).
+      preserveUnknownOutcome?: boolean;
+    } = {},
   ): Promise<{ value: T; source: string }> => {
     const timeoutMs = opts.timeoutMs ?? EVM_READ_TIMEOUT_MS;
     // First paint: one attempt on the pinned (or first) endpoint only.
@@ -1245,6 +1255,7 @@ export function createEvmAdapter(
         ? orderedClients(timeoutMs).slice(0, 1)
         : orderedClients(timeoutMs);
     let lastError: unknown = new Error('No RPC endpoints configured.');
+    let firstUnknownError: unknown = null;
     for (const { client, source, url } of clients) {
       try {
         // Phase 7: skip eth_chainId when this endpoint's chain
@@ -1302,9 +1313,17 @@ export function createEvmAdapter(
         return { value, source };
       } catch (error: unknown) {
         lastError = error;
+        if (
+          opts.preserveUnknownOutcome === true &&
+          firstUnknownError === null &&
+          error instanceof Error &&
+          isUnknownBroadcastOutcome(error.message)
+        ) {
+          firstUnknownError = error;
+        }
       }
     }
-    throw lastError;
+    throw firstUnknownError ?? lastError;
   };
 
   // Batch 1 (enable-all, 2026-12-13): explorer balance read for
@@ -2049,10 +2068,12 @@ export function createEvmAdapter(
       ) {
         throw new Error('Invalid signed transaction: expected 0x hex.');
       }
-      const { value: txHash } = await runOnHealthyClient((client) =>
-        client.sendRawTransaction({
-          serializedTransaction: signedTx as `0x${string}`,
-        }),
+      const { value: txHash } = await runOnHealthyClient(
+        (client) =>
+          client.sendRawTransaction({
+            serializedTransaction: signedTx as `0x${string}`,
+          }),
+        { preserveUnknownOutcome: true },
       );
       return {
         txHash,

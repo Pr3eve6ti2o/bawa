@@ -1243,6 +1243,60 @@ describe('evm adapter — broadcast (send-fix Lane D)', () => {
     });
   });
 
+  it('keeps an earlier timeout as unknown when a later endpoint refuses (T5)', async () => {
+    // Primary accepts-or-not then the acknowledgement is lost
+    // (timeout); the backup clearly refuses. The broadcast outcome
+    // is still unknown — surfacing only the refusal would offer a
+    // blind retry and could pay twice.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as {
+          id?: unknown;
+          method?: string;
+        };
+        if (body.method === 'eth_sendRawTransaction') {
+          if (url.startsWith('https://bsc-primary.invalid')) {
+            throw new Error('Request timed out.');
+          }
+          const payload = {
+            jsonrpc: '2.0',
+            id: body.id ?? 1,
+            error: {
+              code: -32000,
+              message: 'insufficient funds for gas * price + value',
+            },
+          };
+          return {
+            ok: true,
+            status: 200,
+            headers: new Headers({ 'Content-Type': 'application/json' }),
+            json: async () => payload,
+            text: async () => JSON.stringify(payload),
+          };
+        }
+        const payload = {
+          jsonrpc: '2.0',
+          id: body.id ?? 1,
+          result: '0x38',
+        };
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers({ 'Content-Type': 'application/json' }),
+          json: async () => payload,
+          text: async () => JSON.stringify(payload),
+        };
+      }),
+    );
+    const adapter = createEvmAdapter(BSC, {
+      rpcUrls: ['https://bsc-primary.invalid', 'https://bsc-backup.invalid'],
+    });
+    await expect(adapter.broadcast('0x02f801')).rejects.toThrow(
+      /timed out/i,
+    );
+  });
+
   it('throws a node rejection through', async () => {
     const adapter = createEvmAdapter(BSC, {
       client: mockClient({
