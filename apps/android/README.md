@@ -27,8 +27,7 @@ with the web registry counts.
 
 ## Stack
 
-Kotlin 2.0.21, AGP 8.9.3, Gradle wrapper 8.11.1, Compose BOM 2024.12.01
-+ Material3, compile/target SDK 36, minSdk 26, Java/Kotlin target 17.
+Kotlin 2.0.21, AGP 8.9.3, Gradle wrapper 8.11.1, Compose BOM 2024.12.01 with Material3, compile/target SDK 36, minSdk 26, Java/Kotlin target 17.
 Room 2.6.1 (schema v9 exported), WorkManager, OkHttp 4.12,
 kotlinx-serialization/coroutines, Coil, CameraX + ML Kit barcode
 (the one non-OSS runtime dependency, on-device SDK terms), ZXing +
