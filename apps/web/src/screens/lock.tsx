@@ -13,7 +13,10 @@ import {
   Disclosure,
   useCapsLockWarning,
 } from "../ui/components/patterns";
-import { PASSPHRASE_NFKD_MIGRATION_WARNING } from "../wallet/passphrase";
+import {
+  isPassphraseUsed,
+  PASSPHRASE_NFKD_MIGRATION_WARNING,
+} from "../wallet/passphrase";
 import { useHideOnLeave } from "../ui/components/use-hide-on-leave";
 import {
   humanReasonMessage,
@@ -179,6 +182,12 @@ export function LockScreen() {
   const navigate = useNavigate();
 
   const [password, setPassword] = useState("");
+  const [passphrase, setPassphrase] = useState("");
+  // A passphrase wallet cannot unlock without its passphrase:
+  // unlockVault throws when the flag is set and none is sent, so
+  // the field must be here (it was missing — passphrase wallets
+  // were locked out). The flag is non-secret metadata.
+  const passphraseUsed = isPassphraseUsed();
   // Deep Audit 2 (C U1): show/hide toggle for the unlock password,
   // so a mistyped password can be checked before submitting (the
   // API key section already has this pattern).
@@ -207,6 +216,26 @@ export function LockScreen() {
     );
   }, [location.search, location.state]);
 
+
+  const passphraseField = passphraseUsed ? (
+    <div style={{ display: "grid", gap: "0.5rem" }}>
+      <Label htmlFor="lock-passphrase">Passphrase (25th word)</Label>
+      <Input
+        id="lock-passphrase"
+        name="passphrase"
+        type="password"
+        autoComplete="off"
+        value={passphrase}
+        onChange={(event) => {
+          setPassphrase(event.currentTarget.value);
+          setError(null);
+        }}
+        disabled={isUnlocking}
+        required
+      />
+    </div>
+  ) : null;
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isUnlocking || noVault) return;
@@ -217,9 +246,9 @@ export function LockScreen() {
     try {
       // A passwordless vault opens with the empty password; a password
       // vault with the typed one.
-      const result: unknown = await unlockVault(
-        noPassword ? "" : password,
-      );
+      const result: unknown = passphraseUsed
+        ? await unlockVault(noPassword ? "" : password, passphrase)
+        : await unlockVault(noPassword ? "" : password);
 
       if (
         result === false ||
@@ -241,6 +270,7 @@ export function LockScreen() {
     } catch (failure) {
       setError(vaultErrorMessage(failure));
       setPassword("");
+      setPassphrase("");
     } finally {
       setIsUnlocking(false);
     }
@@ -305,6 +335,8 @@ export function LockScreen() {
                 style={{ display: "grid", gap: "1.25rem" }}
               >
                 {error !== null && <UnlockError message={error} />}
+
+                {passphraseField}
 
                 <PassphraseMigrationNote />
 
@@ -409,6 +441,8 @@ export function LockScreen() {
                   </p>
                 )}
                 {error !== null && <UnlockError message={error} />}
+
+                {passphraseField}
 
                 <PassphraseMigrationNote />
 
