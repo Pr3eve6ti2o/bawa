@@ -782,6 +782,7 @@ function AppLayout() {
   // /send keeps pb-24 too since the B1 fix (2026-12-10), so the
   // padding half does NOT extend — only the footer-hiding and
   // nav-fix halves do.
+  const isWelcomeHomeRoute = pathname === '/' && vaultState === 'no-vault' && !hasWatchAddresses;
   const isShortPageRoute =
     pathname === '/welcome' ||
     pathname === '/address-book' ||
@@ -811,7 +812,7 @@ function AppLayout() {
   // + short pages) take the pb-6 padding half. Every other
   // chrome-fit route keeps pb-24 so its last content clears the
   // fixed nav at max scroll.
-  const isFitPaddingRoute = isReceiveRoute || isShortPageRoute;
+  const isFitPaddingRoute = isReceiveRoute || isShortPageRoute || isWelcomeHomeRoute;
   // The outlet wrapper class for this route (see outletWrapperClass):
   // null when the screen renders directly in <main>, otherwise the
   // 480px phone cap that widens at desktop: for the task screens.

@@ -14,7 +14,7 @@ export function WelcomeScreen() {
   return (
     <section
       aria-labelledby="welcome-title"
-      className="mx-auto flex w-full max-w-[480px] flex-col gap-6 pt-[clamp(2.5rem,10vh,6rem)] max-desktop:pb-24"
+      className="mx-auto flex min-h-[calc(100dvh-16rem)] w-full max-w-[480px] flex-col justify-end gap-6 pb-2 desktop:min-h-[calc(100dvh-12rem)] desktop:justify-center desktop:pb-0"
     >
       <div className="space-y-2 pt-4">
         <h1
