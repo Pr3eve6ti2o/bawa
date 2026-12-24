@@ -1231,6 +1231,28 @@ export const secretAllowlist = [
     pattern: 2,
     line: 'passphrase = \'\',',
   },
+  // apps/web/src/wallet/recovery-rehearsal.test.ts (pattern 2)
+  // CI lane A (2026-12-24): the four VARIANTS rows. The values are
+  // the empty string or the disposable REHEARSAL_PASSPHRASE test
+  // constant (test-only, never for funds) -- never a literal secret.
+  // Exact trimmed lines only; one entry covers both identical
+  // REHEARSAL_PASSPHRASE rows. A literal value on any other line
+  // still fails the gate. The scanner is not weakened.
+  {
+    file: 'apps/web/src/wallet/recovery-rehearsal.test.ts',
+    pattern: 2,
+    line: '{ name: \'no password, no passphrase\', password: \'\', passphrase: \'\' },',
+  },
+  {
+    file: 'apps/web/src/wallet/recovery-rehearsal.test.ts',
+    pattern: 2,
+    line: 'passphrase: \'\',',
+  },
+  {
+    file: 'apps/web/src/wallet/recovery-rehearsal.test.ts',
+    pattern: 2,
+    line: 'passphrase: REHEARSAL_PASSPHRASE,',
+  },
   // apps/web/src/wallet/send.test.ts (pattern 2)
   {
     file: 'apps/web/src/wallet/send.test.ts',

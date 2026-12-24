@@ -66,12 +66,9 @@ MACHINE_ALLOWLIST = {
         # Node 22 toolchain location on the named build VM.
         "/home/boxd/node22",
     ],
-    # Dated lane provenance for a past external review.
-    "docs/CAPABILITY-MAP.md": ["/home/boxd/workspace/bawa-dx/"],
     # The tools page documents this machine's installs by design.
     "docs/TOOLS.md": ["/home/boxd/"],
     "docs/wallet-build-skill/process.md": ["/home/boxd/Android/Sdk"],
-    "docs/wallet-build-skill/status.md": ["/home/boxd/workspace/android-tooling/"],
 }
 
 # Backticked repo paths that legitimately do not exist in a
