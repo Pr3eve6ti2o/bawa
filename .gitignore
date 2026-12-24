@@ -2,6 +2,9 @@
 # apps/android/.gitignore already cover their own trees; the root
 # entries catch stray top-level build outputs and logs anywhere).
 dist/
+# Vendored bigint-buffer ships only dist/ (file: dependency) — keep it.
+!packages/bigint-buffer/dist/
+!packages/bigint-buffer/dist/**
 build/
 *.log
 

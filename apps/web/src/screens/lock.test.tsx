@@ -260,21 +260,24 @@ describe('lock screen', () => {
     }
   });
 
-  it('shows a single password option and no passphrase field', async () => {
+  it('asks for the passphrase and sends it for a passphrase wallet', async () => {
     const unlockVault = vi.fn(async () => {});
     setWallet('locked', unlockVault);
     setPassphraseUsed(true);
     const mounted = await mountScreen();
     try {
-      // U2b (§5.9): the Unlock page is a single password option only —
-      // no BIP-39 passphrase field, even for a wallet created with one.
-      expect(mounted.div.querySelector('#lock-passphrase')).toBeNull();
+      // unlockVault throws when a passphrase wallet sends none, so
+      // the field must exist and its value must be passed through.
+      const passphrase = mounted.div.querySelector(
+        '#lock-passphrase',
+      ) as HTMLInputElement;
+      expect(passphrase).not.toBeNull();
       const password = mounted.div.querySelector(
         '#lock-password',
       ) as HTMLInputElement;
-      expect(password).not.toBeNull();
       await act(async () => {
         setInputValue(password, 'correct horse');
+        setInputValue(passphrase, 'extra words');
       });
       const button = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Unlock',
@@ -282,11 +285,25 @@ describe('lock screen', () => {
       await act(async () => {
         button.click();
       });
-      expect(unlockVault).toHaveBeenCalledWith('correct horse');
+      expect(unlockVault).toHaveBeenCalledWith(
+        'correct horse',
+        'extra words',
+      );
       expect(mounted.div.textContent).toContain('Dashboard marker');
     } finally {
       await mounted.cleanup();
       setPassphraseUsed(false);
+    }
+  });
+
+  it('shows no passphrase field for a wallet without one', async () => {
+    setWallet('locked', vi.fn(async () => {}));
+    setPassphraseUsed(false);
+    const mounted = await mountScreen();
+    try {
+      expect(mounted.div.querySelector('#lock-passphrase')).toBeNull();
+    } finally {
+      await mounted.cleanup();
     }
   });
 
