@@ -474,7 +474,7 @@ describe('payer page', () => {
     }
   });
 
-  it('watches SPL token payments through the confirmed token balance', async () => {
+  it('watches SPL token payments through the token balance, detected never Paid', async () => {
     const exp = Math.floor(Date.now() / 1000) + 1800;
     const link =
       `/pay?chain=sol&to=${SOL_ADDRESS}&amount=25&token=${USDC_SOL}` +
@@ -495,8 +495,11 @@ describe('payer page', () => {
     } as never);
     const { cleanup } = await mount(link);
     try {
-      expect(document.body.textContent).toContain('Paid');
-      // Balance-watched completion is final too: no QR, no second payment.
+      // Balance detection is not confirmation: never Paid, the
+      // merchant must verify on-chain. No QR either — a second
+      // payment must not be invited while detection stands.
+      expect(document.body.textContent).toContain('Detected — verify on-chain');
+      expect(document.body.textContent).not.toContain('Paid 25');
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
       expect(vi.mocked(fetchTokenBalance)).toHaveBeenCalledWith({
         chain: 'sol',
@@ -510,7 +513,7 @@ describe('payer page', () => {
     }
   });
 
-  it('links the address on the explorer when the balance watch completes (1B-F36)', async () => {
+  it('links the address on the explorer when the balance watch detects (1B-F36)', async () => {
     const exp = Math.floor(Date.now() / 1000) + 1800;
     const link =
       `/pay?chain=sol&to=${SOL_ADDRESS}&amount=25&token=${USDC_SOL}` +
@@ -531,7 +534,7 @@ describe('payer page', () => {
     } as never);
     const { cleanup } = await mount(link);
     try {
-      expect(document.body.textContent).toContain('Paid');
+      expect(document.body.textContent).toContain('Detected — verify on-chain');
       // The balance watch has no transaction hash, so there is no
       // transaction link — the address itself must link out.
       const explorerLink = document.body.querySelector(
@@ -1495,17 +1498,18 @@ describe('iter9 A5/B-04 (preview)', () => {
       `&dec=6&sym=USDC&label=SOL%20USDC%20payment&exp=${exp}&id=iter9-a5`;
   };
 
-  it('A5: merchant collecting a paid balance-watch invoice keeps Paid, no QR', async () => {
+  it('A5: merchant collecting a detected balance-watch invoice keeps Detected, no QR', async () => {
     vi.mocked(fetchTokenBalance).mockResolvedValue(solBalance('25000000'));
     const { cleanup } = await mount(solLink());
     try {
-      expect(document.body.textContent).toContain('Paid');
+      expect(document.body.textContent).toContain('Detected — verify on-chain');
       // Merchant sweeps: balance drops to zero, page re-polls.
+      // The peak latch keeps the detection standing (never Paid).
       vi.mocked(fetchTokenBalance).mockResolvedValue(solBalance('0'));
       await act(async () => {
         await vi.advanceTimersByTimeAsync(10_000);
       });
-      expect(document.body.textContent).toContain('Paid');
+      expect(document.body.textContent).toContain('Detected — verify on-chain');
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
     } finally {
       await cleanup();

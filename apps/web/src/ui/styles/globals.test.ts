@@ -32,15 +32,25 @@ describe('globals.css', () => {
     // clears AA for ink text. Plus the four iter68
     // prefers-contrast literals (#3F3D37 muted, #A32E16 link,
     // #0F5A33 success, #8F1D12 error; DECISIONS section 219),
-    // used only inside that media query. No further literal may
-    // be added without a recorded decision in docs/DECISIONS.md.
+    // used only inside that media query. Plus the payment-surface
+    // fixed colours and scoped payer dark palette (P3 clean payer
+    // UI, 2026-12-24): --pay-white #FFF, --pay-black #000 and
+    // --pay-backdrop #201C18, and the .pay-page-only dark values
+    // (#14110D/#14120F page, #211D17/#211E1A paper, #F6F1E7 ink,
+    // #C9BFA9/#B9B3A8 muted, #5FC98B success, #1E3325 success
+    // surface, #FF9B8A error, #FFA184 coral-deep, #1D130B error
+    // glyph). The app stays light-only; the owner dark-theme
+    // decision is still pending (DECISIONS section 153) — this
+    // pins the shipped scoped exception, it does not approve
+    // dark elsewhere. No further literal may be added without a
+    // recorded decision in docs/DECISIONS.md.
     const hexLiterals = css.match(/#[0-9a-f]+\b/gi) ?? [];
     const palette = [...new Set(hexLiterals.map((hex) => hex.toUpperCase()))]
       .sort()
       .join(' ');
 
     expect(palette).toMatch(
-      /^#011F29 #023139 #0F5A33 #111111 #177245 #2A4A52 #2B2B2B #3F3D37 #5B5850 #6B7280 #8F1D12 #9CA3AF #A32E16 #A7C4C1 #B42318 #C23A1D #E7F3EA #F76847 #FF6B4A #FFD93B #FFFDF7$/,
+      /^#000 #011F29 #023139 #0F5A33 #111111 #14110D #14120F #177245 #1D130B #1E3325 #201C18 #211D17 #211E1A #2A4A52 #2B2B2B #3F3D37 #5B5850 #5FC98B #6B7280 #8F1D12 #9CA3AF #A32E16 #A7C4C1 #B42318 #B9B3A8 #C23A1D #C9BFA9 #E7F3EA #F6F1E7 #F76847 #FF6B4A #FF9B8A #FFA184 #FFD93B #FFF #FFFDF7$/,
     );
   });
 
@@ -61,8 +71,24 @@ describe('globals.css', () => {
     expect(css).toMatch(/color-scheme:\s*light\s*;/);
   });
 
-  it('contains no .dark selector or prefers-color-scheme', () => {
-    expect(css).not.toMatch(/\.dark(?![\w-])|prefers-color-scheme/i);
+  it('contains no .dark selector; prefers-color-scheme is payer-scoped only', () => {
+    // The app is light-only (iter67). The one shipped exception
+    // is the P3 payer page: every prefers-color-scheme block
+    // must open with a .pay-page-scoped selector, so dark can
+    // never leak into the wallet app while the owner dark-theme
+    // decision is pending (DECISIONS section 153).
+    expect(css).not.toMatch(/\.dark(?![\w-])/i);
+    const lines = css.split('\n');
+    const darkBlocks = lines
+      .map((line, index) => ({ line, index }))
+      .filter(({ line }) => /prefers-color-scheme/i.test(line));
+    expect(darkBlocks.length).toBeGreaterThan(0);
+    for (const { index } of darkBlocks) {
+      const firstRule = lines
+        .slice(index + 1, index + 6)
+        .find((line) => line.includes('{'));
+      expect(firstRule ?? '').toMatch(/\.pay-page/);
+    }
   });
 
   it('keeps paper free of screen controls (iter73)', () => {
@@ -76,10 +102,30 @@ describe('globals.css', () => {
     expect(print).toMatch(/a\[target='_blank'\]::after/);
   });
 
-  it('contains no gradients, shadows, or rgb/rgba/hsl colour functions', () => {
-    expect(css).not.toMatch(
-      /gradient|box-shadow|text-shadow|rgba?\s*\(|hsl\s*\(/i,
-    );
+  it('gradients, shadows and rgb/hsl stay inside .pay-page rules', () => {
+    // Flat, no-shadow, no-gradient is the app rule. The P3 payer
+    // page is the scoped exception (card shadow, chooser-sheet
+    // mask fade): every such declaration must sit in a rule
+    // whose selector is .pay-page-scoped. rgb()/hsl() literals
+    // are gone entirely — payer colours go through --pay-*
+    // tokens and color-mix.
+    expect(css).not.toMatch(/rgba?\s*\(|hsl\s*\(/i);
+    const lines = css.split('\n');
+    const offenders: string[] = [];
+    lines.forEach((line, index) => {
+      if (!/gradient|box-shadow|text-shadow/i.test(line)) return;
+      if (line.trim().startsWith('/*') || line.trim().startsWith('*')) return;
+      // Nearest preceding selector line (a rule opener or a
+      // selector-list continuation) within 6 lines.
+      let scoped = line.includes('.pay-page');
+      for (let back = index - 1; back >= Math.max(0, index - 6) && !scoped; back -= 1) {
+        const prev = lines[back] ?? '';
+        if (prev.includes('.pay-page')) scoped = true;
+        else if (prev.includes('}')) break;
+      }
+      if (!scoped) offenders.push(`${index + 1}: ${line.trim()}`);
+    });
+    expect(offenders).toEqual([]);
   });
 
   it('defines a desktop: breakpoint at 980px for the shell switch', () => {

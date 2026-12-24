@@ -560,6 +560,8 @@ describe('secret-scan (F-25/26)', () => {
     write(root, 'apps/web/src/wallet/send.ts', '        privateKey: [],\n        privateKey: [keyBytes],\n        privateKey: keyBytes,\n        privateKey: seed,\n    mnemonic: string,\n    passphrase: string,\n');
     write(root, 'apps/web/src/wallet/core.ts', '    mnemonic: string,\n    passphrase = \'\',\n');
     write(root, 'apps/web/src/wallet/stonfi-signing.ts', '    mnemonic: string,\n    passphrase: string,\n    privateKey: seed,\n');
+    write(root, 'apps/web/src/wallet/payment-link-signing.ts', '  seed: Uint8Array,\n');
+    write(root, 'apps/web/src/wallet/stonfi-signing.test.ts', '  mnemonic: string,\n  passphrase: string,\n');
     write(root, 'apps/web/src/wallet/bip39-validation.ts', '  mnemonic: string;\n  passphrase: string;\n');
     // Pattern 4: the published Trezor vector entropy / seed hex.
     // Built by concatenation in 32-char pieces: written out in full,
@@ -579,6 +581,8 @@ describe('secret-scan (F-25/26)', () => {
     // trip the gate it is testing.
     write(root, 'apps/web/src/wallet/send.ts', '    private' + 'Key: "1111111111111111111111111111111111111111111111111111111111111111",\n');
     write(root, 'apps/web/src/wallet/core.ts', '    mnemonic = "hunter2 hunter2 hunter2 hunter2"\n');
+    write(root, 'apps/web/src/wallet/payment-link-signing.ts', '  seed = "hunter2 hunter2 hunter2 hunter2"\n');
+    write(root, 'apps/web/src/wallet/stonfi-signing.test.ts', '  mnemonic = "hunter2 hunter2 hunter2 hunter2"\n');
     write(root, 'apps/web/src/wallet/bip39-vectors.test.ts', '      seedHex: "' + 'a'.repeat(128) + '",\n');
     write(root, 'apps/web/src/wallet/bip39-oracle.test.ts', '    entropy: "' + 'b'.repeat(64) + '",\n');
     assert.equal(secretScan(root), false, 'a literal secret must fail in each previously exempted file');

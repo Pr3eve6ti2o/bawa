@@ -218,6 +218,7 @@ export function PaymentStatusPill({
   status,
   paidLate = false,
   paidLateObserved = false,
+  balanceDetected = false,
   tone = 'light',
   failedAttempt = false,
 }: {
@@ -233,12 +234,14 @@ export function PaymentStatusPill({
    * not plain "Paid" while summary/invoice name it. */
   paidLate?: boolean;
   paidLateObserved?: boolean;
+  /** Balance-detected settling reads "verify on-chain", never Paid. */
+  balanceDetected?: boolean;
 }) {
   const failedHeadline = failedAttempt && status === 'pending';
   const pill = {
     label: failedHeadline
       ? 'Payment failed'
-      : paymentStatusLabel(status, paidLate, paidLateObserved),
+      : paymentStatusLabel(status, paidLate, paidLateObserved, balanceDetected),
     className: failedHeadline
       ? 'text-muted-foreground'
       : tone === 'dark' && status === 'expired'
@@ -276,11 +279,13 @@ export function PaymentBrandRow({
   failedAttempt = false,
   paidLate = false,
   paidLateObserved = false,
+  balanceDetected = false,
 }: {
   status?: PaymentStatus;
   failedAttempt?: boolean;
   paidLate?: boolean;
   paidLateObserved?: boolean;
+  balanceDetected?: boolean;
 }) {
   return (
     <div className="pay-brandrow flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-ink/[0.13] pb-3">
@@ -289,7 +294,7 @@ export function PaymentBrandRow({
         Bawa
       </p>
       {status !== undefined && (
-        <PaymentStatusPill status={status} failedAttempt={failedAttempt} paidLate={paidLate} paidLateObserved={paidLateObserved} />
+        <PaymentStatusPill status={status} failedAttempt={failedAttempt} paidLate={paidLate} paidLateObserved={paidLateObserved} balanceDetected={balanceDetected} />
       )}
     </div>
   );
@@ -379,6 +384,7 @@ function stepperSteps(
   failedAttempt = false,
   paidLate = false,
   paidLateObserved = false,
+  balanceDetected = false,
 ): readonly string[] {
   return [
     // Iter33: the step the payment stopped on names what
@@ -391,16 +397,18 @@ function stepperSteps(
     status === 'partial' || expiredPartial ? 'Partially paid' : 'Detected',
     // B-14: a confirmed part payment's next step is sending the
     // rest, not "Confirming" — the axes are amount, then proof.
-    status === 'partial' ? 'Send rest' : 'Confirming',
+    status === 'partial' ? 'Send rest' : balanceDetected ? 'Verify on-chain' : 'Confirming',
     // Iter38: the stepper is the one status surface (header pill
     // removed), so the last step names overpayment itself.
     status === 'overpaid'
       ? 'Overpaid'
-      : paidLateObserved
-        ? 'Paid (seen after expiry)'
-        : paidLate
-          ? 'Paid (after expiry)'
-          : 'Paid',
+      : balanceDetected && status === 'settling'
+        ? 'Merchant verifies'
+        : paidLateObserved
+          ? 'Paid (seen after expiry)'
+          : paidLate
+            ? 'Paid (after expiry)'
+            : 'Paid',
   ];
 }
 
@@ -430,11 +438,13 @@ export function PaymentStepper({
   failedAttempt = false,
   paidLate = false,
   paidLateObserved = false,
+  balanceDetected = false,
 }: {
   status: PaymentStatus;
   failedAttempt?: boolean;
   paidLate?: boolean;
   paidLateObserved?: boolean;
+  balanceDetected?: boolean;
   /** B-13: some payment arrived (expired part-payment). */
   receivedPartial?: boolean;
   /** Iter21: 'dark' when the stepper sits on the ink hero. */
@@ -442,7 +452,7 @@ export function PaymentStepper({
 }) {
   void tone;
   const expiredPartial = status === 'expired' && receivedPartial;
-  const steps = stepperSteps(status, expiredPartial, failedAttempt, paidLate, paidLateObserved);
+  const steps = stepperSteps(status, expiredPartial, failedAttempt, paidLate, paidLateObserved, balanceDetected);
   const current = stepperIndex(status, expiredPartial);
   const expired = status === 'expired';
   // B-14: one sr-only progress sentence; the visual list is
@@ -1004,7 +1014,7 @@ export function PrintInvoiceDocument({ invoice }: { invoice: PaymentInvoice }) {
           )}
         </PrintRow>
         {invoice.amountPaidText !== null && (
-          <PrintRow term="Paid">{invoice.amountPaidText}</PrintRow>
+          <PrintRow term={invoice.balanceDetected ? 'Detected' : 'Paid'}>{invoice.amountPaidText}</PrintRow>
         )}
         {invoice.amountRemainingText !== null && (
           <PrintRow term="Remaining">{invoice.amountRemainingText}</PrintRow>
@@ -1293,6 +1303,7 @@ export function InvoiceCard({
             status={invoice.status}
             paidLate={invoice.paidLate ?? false}
             paidLateObserved={invoice.paidLateObserved ?? false}
+            balanceDetected={invoice.balanceDetected ?? false}
           />
         ) : null}
       </div>
@@ -1406,7 +1417,7 @@ export function InvoiceCard({
             unlike overpaid's Paid row. The record carries the
             figures; copy/download text is unchanged. */}
         {(!summaryOnly || invoice.status === 'overpaid' || invoice.status === 'expired' || (invoice.status === 'completed' && paidHuman !== dueHuman)) && paidHuman !== null && (
-          <InvoiceRow term={summaryOnly ? 'Received' : 'Paid'}>{paidHuman}</InvoiceRow>
+          <InvoiceRow term={summaryOnly ? 'Received' : invoice.balanceDetected ? 'Detected' : 'Paid'}>{paidHuman}</InvoiceRow>
         )}
         {(!summaryOnly || invoice.status === 'expired') && remainingHuman !== null && (
           <InvoiceRow term="Remaining">{remainingHuman}</InvoiceRow>

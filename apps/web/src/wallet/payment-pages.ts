@@ -1141,6 +1141,15 @@ export interface PaymentIncomingTx {
   explorerUrl: string | null;
   /** Unix epoch milliseconds, or null when unknown. */
   timestamp: number | null;
+  /**
+   * How this row was detected. 'balance' = inferred from the
+   * address token balance (SPL / Jetton / TRC-20 watch): there is
+   * no transaction, hash or timestamp behind it, so it is
+   * detection, never confirmation — derivePaymentStatus never
+   * completes a payment on a balance-detected row, whatever its
+   * adapter status says. Absent = a transaction-history row.
+   */
+  detection?: 'balance' | 'transaction';
 }
 
 /**
@@ -1282,6 +1291,15 @@ export interface PaymentStatusResult {
    * A manual Return button on a confirmed payment is separate.
    */
   autoRedirectAllowed: boolean;
+  /**
+   * True when any counted transfer was detected from the address
+   * balance rather than seen as a transaction (SPL / Jetton /
+   * TRC-20 token watch). Such a payment is never completed or
+   * overpaid here and never auto-redirects: the page shows
+   * "Detected — verify on-chain" and the merchant verifies
+   * before fulfilling (README payment section).
+   */
+  balanceDetected: boolean;
 }
 
 function addBaseUnits(a: string, b: string): string {
@@ -1337,8 +1355,12 @@ export function paymentSetTxs(
  * fall-back to the adapter's any-depth `status === 'confirmed'` —
  * so no paid state, and no paid return, before confirmation. The
  * adapter status rules only where no verdict can exist: a chain
- * with no chain view, or a hash-less balance-watch row (timestamp
- * null, never a synthetic one). Omitting `verdicts` entirely is the
+ * with no chain view. A balance-detected row (SPL / Jetton /
+ * TRC-20 token watch — no hash, no timestamp, never a synthetic
+ * one) is detection, not confirmation: it can make a payment
+ * partial or settling, never completed/overpaid, and never
+ * auto-redirects, whatever status the watcher stamped on it.
+ * Omitting `verdicts` entirely is the
  * preliminary/counting call only; it must not render a paid state.
  *
  * D3: confirmation is judged on the PAYMENT SET only — the counted
@@ -1560,9 +1582,24 @@ export function derivePaymentStatus(
     params.chain === 'trx' ||
     params.chain === 'ton' ||
     CHAINS[params.chain].evmChainId !== null;
+  // Balance detection is not confirmation (README: balance-
+  // detected SPL / Jetton / TRC-20 token payments are never
+  // marked complete). The explicit provenance flag rules; the
+  // shape check is the fail-closed backstop for a caller that
+  // forgets it — a token row with no hash and no timestamp can
+  // only have come from a balance read. A hash-less NATIVE row
+  // with a timestamp (Aptos history) is a transaction row and
+  // keeps the adapter-status rule below.
+  const isBalanceDetected = (tx: PaymentIncomingTx): boolean =>
+    tx.detection === 'balance' ||
+    (params.tokenContract !== undefined &&
+      tx.hash === '' &&
+      tx.timestamp === null);
+  const balanceDetected = counted.some(isBalanceDetected);
   const allConfirmed =
     paymentSet.length > 0 &&
     paymentSet.every((tx) => {
+      if (isBalanceDetected(tx)) return false;
       if (verdicts !== undefined && chainViewRequired && tx.hash !== '') {
         const verdict = verdicts.get(paymentTxHashKey(tx.hash));
         return (
@@ -1622,7 +1659,7 @@ export function derivePaymentStatus(
     !unknownAge &&
     allConfirmed &&
     (status === 'completed' || status === 'overpaid');
-  return { status, receivedBaseUnits: received, expectedBaseUnits: expected, remainingBaseUnits: remaining, completingTx, countedTxs: counted, paidLate, paidLateObserved, receivedLate, withinTolerance, earlierTxs, failedTxs, unknownAge, autoRedirectAllowed };
+  return { status, receivedBaseUnits: received, expectedBaseUnits: expected, remainingBaseUnits: remaining, completingTx, countedTxs: counted, paidLate, paidLateObserved, receivedLate, withinTolerance, earlierTxs, failedTxs, unknownAge, autoRedirectAllowed, balanceDetected };
 }
 
 // --- Merchant records (localStorage, payment details only) ---------------
@@ -3294,6 +3331,8 @@ export interface PaymentInvoice {
   /** A15: late flags so the invoice pill matches statusText. */
   paidLate?: boolean;
   paidLateObserved?: boolean;
+  /** Balance-detected (never confirmed here) so the pill matches statusText. */
+  balanceDetected?: boolean;
   /** A16: tolerance completion explained, e.g. short-by amount. */
   toleranceNote?: string | null;
   /** A18: when the status was last checked, for copy/print. */
@@ -3311,6 +3350,7 @@ export function paymentStatusLabel(
   status: PaymentStatus,
   paidLate = false,
   paidLateObserved = false,
+  balanceDetected = false,
 ): string {
   switch (status) {
     case 'pending':
@@ -3318,7 +3358,12 @@ export function paymentStatusLabel(
     case 'partial':
       return 'Partially paid';
     case 'settling':
-      return 'Detected \u2014 confirming';
+      // A balance-detected payment will never confirm on this
+      // page — "confirming" would promise a Paid state that
+      // must not come. Name the merchant's verification step.
+      return balanceDetected
+        ? 'Detected \u2014 verify on-chain'
+        : 'Detected \u2014 confirming';
     case 'completed':
       // A15: observed-late (balance watch, no timestamp) is
       // named as seen, not asserted as paid late.
@@ -3344,8 +3389,9 @@ export function paymentStatusText(
   status: PaymentStatus,
   paidLate = false,
   paidLateObserved = false,
+  balanceDetected = false,
 ): string {
-  return paymentStatusLabel(status, paidLate, paidLateObserved);
+  return paymentStatusLabel(status, paidLate, paidLateObserved, balanceDetected);
 }
 
 /** B-12: wall-clock expiry time (HH:MM, payer's timezone). */
@@ -3395,6 +3441,7 @@ export function buildPaymentInvoice(args: {
   devnet?: boolean;
   paidLate?: boolean;
   paidLateObserved?: boolean;
+  balanceDetected?: boolean;
   /** A16: completion relied on tolerance; shortText names the gap. */
   withinTolerance?: boolean;
   toleranceShortText?: string | null;
@@ -3472,9 +3519,11 @@ export function buildPaymentInvoice(args: {
       args.status,
       args.paidLate ?? false,
       args.paidLateObserved ?? false,
+      args.balanceDetected ?? false,
     ),
     paidLate: args.paidLate ?? false,
     paidLateObserved: args.paidLateObserved ?? false,
+    balanceDetected: args.balanceDetected ?? false,
     toleranceNote:
       args.withinTolerance === true
         ? `Counted as paid in full within the merchant tolerance${
@@ -3562,7 +3611,8 @@ export function paymentInvoiceInstruction(invoice: PaymentInvoice): string {
     invoice.statusText === 'Partially paid';
   if (!payable) {
     return invoice.status === 'settling' ||
-      invoice.statusText === 'Detected — confirming'
+      invoice.statusText === 'Detected — confirming' ||
+      invoice.statusText === 'Detected — verify on-chain'
       ? 'Payment detected — do not resend.'
       : 'Do not send more to this address.';
   }
@@ -3609,7 +3659,7 @@ export function formatPaymentInvoiceText(invoice: PaymentInvoice): string {
     lines.push(`Status as of: ${invoice.statusAsOfText}`);
   }
   lines.push(paymentInvoiceInstruction(invoice));
-  if (invoice.amountPaidText !== null) lines.push(`Paid: ${invoice.amountPaidText}`);
+  if (invoice.amountPaidText !== null) lines.push(`${invoice.balanceDetected ? 'Detected' : 'Paid'}: ${invoice.amountPaidText}`);
   if (invoice.amountRemainingText !== null) {
     lines.push(`Remaining: ${invoice.amountRemainingText}`);
   }

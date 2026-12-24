@@ -477,6 +477,7 @@ export function MultiPayerPage({
   // B-02/B-03: see single page — status mirror for the poll
   // budget, summary heading for focus rescue on transitions.
   const statusKindRef = useRef<string>('pending');
+  const balanceDetectedRef = useRef(false);
   const statusHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const prevStatusKindRef = useRef<string | null>(null);
   const hadFocusRef = useRef(false);
@@ -685,8 +686,10 @@ export function MultiPayerPage({
               }
             } else {
               // SPL / Jetton / TRC-20: no token-transfer history exists,
-              // so watch the confirmed token balance of the fresh address.
-              // The address starts at zero, so any balance is this payment.
+              // so watch the token balance of the fresh address. The
+              // address starts at zero, so any balance is this payment
+              // detected — not confirmed; the core never completes a
+              // payment on a balance-detected row (see single page).
               // (Devnet token options on these chains never resolve —
               // their balance watch reads mainnet — so this is mainnet only.)
               const result = await fetchTokenBalance({
@@ -718,7 +721,8 @@ export function MultiPayerPage({
                       tokenContract: selected.tokenContract,
                       recipient: selected.address,
                       amountBaseUnits: peakBalance,
-                      status: 'confirmed',
+                      status: 'pending',
+                      detection: 'balance',
                       confirmations: null,
                       blockHeight: null,
                       feeBaseUnits: null,
@@ -941,6 +945,7 @@ export function MultiPayerPage({
         // closed as unknown age.
         unknownAge: !isKnownCreatedAtMs(params.createdAtMs),
         autoRedirectAllowed: false,
+        balanceDetected: false,
       } satisfies PaymentStatusResult;
     }
     return derivePaymentStatus(
@@ -977,6 +982,7 @@ export function MultiPayerPage({
   ]);
 
   statusKindRef.current = status.status;
+  balanceDetectedRef.current = status.balanceDetected;
   // Prof iter5: see single page — latch what this session saw
   // before expiry so the clock crossing cannot re-label it
   // "first seen after expiry". Keyed by the selected option:
@@ -1008,7 +1014,7 @@ export function MultiPayerPage({
   useEffect(() => {
     const who = params.merchantName ?? params.label;
     document.title =
-      `${paymentStatusLabel(status.status, paidLate, paidLateObserved)} — Pay ${who.slice(0, 60)} — Bawa Web Wallet`;
+      `${paymentStatusLabel(status.status, paidLate, paidLateObserved, status.balanceDetected)} — Pay ${who.slice(0, 60)} — Bawa Web Wallet`;
   }, [status.status, paidLate, paidLateObserved, params.merchantName, params.label]);
   // B-03: focus rescue on transitions (see single page). The
   // locked chooser disabling the focused radio lands here too.
@@ -1252,7 +1258,9 @@ export function MultiPayerPage({
           : kind === 'partial'
             ? 'Checked just now — part payment received.'
             : kind === 'settling'
-              ? 'Checked just now — payment detected, confirming.'
+              ? balanceDetectedRef.current
+                ? 'Checked just now — payment detected from the balance; the merchant must verify it on-chain.'
+                : 'Checked just now — payment detected, confirming.'
               : 'Checked just now.',
       );
     });
@@ -1425,6 +1433,7 @@ export function MultiPayerPage({
     status: status.status,
     paidLate,
     paidLateObserved,
+    balanceDetected: status.balanceDetected,
     withinTolerance: status.withinTolerance,
     toleranceShortText:
       status.withinTolerance && selected !== null
@@ -1514,12 +1523,13 @@ export function MultiPayerPage({
             failedAttempt={status.failedTxs.length > 0}
             paidLate={paidLate}
             paidLateObserved={paidLateObserved}
+            balanceDetected={status.balanceDetected}
           />
           <h2 id="pay-status-heading" ref={statusHeadingRef} tabIndex={-1} className="sr-only">
             {'Payment summary'}
           </h2>
           <p aria-live="polite" className="sr-only">
-            {status.status === 'pending' ? 'Waiting' : status.status === 'partial' ? 'Partially paid' : status.status === 'settling' ? 'Detected, confirming' : status.status === 'expired' ? 'Link expired' : 'Paid'}
+            {status.status === 'pending' ? 'Waiting' : status.status === 'partial' ? 'Partially paid' : status.status === 'settling' ? (status.balanceDetected ? 'Detected, verify on-chain' : 'Detected, confirming') : status.status === 'expired' ? 'Link expired' : 'Paid'}
             {status.autoRedirectAllowed && params.redirectUrl
               ? 'Returning to the merchant in 30 seconds. Choose Stay on this page to cancel.'
               : ''}
@@ -2444,8 +2454,10 @@ export function MultiPayerPage({
                 <span>
                   <strong className="font-semibold">Payment detected.</strong>{' '}
                   {formatNativeAmount(status.receivedBaseUnits, selected.tokenDecimals)}{' '}
-                  {tokenOnChainLabel(selected.tokenSymbol, selectedConfig.displayName)} counts once confirmed —
-                  don&apos;t resend yet.
+                  {tokenOnChainLabel(selected.tokenSymbol, selectedConfig.displayName)}{' '}
+                  {status.balanceDetected
+                    ? "was detected from the address balance. This page cannot confirm it — the merchant must verify it on-chain before fulfilling. Don't resend."
+                    : "counts once confirmed — don't resend yet."}
                   {enriched?.confirmations !== null &&
                   enriched?.confirmations !== undefined &&
                   Number.isFinite(enriched.confirmations)
@@ -2652,7 +2664,7 @@ export function MultiPayerPage({
             </p>
           )}
           {(selected !== null || status.status === 'expired') && (
-            <PaymentStepper status={status.status} receivedPartial={status.receivedBaseUnits !== '0'} tone="light" failedAttempt={status.failedTxs.length > 0} paidLate={paidLate} paidLateObserved={paidLateObserved} />
+            <PaymentStepper status={status.status} receivedPartial={status.receivedBaseUnits !== '0'} tone="light" failedAttempt={status.failedTxs.length > 0} paidLate={paidLate} paidLateObserved={paidLateObserved} balanceDetected={status.balanceDetected} />
           )}
         </section>
       </main>

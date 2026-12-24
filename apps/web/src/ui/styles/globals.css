@@ -142,6 +142,19 @@
   --qr-faint: #9CA3AF;
   --qr-nearblack: #111111;
 
+  /* Payment-surface fixed colours (P3 clean payer UI): the payer
+     page and wizard run a white/grey system in light scheme and a
+     scoped dark scheme under .pay-page only. Fixed white/black/
+     backdrop tokens keep those rules on named palette literals
+     instead of raw colour literals in every rule; the palette
+     audit allowlists exactly these plus the .pay-page dark
+     values. Owner dark-theme decision is still pending
+     (DECISIONS section 153) — this records the shipped scoped
+     exception, it does not decide dark for the app. */
+  --pay-white: #FFF;
+  --pay-black: #000;
+  --pay-backdrop: #201C18;
+
   --bawa-border: 2px solid var(--bawa-ink);
   --bawa-shadow: 4px 4px 0 var(--bawa-ink);
   --bawa-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
@@ -1482,7 +1495,7 @@ svg[aria-label^='QR code'] {
    Screen only: print keeps the A4 invoice. */
 @media screen {
   .pay-page {
-    background-color: color-mix(in srgb, var(--bawa-ink) 4%, white);
+    background-color: color-mix(in srgb, var(--bawa-ink) 4%, var(--pay-white));
     font-family: var(--font-sans);
   }
   .pay-hero {
@@ -1521,14 +1534,14 @@ svg[aria-label^='QR code'] {
   /* Disabled primary (tx-help Check before a valid ID) was pale
      coral with near-invisible text; neutral disabled instead. */
   .pay-page [data-slot='button'].bg-coral:disabled {
-    background-color: color-mix(in srgb, var(--bawa-ink) 7%, white);
+    background-color: color-mix(in srgb, var(--bawa-ink) 7%, var(--pay-white));
     border-color: transparent;
     color: var(--bawa-muted);
   }
   .pay-page .pay-status-pending,
   .pay-page .pay-status-settling,
   .pay-page .pay-status-partial {
-    background-color: color-mix(in srgb, var(--bawa-ink) 6%, white);
+    background-color: color-mix(in srgb, var(--bawa-ink) 6%, var(--pay-white));
   }
   /* Iter35 P1-3: rounded-xl/2xl/lg resolve to the hand-drawn
      --bawa-radius wobble, which tilted the wizard QR plate (the
@@ -1544,7 +1557,7 @@ svg[aria-label^='QR code'] {
   }
   .pay-qr-plate {
     border-radius: 14px;
-    background-color: white;
+    background-color: var(--pay-white);
     border: 1px solid color-mix(in srgb, var(--bawa-ink) 12%, transparent);
   }
   .pay-warning {
@@ -1578,7 +1591,7 @@ svg[aria-label^='QR code'] {
     background-color: #f76847;
   }
   .pay-page [data-slot='button']:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 6%, white);
+    background-color: color-mix(in srgb, var(--bawa-ink) 6%, var(--pay-white));
   }
   /* Iter33 cream unification: secondary buttons, chips and discs
      are white/grey on payment surfaces, never warm cream against
@@ -1588,13 +1601,13 @@ svg[aria-label^='QR code'] {
     color: var(--bawa-ink);
   }
   .pay-page .bg-paper {
-    background-color: white;
+    background-color: var(--pay-white);
   }
   .pay-page .text-paper {
-    color: white;
+    color: var(--pay-white);
   }
   .pay-page .ring-paper {
-    --tw-ring-color: white;
+    --tw-ring-color: var(--pay-white);
   }
   /* Demoted copy/share actions: quiet text row, not a third
      competing button. */
@@ -1606,14 +1619,14 @@ svg[aria-label^='QR code'] {
   }
   .pay-page [data-slot='button'].pay-quiet-button:hover,
   .pay-page button.pay-quiet-button:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 5%, white);
+    background-color: color-mix(in srgb, var(--bawa-ink) 5%, var(--pay-white));
     color: var(--bawa-ink);
   }
   /* Iter44: copied/failed feedback holds the pill without hover
      (phones have none) — same surface as the hover state. */
   .pay-page [data-slot='button'].pay-quiet-button.pay-copy-done,
   .pay-page button.pay-quiet-button.pay-copy-done {
-    background-color: color-mix(in srgb, var(--bawa-ink) 5%, white);
+    background-color: color-mix(in srgb, var(--bawa-ink) 5%, var(--pay-white));
     color: var(--bawa-ink);
   }
   /* Iter42: transaction Copy was plain text beside the hash —
@@ -1624,64 +1637,64 @@ svg[aria-label^='QR code'] {
   .pay-page button.pay-copy-pill {
     border-color: transparent;
     border-radius: 999px;
-    background-color: color-mix(in srgb, var(--bawa-ink) 5%, white);
+    background-color: color-mix(in srgb, var(--bawa-ink) 5%, var(--pay-white));
     color: var(--bawa-ink);
     font-weight: 600;
   }
   .pay-page [data-slot='button'].pay-copy-pill:hover,
   .pay-page button.pay-copy-pill:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 9%, white);
+    background-color: color-mix(in srgb, var(--bawa-ink) 9%, var(--pay-white));
   }
   /* Iter33 wizard: same ink/white/grey system as the payer page.
      Scoped to the wizard root, plus the app chrome around it only
      while the wizard route is mounted (body:has), so the rest of
      the app keeps its own colours. */
   body:has(.pay-wizard) {
-    background-color: color-mix(in srgb, var(--bawa-ink) 4%, white);
+    background-color: color-mix(in srgb, var(--bawa-ink) 4%, var(--pay-white));
   }
   body:has(.pay-wizard) .bg-paper {
-    background-color: white;
+    background-color: var(--pay-white);
   }
   body:has(.pay-wizard) .bg-sun,
   body:has(.pay-wizard) .bg-accent {
-    background-color: white;
+    background-color: var(--pay-white);
     color: var(--bawa-ink);
     border-color: color-mix(in srgb, var(--bawa-ink) 22%, transparent);
   }
   body:has(.pay-wizard) .pay-wizard .bg-sun,
   body:has(.pay-wizard) .pay-wizard .bg-accent {
     background-color: var(--bawa-ink);
-    color: white;
+    color: var(--pay-white);
     border-color: var(--bawa-ink);
   }
   .pay-wizard [data-slot='button'] {
     border-width: 1px;
     border-color: color-mix(in srgb, var(--bawa-ink) 22%, transparent);
     border-radius: 12px;
-    background-color: white;
+    background-color: var(--pay-white);
     color: var(--bawa-ink);
   }
   .pay-wizard [data-slot='button'].bg-coral {
     background-color: var(--bawa-ink);
     border-color: var(--bawa-ink);
-    color: white;
+    color: var(--pay-white);
   }
   .pay-wizard [data-slot='button']:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 6%, white);
+    background-color: color-mix(in srgb, var(--bawa-ink) 6%, var(--pay-white));
   }
   .pay-wizard [data-slot='button'].bg-coral:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 86%, white);
+    background-color: color-mix(in srgb, var(--bawa-ink) 86%, var(--pay-white));
   }
   .pay-wizard [data-slot='button'].bg-coral:disabled {
     opacity: 1;
-    background-color: color-mix(in srgb, var(--bawa-ink) 45%, white);
+    background-color: color-mix(in srgb, var(--bawa-ink) 45%, var(--pay-white));
     border-color: transparent;
-    color: white;
+    color: var(--pay-white);
   }
   .pay-wizard input,
   .pay-wizard select,
   .pay-wizard textarea {
-    background-color: white;
+    background-color: var(--pay-white);
     border-color: color-mix(in srgb, var(--bawa-ink) 22%, transparent);
     border-radius: 12px;
     color: var(--bawa-ink);
@@ -1696,7 +1709,7 @@ svg[aria-label^='QR code'] {
     border-color: color-mix(in srgb, var(--bawa-ink) 16%, transparent);
   }
   .pay-wizard [data-slot='alert'] {
-    background-color: white;
+    background-color: var(--pay-white);
     color: var(--bawa-ink);
     /* Iter47: step2 spendable warning orphaned "moved." alone. */
     text-wrap: pretty;
@@ -1714,16 +1727,16 @@ svg[aria-label^='QR code'] {
   }
   .pay-alert-error {
     border-radius: 12px;
-    background-color: color-mix(in srgb, var(--bawa-error) 6%, white);
-    border: 1px solid color-mix(in srgb, var(--bawa-error) 30%, white);
+    background-color: color-mix(in srgb, var(--bawa-error) 6%, var(--pay-white));
+    border: 1px solid color-mix(in srgb, var(--bawa-error) 30%, var(--pay-white));
   }
   .pay-alert-neutral {
     border-radius: 12px;
-    background-color: color-mix(in srgb, var(--bawa-ink) 4%, white);
+    background-color: color-mix(in srgb, var(--bawa-ink) 4%, var(--pay-white));
     border: 1px solid color-mix(in srgb, var(--bawa-ink) 14%, transparent);
   }
   .pay-checking {
-    background-color: white;
+    background-color: var(--pay-white);
   }
   .pay-page .pay-progress-fill {
     /* Round14 F12: coral fill was 2.34:1 on the track, under
@@ -1978,8 +1991,8 @@ svg[aria-label^='QR code'] {
   }
   .pay-page .pay-checking { background-color: var(--bawa-paper); }
   /* Backdrops stay dark; semantic discs take dark glyphs. */
-  .pay-page .bg-ink\/50 { background-color: rgb(0 0 0 / 0.55); }
-  .pay-page .bg-ink\/70 { background-color: rgb(0 0 0 / 0.7); }
+  .pay-page .bg-ink\/50 { background-color: color-mix(in srgb, var(--pay-black) 55%, transparent); }
+  .pay-page .bg-ink\/70 { background-color: color-mix(in srgb, var(--pay-black) 70%, transparent); }
   .pay-page .bg-success,
   .pay-page .bg-error { color: #1d130b; }
   .pay-page .bg-ink { color: var(--bawa-paper); }
@@ -1996,9 +2009,9 @@ svg[aria-label^='QR code'] {
     padding-bottom: 6px;
   }
   .pay-page .pay-qr-expand {
-    background-color: white;
-    border: 1px solid rgb(17 17 17 / 0.18);
-    box-shadow: 0 1px 4px rgb(17 17 17 / 0.18);
+    background-color: var(--pay-white);
+    border: 1px solid color-mix(in srgb, var(--qr-nearblack) 18%, transparent);
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--qr-nearblack) 18%, transparent);
     color: #111111;
   }
   .pay-page .pay-chooser-sheet img {
@@ -2034,7 +2047,7 @@ svg[aria-label^='QR code'] {
 @media screen {
   .pay-page [data-slot='button'].bg-coral:disabled {
     opacity: 1;
-    background-color: color-mix(in srgb, var(--bawa-ink) 14%, white);
+    background-color: color-mix(in srgb, var(--bawa-ink) 14%, var(--pay-white));
     border-color: color-mix(in srgb, var(--bawa-ink) 22%, transparent);
     color: var(--bawa-ink);
   }
@@ -2049,7 +2062,7 @@ svg[aria-label^='QR code'] {
     top: 42%;
     height: 16%;
     border-radius: 999px;
-    background-color: white;
+    background-color: var(--pay-white);
   }
   .pay-page .pay-chooser-sheet {
     mask-image: linear-gradient(to bottom, var(--bawa-ink) calc(100% - 28px), transparent 100%);
@@ -2079,7 +2092,7 @@ svg[aria-label^='QR code'] {
 @media screen {
   .pay-page .pay-invalid-disc {
     background-color: #B42318;
-    color: white;
+    color: var(--pay-white);
   }
 }
 @media screen and (max-width: 360px) {
@@ -2193,7 +2206,7 @@ svg[aria-label^='QR code'] {
    focus colour. Height 0 (outline/border inside existing box). */
 @media (forced-colors: active) {
   /* Highlight fill made the CTA link text invisible in
-     Chromium forced-colours emulation (white bar, measured
+     Chromium forced-colours emulation (var(--pay-white) bar, measured
      iter15); primacy is a Highlight border + inner outline
      on ButtonFace instead, text stays ButtonText. */
   .pay-page [data-slot='button'].bg-coral:not(:disabled) {
@@ -2528,8 +2541,8 @@ svg[aria-label^='QR code'] {
     border: 1px solid color-mix(in srgb, var(--bawa-ink) 13%, transparent);
   }
   .pay-page .pay-alert-error {
-    background-color: color-mix(in srgb, var(--bawa-error) 5%, white);
-    border: 1px solid color-mix(in srgb, var(--bawa-error) 22%, white);
+    background-color: color-mix(in srgb, var(--bawa-error) 5%, var(--pay-white));
+    border: 1px solid color-mix(in srgb, var(--bawa-error) 22%, var(--pay-white));
   }
   .pay-page .pay-progress {
     background-color: color-mix(in srgb, var(--bawa-ink) 12%, transparent);
@@ -2558,12 +2571,12 @@ svg[aria-label^='QR code'] {
     border-radius: 999px;
   }
   .pay-page .pay-backdrop {
-    background-color: rgb(32 28 24 / 0.58);
+    background-color: color-mix(in srgb, var(--pay-backdrop) 58%, transparent);
     backdrop-filter: blur(6px) saturate(0.92);
     -webkit-backdrop-filter: blur(6px) saturate(0.92);
   }
   .pay-page .pay-qr-dialog {
-    background-color: rgb(32 28 24 / 0.62);
+    background-color: color-mix(in srgb, var(--pay-backdrop) 62%, transparent);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
   }
@@ -2716,11 +2729,11 @@ svg[aria-label^='QR code'] {
     background-color: #14120f;
   }
   .pay-page .pay-warning {
-    background-color: color-mix(in srgb, var(--bawa-coral) 16%, #211e1a);
+    background-color: color-mix(in srgb, var(--bawa-coral) 16%, var(--bawa-paper));
     border-color: transparent;
   }
   .pay-page .pay-alert-error {
-    background-color: color-mix(in srgb, var(--bawa-error) 14%, #211e1a);
+    background-color: color-mix(in srgb, var(--bawa-error) 14%, var(--bawa-paper));
     border-color: color-mix(in srgb, var(--bawa-error) 35%, transparent);
   }
   .pay-page .pay-address-pill {

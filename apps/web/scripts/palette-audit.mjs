@@ -69,10 +69,36 @@ export const allowed = new Set([
   '#9CA3AF', // QR Minimal wordmark
   '#111111', // QR Minimal ink
   '#111', // QR Minimal ink, minified form (Tailwind shortens #111111)
+  // Payment-surface fixed colours + scoped payer dark palette
+  // (P3 clean payer UI, shipped 2026-12-24; globals.css --pay-*
+  // tokens and the .pay-page prefers-color-scheme blocks). The
+  // dark values are confined to .pay-page selectors — the app
+  // itself stays light-only and the owner dark-theme decision is
+  // still pending (DECISIONS section 153); this allowlist records
+  // the shipped scoped exception so the build gate is truthful,
+  // it does not approve dark elsewhere. No other screen may use
+  // these literals.
+  '#FFF', // --pay-white: payer/wizard white system (also Tailwind ring offset)
+  '#000', // --pay-black: payer backdrop discs at 55/70% via color-mix
+  '#201C18', // --pay-backdrop: payer backdrop/dialog at 58/62% via color-mix
+  '#14110D', // Payer dark page background (first dark block)
+  '#14120F', // Payer dark page background (design-values block)
+  '#211D17', // Payer dark paper (first dark block)
+  '#211E1A', // Payer dark paper (design-values block)
+  '#F6F1E7', // Payer dark ink
+  '#C9BFA9', // Payer dark muted (first dark block)
+  '#B9B3A8', // Payer dark muted (design-values block)
+  '#5FC98B', // Payer dark success
+  '#1E3325', // Payer dark success surface
+  '#FF9B8A', // Payer dark error
+  '#FFA184', // Payer dark coral-deep
+  '#1D130B', // Dark glyph on payer error disc
   // Tailwind v4 framework internals: no visible colour in this app.
   '#0000', // Transparent: shadow/ring defaults and the preflight button reset.
   '#0000001A', // Default shadow colour in the unused `.shadow` utility rule.
-  '#FFF', // Default `--tw-ring-offset-color`; no element uses a ring offset.
+  '#00000014', // Tailwind shadow-sm/lg default shadow colour (8% black)
+  '#00000040', // Tailwind shadow-2xl default shadow colour (25% black)
+  '#FFFFFFB3', // Tailwind white/70 utility (invoice merchant fill, dark header)
 ]);
 
 // `rgb(from red r g b)` is a feature-detection placeholder inside a

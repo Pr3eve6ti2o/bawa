@@ -11,11 +11,16 @@
 // budget (OKX a2a pattern), then pauses and offers "Check again".
 // Native payments and EVM tokens watch history
 // (getRecentActivity / getRecentTokenActivity); SPL, Jetton and
-// TRC-20 tokens watch the confirmed token balance instead — history
-// has no token-transfer list for those chains, so no transaction hash
-// is shown there, only the confirmed balance. A success state is
-// never shown before on-chain confirmation: `settling` means a
-// payment was seen but is unconfirmed; `completed` means confirmed.
+// TRC-20 tokens watch the token balance instead — history has no
+// token-transfer list for those chains, so there is no transaction
+// hash or timestamp, only a detected balance. Detection is not
+// confirmation: a balance-detected payment is never marked
+// complete here (README payment section) — it stays `settling`
+// as "Detected — verify on-chain", with no Paid state and no
+// return redirect, until the merchant verifies it on-chain.
+// A success state is never shown before on-chain confirmation:
+// `settling` means a payment was seen but is unconfirmed;
+// `completed` means confirmed.
 //
 // The page never holds funds and never converts or settles anything:
 // "Payments go directly to the merchant's wallet. Bawa never holds
@@ -325,6 +330,7 @@ function PayerPage({
   // B-02: mirror of the current status kind, read by the poll
   // interval to extend the budget while settling/part-paid.
   const statusKindRef = useRef<string>('pending');
+  const balanceDetectedRef = useRef(false);
   // B-03: summary heading, focused when a transition unmounts the
   // element the payer was on (focus would otherwise drop to body).
   const statusHeadingRef = useRef<HTMLHeadingElement | null>(null);
@@ -530,8 +536,11 @@ function PayerPage({
             }
           } else {
             // SPL / Jetton / TRC-20: no token-transfer history exists,
-            // so watch the confirmed token balance of the fresh address.
-            // The address starts at zero, so any balance is this payment.
+            // so watch the token balance of the fresh address. The
+            // address starts at zero, so any balance is this payment
+            // detected — not confirmed: the row carries balance
+            // provenance and a pending status, and the core never
+            // completes a payment on it.
             const result = await fetchTokenBalance({
               chain: params.chain,
               contract: params.tokenContract,
@@ -560,7 +569,8 @@ function PayerPage({
                     tokenContract: params.tokenContract,
                     recipient: params.address,
                     amountBaseUnits: peakBalance,
-                    status: 'confirmed',
+                    status: 'pending',
+                    detection: 'balance',
                     confirmations: null,
                     blockHeight: null,
                     feeBaseUnits: null,
@@ -736,6 +746,7 @@ function PayerPage({
     [params, incoming, nowMs, verdicts],
   );
   statusKindRef.current = status.status;
+  balanceDetectedRef.current = status.balanceDetected;
   // Prof iter5: paidLateObserved/receivedLate are clock-derived
   // when the transfer timestamp is unknown, so a payment this
   // session saw completed (or part-paid) BEFORE expiry gained
@@ -762,7 +773,7 @@ function PayerPage({
   useEffect(() => {
     const who = params.merchantName ?? params.label;
     document.title =
-      `${paymentStatusLabel(status.status, paidLate, paidLateObserved)} — Pay ${who.slice(0, 60)} — Bawa Web Wallet`;
+      `${paymentStatusLabel(status.status, paidLate, paidLateObserved, status.balanceDetected)} — Pay ${who.slice(0, 60)} — Bawa Web Wallet`;
   }, [status.status, paidLate, paidLateObserved, params.merchantName, params.label]);
   // B-03: when a transition unmounts the focused control (QR card
   // on pending/partial -> settling/completed/expired), focus drops
@@ -964,7 +975,9 @@ function PayerPage({
           : kind === 'partial'
             ? 'Checked just now — part payment received.'
             : kind === 'settling'
-              ? 'Checked just now — payment detected, confirming.'
+              ? balanceDetectedRef.current
+                ? 'Checked just now — payment detected from the balance; the merchant must verify it on-chain.'
+                : 'Checked just now — payment detected, confirming.'
               : 'Checked just now.',
       );
     });
@@ -1020,6 +1033,7 @@ function PayerPage({
     status: status.status,
     paidLate,
     paidLateObserved,
+    balanceDetected: status.balanceDetected,
     withinTolerance: status.withinTolerance,
     toleranceShortText: status.withinTolerance
       ? `${formatNativeAmount(status.remainingBaseUnits, decimals)} ${symbol}`
@@ -1089,12 +1103,13 @@ function PayerPage({
             failedAttempt={status.failedTxs.length > 0}
             paidLate={paidLate}
             paidLateObserved={paidLateObserved}
+            balanceDetected={status.balanceDetected}
           />
           <h2 id="pay-status-heading" ref={statusHeadingRef} tabIndex={-1} className="sr-only">
             {'Payment summary'}
           </h2>
           <p aria-live="polite" className="sr-only">
-            {status.status === 'pending' ? 'Waiting' : status.status === 'partial' ? 'Partially paid' : status.status === 'settling' ? 'Detected, confirming' : status.status === 'expired' ? 'Link expired' : 'Paid'}
+            {status.status === 'pending' ? 'Waiting' : status.status === 'partial' ? 'Partially paid' : status.status === 'settling' ? (status.balanceDetected ? 'Detected, verify on-chain' : 'Detected, confirming') : status.status === 'expired' ? 'Link expired' : 'Paid'}
             {status.autoRedirectAllowed && params.redirectUrl
               ? 'Returning to the merchant in 30 seconds. Choose Stay on this page to cancel.'
               : ''}
@@ -1288,8 +1303,26 @@ function PayerPage({
                 <span>
                   <strong className="font-semibold">Payment detected.</strong>{' '}
                   {formatNativeAmount(status.receivedBaseUnits, decimals)}{' '}
-                  {tokenOnChainLabel(symbol, config.displayName)} counts once confirmed —
-                  don&apos;t resend yet.
+                  {tokenOnChainLabel(symbol, config.displayName)}{' '}
+                  {status.balanceDetected ? (
+                    <>
+                      was detected from the address balance. This page
+                      cannot confirm it — the merchant must verify it
+                      on-chain before fulfilling. Don&apos;t resend.
+                      {addressExplorerUrl !== null && (
+                        <>
+                          {' '}Check the address on the{' '}
+                          <a href={addressExplorerUrl} target="_blank" rel="noreferrer" className="underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+                            explorer
+                            <span className="sr-only"> (opens in a new tab)</span>
+                          </a>
+                          .
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <>counts once confirmed — don&apos;t resend yet.</>
+                  )}
                   {enriched?.confirmations !== null &&
                   enriched?.confirmations !== undefined &&
                   Number.isFinite(enriched.confirmations)
@@ -1482,7 +1515,7 @@ function PayerPage({
                 : 'Direct to link wallet, Bawa never holds funds.'}
             </p>
           )}
-          <PaymentStepper status={status.status} receivedPartial={status.receivedBaseUnits !== '0'} tone="light" failedAttempt={status.failedTxs.length > 0} paidLate={paidLate} paidLateObserved={paidLateObserved} />
+          <PaymentStepper status={status.status} receivedPartial={status.receivedBaseUnits !== '0'} tone="light" failedAttempt={status.failedTxs.length > 0} paidLate={paidLate} paidLateObserved={paidLateObserved} balanceDetected={status.balanceDetected} />
         </section>
       </main>
     </div>

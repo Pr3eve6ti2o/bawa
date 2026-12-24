@@ -1392,6 +1392,25 @@ export const secretAllowlist = [
     pattern: 2,
     line: 'privateKey: Boolean = false,',
   },
+  // Lane A (2026-12-24): TypeScript parameter type annotations
+  // (pattern 2 branch B flags any seed:/mnemonic:/passphrase:
+  // line). The values are types, never literal secrets; a
+  // different line text in these files still fails the gate.
+  {
+    file: 'apps/web/src/wallet/payment-link-signing.ts',
+    pattern: 2,
+    line: 'seed: Uint8Array,',
+  },
+  {
+    file: 'apps/web/src/wallet/stonfi-signing.test.ts',
+    pattern: 2,
+    line: 'mnemonic: string,',
+  },
+  {
+    file: 'apps/web/src/wallet/stonfi-signing.test.ts',
+    pattern: 2,
+    line: 'passphrase: string,',
+  },
   // Fix-audit-3 merge (2026-12-03): the four archived lane-D diagrams
   // embed the Recursive Variable woff2 font as a single-line (~90 KB)
   // base64 data URI; a 51/52-char Base58 run inside the font bytes
