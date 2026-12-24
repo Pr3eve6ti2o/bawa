@@ -41,6 +41,7 @@
 import { chainConfig } from './chains';
 import { isRecord, ownValue, readBoundedBodyJson } from './guards';
 import { isPinnedLifiDiamond } from './lifi-diamond';
+import { isBoundSwapCalldata } from './swap-calldata';
 import type { ChainId } from '../engine/boundary';
 
 /** LI.FI public routing API base. Keyless; see the module note. */
@@ -232,12 +233,33 @@ function parseExecutionRequest(
   raw: unknown,
   fromChainId: number,
   approvalAddress: unknown,
+  bound: {
+    fromAmountBaseUnits: string;
+    toAmountBaseUnits: string;
+    toAmountMinBaseUnits: string;
+    recipient: string;
+  },
 ): SwapExecutionRequest | null {
   if (!isRecord(raw)) return null;
   const to = ownValue(raw, 'to');
   const data = ownValue(raw, 'data');
   if (!isEvmAddress(to) || !isHexData(data)) return null;
   if (!isPinnedLifiDiamond(fromChainId, to)) return null;
+  // Lane B calldata guard: pinning proves where the call goes, not
+  // what it asks. Empty/selector-only payloads, ERC-20
+  // approve/transfer selectors, and payloads carrying neither the
+  // reviewed amount nor the reviewed recipient are refused
+  // execution (the quote stays display-only).
+  if (
+    !isBoundSwapCalldata(data, {
+      fromAmountBaseUnits: bound.fromAmountBaseUnits,
+      toAmountBaseUnits: bound.toAmountBaseUnits,
+      toAmountMinBaseUnits: bound.toAmountMinBaseUnits,
+      recipient: bound.recipient,
+    })
+  ) {
+    return null;
+  }
   if (
     approvalAddress !== undefined &&
     approvalAddress !== null &&
@@ -333,7 +355,11 @@ function sumUsdCosts(costs: unknown): string | null {
   return seen ? microUnitsToUsd(total) : null;
 }
 
-function parseQuote(raw: unknown, fromChainId: number): SwapQuote | null {
+function parseQuote(
+  raw: unknown,
+  fromChainId: number,
+  bound: { fromAmountBaseUnits: string; recipient: string },
+): SwapQuote | null {
   if (!isRecord(raw)) return null;
   const estimate = ownValue(raw, 'estimate');
   if (!isRecord(estimate)) return null;
@@ -366,6 +392,12 @@ function parseQuote(raw: unknown, fromChainId: number): SwapQuote | null {
       ownValue(raw, 'transactionRequest'),
       fromChainId,
       ownValue(estimate, 'approvalAddress'),
+      {
+        fromAmountBaseUnits: bound.fromAmountBaseUnits,
+        toAmountBaseUnits: toAmount,
+        toAmountMinBaseUnits: toAmountMin,
+        recipient: bound.recipient,
+      },
     ),
   };
 }
@@ -436,7 +468,10 @@ export async function fetchSwapQuote(
     if (message.length <= 512 && /no route/i.test(message)) return { status: 'no-route' };
     return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
   }
-  const quote = parseQuote(raw, fromChainId);
+  const quote = parseQuote(raw, fromChainId, {
+    fromAmountBaseUnits: input.fromAmountBaseUnits,
+    recipient: input.toAddress,
+  });
   // A 200 whose body does not parse is a provider hiccup, not proof
   // that no route exists — Relay maps the same case to unavailable,
   // and so must LI.FI (A-6).

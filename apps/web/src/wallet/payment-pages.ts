@@ -1414,9 +1414,14 @@ export function derivePaymentStatus(
   // absorbs merchant/payer clock skew and block-timestamp
   // granularity for a payment made straight after creation.
   // Timestamp-less balance-watch rows cannot be placed either
-  // way and keep counting (named residual: a pre-existing
-  // balance on a reused balance-watched address still reads as
-  // received — only a fresh address avoids it).
+  // way. On a known-age link they keep counting (the address was
+  // fresh at iat; named residual: a pre-existing balance on a
+  // reused balance-watched address still reads as received). On
+  // an unknown-age link they cannot complete the payment (Lane
+  // B): with no iat and no transfer timestamp there is nothing
+  // tying that balance to this invoice, so it reads as settling
+  // — never Paid, never a paid return — until a hashed transfer
+  // proves it.
   // P3: unknown age fails closed here, in the core — any
   // createdAtMs that is not a known creation time (null legacy,
   // or an invalid value from a bypassing caller) is unknown.
@@ -1598,6 +1603,9 @@ export function derivePaymentStatus(
   const balanceDetected = counted.some(isBalanceDetected);
   const allConfirmed =
     paymentSet.length > 0 &&
+    // Lane B: a hash-less balance-watch row is not confirmation
+    // on an unknown-age link (see isEarlierTx note above).
+    !(unknownAge && paymentSet.some((tx) => tx.hash === '')) &&
     paymentSet.every((tx) => {
       if (isBalanceDetected(tx)) return false;
       if (verdicts !== undefined && chainViewRequired && tx.hash !== '') {

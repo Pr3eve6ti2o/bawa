@@ -2840,6 +2840,27 @@ describe('iter10 A13/A14/A15/A16/A18 (preview)', () => {
     expect(inTime.paidLateObserved).toBe(false);
   });
 
+  it('Lane B: a balance-watch balance cannot complete an unknown-age link', () => {
+    const row = tx({ hash: '', amountBaseUnits: '25000000', timestamp: null });
+    const unknownAge = derivePaymentStatus(
+      ethUsdcParams({ createdAtMs: null, expiresAtMs: null }),
+      [row],
+      NOW,
+      new Map(),
+    );
+    expect(unknownAge.status).toBe('settling');
+    expect(unknownAge.autoRedirectAllowed).toBe(false);
+    // Known-age link: the fresh address was empty at iat, so the
+    // same balance-watch row still completes.
+    const knownAge = derivePaymentStatus(
+      ethUsdcParams({ expiresAtMs: null }),
+      [row],
+      NOW,
+      new Map(),
+    );
+    expect(knownAge.status).toBe('completed');
+  });
+
   it('A16/A18: copy text explains tolerance, as-of and failed attempts', () => {
     const invoice = buildPaymentInvoice({
       id: 'iter10-invoice',

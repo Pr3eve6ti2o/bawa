@@ -403,3 +403,60 @@ export async function scanReceiveIndices(
   }
   return { found, scannedTo, stopped: 'gap' };
 }
+
+/** Structural adapter slice the candidate probe needs. */
+export interface CandidateProbeAdapter {
+  getBalance(address: string): Promise<{
+    status: string;
+    data?: { valueBaseUnits: string };
+  }>;
+  getHistory(
+    address: string,
+    limit: number,
+  ): Promise<{ status: string; data?: readonly unknown[] }>;
+}
+
+/**
+ * Lane B cross-device reuse probe: is this candidate fresh
+ * address already used on-chain? The receive index counter is
+ * per-device, so the same phrase on a second device (or after a
+ * storage wipe) re-issues index 1 and the same address for a new
+ * payment — an earlier payment to it then sits on the new
+ * invoice. Probing the candidate before issuing skips indices
+ * another device already used. Definitive evidence only: a
+ * non-zero balance or any history row. An unavailable/errored
+ * read is `false` (cannot prove reuse; creation must not break
+ * offline) — the residual is named at the call site.
+ */
+export async function isCandidateAddressUsed(
+  adapter: CandidateProbeAdapter | null | undefined,
+  address: string,
+): Promise<boolean> {
+  if (!adapter || address === '') return false;
+  try {
+    const balance = await adapter.getBalance(address);
+    if (
+      balance.status === 'ok' &&
+      balance.data !== undefined &&
+      /^\d+$/.test(balance.data.valueBaseUnits) &&
+      BigInt(balance.data.valueBaseUnits) > 0n
+    ) {
+      return true;
+    }
+  } catch {
+    // Fall through to history; a failed balance read proves nothing.
+  }
+  try {
+    const history = await adapter.getHistory(
+      address,
+      RECEIVE_DISCOVERY_HISTORY_PROBE_LIMIT,
+    );
+    return (
+      history.status === 'ok' &&
+      history.data !== undefined &&
+      history.data.length > 0
+    );
+  } catch {
+    return false;
+  }
+}

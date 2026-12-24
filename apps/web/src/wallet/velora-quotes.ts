@@ -50,6 +50,7 @@ import {
   type OptimalRate,
 } from '@velora-dex/sdk';
 import { isRecord, ownValue } from './guards';
+import { isBoundSwapCalldata } from './swap-calldata';
 import type { ChainId } from '../engine/boundary';
 import type { SwapTokenChoice } from './swap-quotes';
 
@@ -556,7 +557,17 @@ export async function buildVeloraSwapTx(
     execution.to.toLowerCase() !== input.quote.tokenTransferProxy.toLowerCase() ||
     // Lane P2: and that router is the pinned AugustusSwapper — the
     // approval spender can never be a provider-substituted address.
-    !isPinnedVeloraRouter(execution.to)
+    !isPinnedVeloraRouter(execution.to) ||
+    // Lane B calldata guard: the Augustus call must carry the
+    // reviewed source amount (or minimum-out) and the reviewed
+    // recipient as argument words, and must never be an empty,
+    // selector-only, or ERC-20 approve/transfer payload.
+    !isBoundSwapCalldata(execution.data, {
+      fromAmountBaseUnits: input.fromAmountBaseUnits,
+      toAmountBaseUnits: input.quote.toAmountBaseUnits,
+      toAmountMinBaseUnits: input.quote.toAmountMinBaseUnits,
+      recipient: input.toAddress,
+    })
   ) {
     return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
   }

@@ -16,8 +16,11 @@
  * after the holder of pk signed them. It does NOT prove the
  * merchant name belongs to that key — anyone can sign any name
  * with their own key. Identity needs the kid published out of
- * band where payers already trust the merchant. Stripping sig+pk
- * downgrades to legacy unsigned, so unsigned stays second-class.
+ * band where payers already trust the merchant. Stripping
+ * sig+pk+kid downgrades to legacy unsigned; the identity pin
+ * below makes that downgrade (and a key change) a hard stop on
+ * any payer device that has seen the merchant signed before.
+ * First-seen stripped links remain undetectable on that device.
  */
 import { ed25519 } from '@noble/curves/ed25519';
 import { hkdf } from '@noble/hashes/hkdf';
@@ -203,4 +206,158 @@ export async function signPaymentLinkForVault(
       seed.fill(0);
     }
   });
+}
+
+// --- Merchant identity pinning (Lane B, 2026-12-24) -------------------
+//
+// A signature alone does not bind a merchant name to a key, and
+// stripping sig+pk+kid downgrades a signed link to legacy unsigned
+// with nothing to tell the two apart. The payer device therefore
+// pins the first verified kid it sees for a merchant identity
+// (trust on first use, like SSH host keys):
+//   - a later UNSIGNED link claiming that identity is a strip
+//     downgrade and hard-stops;
+//   - a later link signed by a DIFFERENT kid for that identity is
+//     an identity change and hard-stops (key rotation must be
+//     re-established out of band, never silently accepted);
+//   - first-seen links (signed or legacy unsigned with no pin)
+//     behave exactly as before — the honest limit is that a
+//     first-seen stripped link cannot be detected on that device.
+// Identity scope is the merchant name when the link carries one
+// (the name is what the payer is asked to trust), otherwise the
+// recipient address set. Only a hash of the scope is stored, with
+// the kid and first-seen time; no name or address is persisted.
+
+export const PAYMENT_IDENTITY_PINS_KEY = 'bawa-payment-identity-pins:v1';
+export const PAYMENT_IDENTITY_PINS_CAP = 200;
+
+export type PaymentIdentityPinState =
+  | 'ok'
+  | 'downgrade'
+  | 'identity-change';
+
+export interface PaymentIdentityPinCheck {
+  state: PaymentIdentityPinState;
+  pinnedKeyId: string | null;
+}
+
+interface PaymentIdentityPin {
+  scope: string;
+  keyId: string;
+  firstSeenMs: number;
+}
+
+export interface PaymentIdentityPinStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+function defaultPinStorage(): PaymentIdentityPinStorage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Hashed identity scope for a link, or null when it names neither merchant nor recipient. */
+export function paymentIdentityScope(
+  params: URLSearchParams,
+): string | null {
+  const name = (params.get('name') ?? '').trim().toLowerCase();
+  let scope: string;
+  if (name !== '') {
+    scope = `name:${name}`;
+  } else {
+    const recipients: string[] = [];
+    params.forEach((value, key) => {
+      if (key === 'to' || key === 'aevm' || key.startsWith('a_')) {
+        recipients.push(`${key}=${value.trim().toLowerCase()}`);
+      }
+    });
+    if (recipients.length === 0) return null;
+    recipients.sort();
+    scope = `to:${recipients.join('|')}`;
+  }
+  return bytesToBase64Url(sha256(utf8ToBytes(scope)));
+}
+
+function readPins(
+  storage: PaymentIdentityPinStorage | null,
+): PaymentIdentityPin[] {
+  if (storage === null) return [];
+  try {
+    const raw = storage.getItem(PAYMENT_IDENTITY_PINS_KEY);
+    if (raw === null || raw.length > 200_000) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .slice(0, PAYMENT_IDENTITY_PINS_CAP)
+      .filter(
+        (pin): pin is PaymentIdentityPin =>
+          pin !== null &&
+          typeof pin === 'object' &&
+          typeof (pin as PaymentIdentityPin).scope === 'string' &&
+          typeof (pin as PaymentIdentityPin).keyId === 'string' &&
+          typeof (pin as PaymentIdentityPin).firstSeenMs === 'number',
+      );
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Check a link against the pinned kid for its merchant identity.
+ * Altered signatures are the caller's hard-stop already; this
+ * covers the two cases a signature check alone cannot see:
+ * strip-downgrade to unsigned, and a different signing key.
+ */
+export function checkPaymentIdentityPin(
+  params: URLSearchParams,
+  signature: PaymentSignatureCheck,
+  storage: PaymentIdentityPinStorage | null = defaultPinStorage(),
+): PaymentIdentityPinCheck {
+  const scope = paymentIdentityScope(params);
+  if (scope === null) return { state: 'ok', pinnedKeyId: null };
+  const pin = readPins(storage).find((entry) => entry.scope === scope);
+  if (pin === undefined) return { state: 'ok', pinnedKeyId: null };
+  if (signature.state === 'unsigned') {
+    return { state: 'downgrade', pinnedKeyId: pin.keyId };
+  }
+  if (signature.state === 'signed' && signature.keyId !== pin.keyId) {
+    return { state: 'identity-change', pinnedKeyId: pin.keyId };
+  }
+  return { state: 'ok', pinnedKeyId: pin.keyId };
+}
+
+/**
+ * Pin the verified kid for a signed link's merchant identity.
+ * First pin wins: an existing pin is never overwritten here, so a
+ * later different key surfaces as identity-change instead of
+ * silently re-pinning. Returns true when a pin is stored for the
+ * scope after the call.
+ */
+export function rememberPaymentIdentityPin(
+  params: URLSearchParams,
+  signature: PaymentSignatureCheck,
+  storage: PaymentIdentityPinStorage | null = defaultPinStorage(),
+  nowMs: number = Date.now(),
+): boolean {
+  if (signature.state !== 'signed' || signature.keyId === null) {
+    return false;
+  }
+  const scope = paymentIdentityScope(params);
+  if (scope === null || storage === null) return false;
+  const pins = readPins(storage);
+  if (pins.some((entry) => entry.scope === scope)) return true;
+  pins.push({ scope, keyId: signature.keyId, firstSeenMs: nowMs });
+  try {
+    storage.setItem(
+      PAYMENT_IDENTITY_PINS_KEY,
+      JSON.stringify(pins.slice(-PAYMENT_IDENTITY_PINS_CAP)),
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }

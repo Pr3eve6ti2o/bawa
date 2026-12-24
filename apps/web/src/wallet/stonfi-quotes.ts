@@ -749,6 +749,17 @@ export async function buildStonfiTonOrderTx(
   input: StonfiTonOrderTxInput,
   deps: StonfiTonOrderTxDeps = {},
 ): Promise<StonfiTonOrderTxResult> {
+  // Lane B: library-level gating, not screen trust — building an
+  // order transaction is the step that produces provider-chosen
+  // message targets, so it is gated exactly like quote fetching.
+  // STON.fi publishes no stable router/escrow address to pin, so
+  // this path stays off in published builds until it does.
+  if (!unverifiedPathsEnabled()) {
+    return {
+      ok: false,
+      reason: unverifiedPathDisabledReason('STON.fi swaps'),
+    };
+  }
   if (input.fromChain !== 'ton') {
     return {
       ok: false,
