@@ -227,7 +227,7 @@ describe('welcome screen \u2014 Popular chains strip removed (Lane J)', () => {
   // Create and Import ways in.
 });
 
-describe('welcome screen — one headline, one line, two actions (P0-4)', () => {
+describe('welcome screen — logo, description, two actions (owner 2026-12-24)', () => {
   async function mountIntro() {
     setWallet('no-vault', balancesFor({}));
     setPrices(
@@ -237,7 +237,7 @@ describe('welcome screen — one headline, one line, two actions (P0-4)', () => 
     return mountScreen();
   }
 
-  it('is one headline, one line and two actions — the essay is gone', async () => {
+  it('is headline, logo, description and two described actions', async () => {
     const mounted = await mountIntro();
     try {
       const text = mounted.div.textContent ?? '';
@@ -254,7 +254,7 @@ describe('welcome screen — one headline, one line, two actions (P0-4)', () => 
       expect(text).not.toContain('Bawa is also a guide for humans and AI agents');
       expect(text).not.toContain('What this wallet does');
       expect(text).not.toContain('Receive on 95 chains');
-      expect(text).not.toContain('Real balances and prices');
+      expect(text).toContain('Real balances and live prices');
       expect(text).not.toContain('Add tokens');
       expect(text).not.toContain(
         'Sending is switched off until it is separately approved',
@@ -266,10 +266,12 @@ describe('welcome screen — one headline, one line, two actions (P0-4)', () => 
       // The two cards are the screen.
       expect(text).toContain('Create a wallet');
       expect(text).toContain('Import a wallet');
-      // Batch 4: no repeated card headlines or descriptions.
-      expect(text).not.toContain('Set a password, write down 24 words');
-      expect(text.split('Create a wallet')).toHaveLength(2);
-      expect(text.split('Import a wallet')).toHaveLength(2);
+      // Owner 2026-12-24: card descriptions restored, so each action
+      // name appears as card heading and as button.
+      expect(text).toContain('Set a password, write down');
+      expect(text).toContain('Restore from a phrase');
+      expect(text.split('Create a wallet')).toHaveLength(3);
+      expect(text.split('Import a wallet')).toHaveLength(3);
     } finally {
       await mounted.cleanup();
     }
