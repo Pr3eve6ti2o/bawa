@@ -111,6 +111,30 @@ const deniedEntry = (name) => {
   );
 };
 
+// B6 (2026-12-24): .npmrc is denied in the starter copy because it can
+// carry registry credentials, but dropping it entirely also dropped the
+// safe install settings (engine-strict, ignore-scripts), so generated
+// projects installed with lifecycle scripts enabled. Write back only
+// those two allowlisted boolean settings, read from the starter's own
+// .npmrc; every other line (registry, auth, comments) never crosses.
+const SAFE_NPMRC_KEYS = ['engine-strict', 'ignore-scripts'];
+function writeSafeNpmrc(sourceDir, outDir) {
+  let text;
+  try {
+    text = readFileSync(join(sourceDir, '.npmrc'), 'utf8');
+  } catch {
+    return;
+  }
+  const lines = [];
+  for (const key of SAFE_NPMRC_KEYS) {
+    const m = text.match(new RegExp('^' + key + '\\s*=\\s*(true|false)\\s*$', 'm'));
+    if (m) lines.push(key + '=' + m[1]);
+  }
+  if (lines.length) {
+    writeFileSync(join(outDir, '.npmrc'), lines.join('\n') + '\n', 'utf8');
+  }
+}
+
 function starterFilter(source, excludedNames, excludedPaths = []) {
   return (src) => {
     const rel = relative(source, resolve(src));
@@ -483,6 +507,7 @@ function main() {
       join(repoRoot, 'scripts', 'generate-templates', 'derive.mjs'),
       join(out, 'derive.mjs'),
     );
+    writeSafeNpmrc(repoRoot, out);
   } else if (profile.platform === 'web') {
     const source = join(repoRoot, 'apps', 'web');
     assertStarterRoot(source);
@@ -490,6 +515,7 @@ function main() {
       recursive: true,
       filter: starterFilter(source, ['node_modules', 'dist'], ['public/wallet-core.wasm']),
     });
+    writeSafeNpmrc(source, out);
     // Phase 8: a template profile's configuration replaces the copied
     // default template.json, so the generated copy builds as that
     // template. Profiles without a template keep the starter default

@@ -48,3 +48,20 @@ updates:
     target-branch: main
     # Keep requirements.txt dependencies (cryptography, bip-utils) pinned with exact == versions; never float.
     versioning-strategy: increase
+
+  # Android Gradle dependencies had no Dependabot coverage (B14,
+  # 2026-12-24). The captcha runner's npm dependencies likewise;
+  # the folder stays, its dependencies are now watched too.
+  - package-ecosystem: gradle
+    directory: /apps/android
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    target-branch: main
+
+  - package-ecosystem: npm
+    directory: /captcha
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    target-branch: main

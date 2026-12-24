@@ -7321,6 +7321,14 @@ licence names only.
   split, so keys are never kept in the repo; they stay in the
   workspace and reach builds through environment variables
   (`apps/web/.env.example` documents names only).
+  Correction (2026-12-24): that statement is about the source tree.
+  Two browser build keys (Ankr and NodeReal, supplied through
+  environment variables at republish) are baked into the published
+  `gh-pages` bundles, as browser keys are by construction, and old
+  copies remain in that branch's history. They are extractable by
+  anyone who loads the site; rotation and domain restriction are
+  provider-side owner steps and remain open. Never describe the
+  published site as key-free.
 
 ## 178. Six more balances, Cosmos fallback, balance-only honesty, E2E settle fix, dependency bumps (2026-12-16)
 

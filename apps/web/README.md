@@ -110,7 +110,8 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  `@solana/web3.js`. Broadcast is implemented for EVM chains
  (`broadcastSigned`, tapped via a single Send tap on the Review screen —
  the two-step "Sign offline" → "Send now" flow is gone,
- `docs/DECISIONS.md` §73); Send broadcast is EVM-only. Swap execution can also broadcast a TON order through STON.fi. Nothing auto-sends; no secrets leave the browser. The first live
+ `docs/DECISIONS.md` §73); the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled).
+ Nothing auto-sends; no secrets leave the browser. The first live
  mainnet send succeeded 2026-11-29 (OP Mainnet, 0.000048964274351392 ETH,
  tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`,
  block 160,185,250 — see `docs/DECISIONS.md` §73 "Live validation").
@@ -234,7 +235,8 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
 - No secrets reach any provider, and there is no telemetry.
 - Mainnet-first in direction (ADR-0003), with read-only mainnet data via
  adapters. Broadcast is implemented for EVM chains via a single Send tap
- (`docs/DECISIONS.md` §73); Send broadcast is EVM-only (a TON swap order can be broadcast through STON.fi), and nothing auto-sends. Mainnet use requires separate approval and
+ (`docs/DECISIONS.md` §73); the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled), and
+ nothing auto-sends. Mainnet use requires separate approval and
  real-funds gates. The derivation paths are not a network-enforcement
  mechanism.
 - Content-Security-Policy (T47): `src/app/security-headers.ts` is the

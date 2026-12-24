@@ -20,7 +20,7 @@
 
 ## What you will have
 
-A running copy of the Bawa example web wallet on your machine. It is a fully functional example wallet built using this guide, and it runs entirely in the browser. You can create a wallet, import one, or add a watch-only wallet, and see real balances for its 22 curated chains (71 chains have balance adapters). Broadcast is live for EVM chains via the single Send tap, so the wallet can send funds on EVM chains; non-EVM chains still cannot broadcast. Never fund it with real money.
+A running copy of the Bawa example web wallet on your machine. It is a fully functional example wallet built using this guide, and it runs entirely in the browser. You can create a wallet, import one, or add a watch-only wallet, and see real balances for its 22 curated chains (71 chains have balance adapters). Broadcast is live for EVM chains via the single Send tap, so the wallet can send funds on EVM chains; the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled). Never fund it with real money.
 
 "Fully functional example wallet" means the wallet works end to end on real mainnet data, real balances from public providers, real signing offline, but it is an example built from the guide, not a production product with support. The 22 curated chains are the ones shown by default; the 71 with balance adapters are the ones the wallet can read balances for, whether or not they are on the default dashboard. (Balance count corrected 66 → 71, 2026-12-11 — five more EVM balance chains added 2026-12-09, `wallet/chains.test.ts:366`.)
 
@@ -114,7 +114,7 @@ Check your network connection and run `npm ci` again. No other step can proceed 
 
 ## Safety
 
-- Never fund this wallet with real money — the Send tap broadcasts on EVM chains. Non-EVM chains still cannot broadcast.
+- Never fund this wallet with real money — the Send tap broadcasts on EVM chains. The non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled).
 - Never import a phrase that holds real funds. Create a fresh wallet for testing and delete the vault afterwards. The lifecycle is documented in [docs/wallet-lifecycle.md](wallet-lifecycle.md).
 - Secrets never leave the browser.
 

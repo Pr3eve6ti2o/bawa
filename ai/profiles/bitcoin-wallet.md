@@ -36,7 +36,7 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 - Trust Wallet Core 4.11.1 is the verified tool pin in tools/hdwallet-gen. 4.9.2 is the guides' reference engine only, never the tool pin.
 - BTC watch-only derivation from extended public keys is IMPLEMENTED_AND_VERIFIED through the repository tools. The engine status records derivation evidence, not verification of a complete Bitcoin wallet or every security boundary.
 - Key generation policy is BIP-39 with 24 words and an empty passphrase. BTC uses m/84'/0'/0'/0/i, with account 0 and receiving branch 0 fixed.
-- The end-to-end send/sign/broadcast/confirm flow remains DOCUMENTED_NOT_TESTED; transaction construction (plan-transfer) and local signing exist in apps/web, but broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order).
+- The end-to-end send/sign/broadcast/confirm flow remains DOCUMENTED_NOT_TESTED; transaction construction (plan-transfer) and local signing exist in apps/web, but Send broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order; STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled).
 - Mainnet is the default (ADR-0003); testnet is for demonstration/testing only.
 - M-38 confirmation policy: BTC 6 confirmations, a customary recommendation. This is a documented policy, not enforced code.
 - No graphical UI foundation applies to this CLI profile. Derivation evidence does not establish transaction operation.

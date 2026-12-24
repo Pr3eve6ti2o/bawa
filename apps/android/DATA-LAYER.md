@@ -44,9 +44,14 @@ wired from the Step 1 JSON export. Hands-on, 0 Sol calls.
   sourceDirty false). The app reads these at runtime.
 - `app/src/main/assets/icons/chains/` (87 .webp) +
   `icons/tokens/` (8 .webp) — verbatim copies of the web's canonical
-  logos (`apps/web/src/assets/chains|tokens/*.webp`). Licence: Trust
-  Wallet Assets, MIT — see `apps/web/README.md` "Chain logos" /
-  "Token logos" and the `token-logo.tsx` header.
+  logos (`apps/web/src/assets/chains|tokens/*.webp`). Provenance is
+  mixed, not all Trust Wallet Assets MIT: 28 of the web chain logos
+  come from DefiLlama chain icons, CoinGecko coin images and the
+  Tatum chain-logo CDN, with no licence basis on record for those
+  marks and the logo provenance audit still open — see
+  `apps/web/README.md` "Chain logos" / "Token logos", the
+  `token-logo.tsx` header and `THIRD-PARTY-NOTICES`. Do not describe
+  the logo set as MIT-licensed or licensing as fully handled.
 - `WalletViewModel` takes the two repositories (optional — existing
   tests still construct it with no arguments) and exposes the chains
   and testnets as state. `MainActivity` builds them from the app

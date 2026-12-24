@@ -340,10 +340,10 @@ export const DEVNET_CHAIN_CONFIGS: Record<DevnetChainId, DevnetChainConfig> = {
     displayName: 'ZKsync Era',
     devnetName: 'zkSync Sepolia',
     symbol: 'ETH',
-    networkId: 'eip155:300',
+    networkId: 'eip155:312',
     apiBaseUrl: 'https://sepolia.era.zksync.dev',
     rpcUrl: 'https://sepolia.era.zksync.dev',
-    evmChainId: 300,
+    evmChainId: 312,
     explorerTxUrl: 'https://sepolia.explorer.zksync.io/tx/',
   },
   cronos: {
