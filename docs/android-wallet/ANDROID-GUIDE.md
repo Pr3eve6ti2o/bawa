@@ -5,6 +5,24 @@ description: A how-to guide for the Bawa Android wallet, which ships as a watch-
 last-updated: 2026-12-02
 ---
 
+> **Android — 2026-12-24 merge (canonical, supersedes starter text):**
+> `apps/android` is now the full Bawa Android wallet — native
+> Kotlin/Compose, package `com.bawa.wallet`, app name **Bawa wallet**,
+> 0.11.0 / versionCode 66, self-custodial (create/import, vault, send,
+> swap, history, prices, NFTs, approvals, watch-only), no backend, no
+> embedded keys. It replaced the watch-only starter; starter-era
+> claims below (watch-only, no on-device creation, SDK 35, bundled
+> 95-chain registry copy, 381 tests) are history. Android counts are
+> its own: 31 EVM built-ins + custom networks, the non-EVM set in
+> `apps/android/README.md`, 376 main Kotlin, 3,858 unit `@Test`,
+> 1,358 androidTest `@Test`, 49 screens. Limits: ZEC receive-only,
+> BTC broadcast unproven, no funded mainnet proof claimed for the
+> merge. Build: JDK 17 + SDK 36, `cd apps/android && ./gradlew
+> :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` or
+> `bash scripts/verify.sh`. Canonical skill:
+> `.agents/skills/perfect-android-wallet/SKILL.md`. Map:
+> `apps/android/CODEBASE-GUIDE.md`; state: `apps/android/README.md`.
+
 # Building the Bawa Android wallet
 
 _How-to guide. Read from top to bottom on your first pass._

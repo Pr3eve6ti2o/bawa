@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash: mint brand field (#BFE3DA, same value day and
+     night), wallet icon centred. DEEPTEST fix A1: the icon is
+     the 16%-inset wrapper, not the raw asset — Android 12+
+     circle-masks the splash icon and the raw art (~90% of
+     canvas width) was cropped at the sides on app open. -->
+<resources>
+    <style name="Theme.BawaWallet" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowSplashScreenBackground">#BFE3DA</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/wallet_splash_inset</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#BFE3DA</item>
+    </style>
+</resources>

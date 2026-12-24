@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DEEPTEST fix A1: Android 12+ circle-masks the splash icon.
+     wallet_splash art fills ~90% of its canvas width, so the
+     wallet's sides fell outside the inscribed circle and were
+     cropped on app open. A 16% inset each side brings the art
+     to ~61% of canvas width, inside the mask with margin.
+     Splash-only wrapper: the shared asset stays full-size for
+     in-app use (Widgets.kt Mascot). -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/wallet_splash"
+    android:inset="16%" />

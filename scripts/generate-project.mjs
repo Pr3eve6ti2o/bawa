@@ -216,16 +216,16 @@ function readmeFor(profile) {
       'Mainnet broadcast for EVM chains (live Send since 2026-11-29, owner order; broadcastSigned submits through the EVM adapter and reports \'unsupported\' for the other chains)',
     ],
     android: [
-      'Extended-public-key validation (no secrets)',
-      'On-device address derivation bound to the Trust Wallet Core 4.8.4 AAR (Step 4)',
-      '13-screen UI navigation with live balances, prices and transaction history via public providers',
-      'Receive with a derived address and QR display, plus a QR scanner',
+      'Full self-custodial wallet (com.bawa.wallet): create/import on device, Argon2id + Keystore AES-GCM vault, biometric unlock, auto-lock',
+      'Send, swap, history, prices, NFTs, approvals, watch-only; 31 EVM built-ins + custom networks and the non-EVM set in apps/android/README.md',
+      '49-screen Compose UI; Trust Wallet Core 4.8.4 AAR in app/libs (SHA-256 pinned)',
+      'No backend, no embedded API keys; keyless public endpoints only',
     ],
   };
   const fallbackMissing = {
     cli: ['send', 'sign', 'broadcast', 'balances', 'prices', 'history'],
     web: ['broadcast for the BTC/TRX/TON adapters (EVM broadcast is implemented)'],
-    android: ['send', 'broadcast', 'wallet creation and backup (repository tools only)'],
+    android: ['ZEC send (receive-only)', 'proven BTC broadcast', 'funded mainnet proof for the 2026-12-24 merge'],
   };
   const implemented = Array.isArray(profile.implemented)
     ? profile.implemented
@@ -245,7 +245,7 @@ function readmeFor(profile) {
       ? 'Verify the generated project with `node verify.mjs` (derives the published fixture addresses and asserts them exact, including the R-01 invalid-point rejection). Derive an address with `node derive.mjs <chain> <xpub> [index]`. Generate fresh test wallets with the repository tools: `node ../../tools/hdwallet-gen/generate.js` (interactive, needs a controlling terminal) and `python3 ../../tools/make_wallet.py`.'
       : profile.platform === 'web'
         ? 'Install dependencies with `npm ci`, build with `npm run build`, run the tests with `npx vitest run`. The wallet-core WASM file is copied into `public/` by the prebuild step; never commit it. The starter\'s own README is preserved as `README-starter.md` in this directory. This copy still depends on the repository checkout for `@bawa/contracts` (a local `file:` dependency).'
-        : 'Build with `./gradlew assembleDebug` and run the unit tests with `./gradlew testDebugUnitTest` (needs `JAVA_HOME` pointing at JDK 17 and `ANDROID_HOME` pointing at an Android SDK with platform 35). The starter\'s own README is preserved as `README-starter.md` in this directory.';
+        : 'Build with `./gradlew assembleDebug` and run the unit tests with `./gradlew testDebugUnitTest` (needs `JAVA_HOME` pointing at JDK 17 and `ANDROID_HOME` pointing at an Android SDK with platform 36). The starter\'s own README is preserved as `README-starter.md` in this directory.';
   // V-10: the boundary strings were Step-3-era (no price feed, no AAR,
   // testnet-only, no signing code anywhere). They now state the Step-6
   // state per platform; the CLI scaffold never had a price feed or a
@@ -261,7 +261,7 @@ function readmeFor(profile) {
       : profile.platform === 'android'
         ? [
             '- Mainnet first (ADR-0003); testnet is shown only where the registry lists it.',
-            '- No send or broadcast: the engine can sign a frozen payload (CoreWalletEngine.signFrozenPayload), but no send flow calls it and nothing broadcasts.',
+            '- Send/swap signing is on-device; nothing broadcasts without the user confirming in the app. ZEC is receive-only and BTC broadcast is unproven (apps/android/README.md).',
             '- Live balances, prices and transaction history via public providers; no provider receives secrets.',
             '- Secrets (mnemonics, seeds, private keys, private extended keys) never leave the trusted key/vault boundary and never enter adapters, UI state, logs or telemetry.',
           ]

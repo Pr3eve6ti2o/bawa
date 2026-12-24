@@ -1,35 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- T49 F-03: backup / device-transfer opt-out for the generated Android
-     wallet. allowBackup="false" is the primary switch; the rules below
-     are belt-and-braces for API 31+ transports that honour extraction
-     rules (including OEM device-to-device transfer) and exclude every
-     storage domain in both sections. No wallet data may leave the
-     device through system backup or transfer.
-     Both sections list ALL FIVE valid domains (lint FullBackupContent
-     accepts only root, file, database, sharedpref, external):
-     exclusions do NOT inherit across sections, and excluding `root`
-     alone does not cover `file`/`database`/`sharedpref` — each domain
-     is traversed from its own root. There are no `device_*` domains in
-     the data-extraction-rules schema — the four `device_*` entries were
-     removed 2026-12-01 (Lane H): they failed lintVitalRelease with
-     "Unexpected domain device_root, expected one of root, file,
-     database, sharedpref, external". The app writes nothing to
-     device-protected storage (no createDeviceProtectedStorageContext
-     call sites), so no coverage is lost by removing them.
-     An empty <device-transfer> would mean "transfer everything". -->
+<!-- MFT-01 (DEEP-LEVEL Job 5, Wave 3B): the API 31+ restatement
+     of the backup exclusion that previously rested only on
+     android:allowBackup="false" + the legacy
+     android:fullBackupContent="false" (both kept untouched in
+     the manifest). On API 31+, cloud backup and device-to-device
+     transfer are governed by these rules, so every domain is
+     excluded here for BOTH transports — nothing in this app is
+     ever part of a cloud backup or a device transfer.
+
+     Why every domain (derived from the storage the code writes;
+     exclusion is the safe direction for a wallet):
+     - file / root: the encrypted vault itself —
+       filesDir/vault.json (WalletApplication.vaultFile) — plus
+       the cacheDir/history_exports/ CSV shares and any
+       library-owned files under the app sandbox.
+     - database: the Room database bawa-wallet.db
+       (AppDatabase.NAME — balances, history, contacts,
+       accounting journal, snapshots) and library databases
+       (e.g. WorkManager's).
+     - sharedpref: wallet-settings (accounts, custom chains,
+       step-up settings) and notification-priming, plus
+       library-owned prefs.
+     - external: nothing in the code writes app-specific
+       external storage, but the domain is excluded anyway so
+       no library ever gains a transferable foothold there. -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
-        <exclude domain="external" path="." />
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
-        <exclude domain="external" path="." />
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
     </device-transfer>
 </data-extraction-rules>

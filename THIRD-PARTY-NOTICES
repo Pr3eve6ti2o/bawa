@@ -84,3 +84,34 @@ Attribution completion landed 2026-12-24 for the licence files
 beside the Android AAR and WDK material and the font notices in the
 published tree. The logo provenance audit is still open; until it
 lands, do not describe licensing as fully handled.
+
+Android wallet (apps/android) — added 2026-12-24
+-------------------------------------------------
+
+The Android app is MIT-licensed as part of Bawa (see LICENSE;
+attribution to Bawa). Its third-party components keep their own
+licences. Full audit: apps/android/DEPENDENCY-LICENCES.md. Licence
+texts shipped in the app: apps/android/app/src/main/assets/licences/
+(also shown on the in-app Licences screen).
+
+- Trust Wallet Core 4.8.4 (AAR + proto JAR, apps/android/app/libs/) —
+  Apache License 2.0. Provenance: apps/android/app/libs/PROVENANCE.md
+  and apps/android/TWC-AAR.md.
+- Imported upstream chain data (derivation paths, chain metadata for
+  57 chains, in chains/ImportedChainData.kt) — MIT License,
+  Copyright (c) 2023 Gem Wallet. This attribution is a legal notice
+  and must be kept wherever the data is redistributed. No upstream
+  code, branding, endpoints or services are used; the upstream apps
+  are GPL-3.0-only and none of that code is in this repo.
+- Heroicons — MIT. qrcode-kotlin — MIT. smoldapp tokenassets — MIT.
+  trustwallet assets — MIT. web3icons — MIT.
+- Inter, JetBrains Mono, Poppins fonts — SIL Open Font License 1.1.
+- AndroidX / Jetpack Compose / Material3, OkHttp, Coil, ZXing,
+  kotlinx-coroutines, kotlinx-serialization, Room, WorkManager,
+  CameraX, Biometric — Apache License 2.0.
+- Bouncy Castle — MIT-style (Bouncy Castle licence).
+- protobuf-javalite — BSD 3-Clause.
+- ML Kit barcode scanning — Google ML Kit terms (proprietary
+  on-device SDK; the one non-OSS runtime dependency).
+- Test-only: JUnit (EPL-1.0), Robolectric (MIT), AndroidX test
+  libraries (Apache-2.0).

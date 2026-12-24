@@ -1,5 +1,23 @@
 # WALLET_BUILDER.md
 
+> **Android — 2026-12-24 merge (canonical, supersedes starter text):**
+> `apps/android` is now the full Bawa Android wallet — native
+> Kotlin/Compose, package `com.bawa.wallet`, app name **Bawa wallet**,
+> 0.11.0 / versionCode 66, self-custodial (create/import, vault, send,
+> swap, history, prices, NFTs, approvals, watch-only), no backend, no
+> embedded keys. It replaced the watch-only starter; starter-era
+> claims below (watch-only, no on-device creation, SDK 35, bundled
+> 95-chain registry copy, 381 tests) are history. Android counts are
+> its own: 31 EVM built-ins + custom networks, the non-EVM set in
+> `apps/android/README.md`, 376 main Kotlin, 3,858 unit `@Test`,
+> 1,358 androidTest `@Test`, 49 screens. Limits: ZEC receive-only,
+> BTC broadcast unproven, no funded mainnet proof claimed for the
+> merge. Build: JDK 17 + SDK 36, `cd apps/android && ./gradlew
+> :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` or
+> `bash scripts/verify.sh`. Canonical skill:
+> `.agents/skills/perfect-android-wallet/SKILL.md`. Map:
+> `apps/android/CODEBASE-GUIDE.md`; state: `apps/android/README.md`.
+
 This file is the builder's routing document: it tells an agent (or a reader) how to take a wallet request, classify it to a validated profile, select the authoritative sources, run the twelve build steps, and report the result honestly. It is not a product manual — for the product route, see README.md ("If you want a wallet to use"); for the repository map, see [ARCHITECTURE.md](ARCHITECTURE.md); for the quality bar, see [CONSTRAINTS.md](CONSTRAINTS.md).
 
 After reading this file you will be able to take any wallet request, state it in one plain sentence, route it to one of the twelve validated profiles (or state that it has none), find the sources that govern that profile, run the build, and report what the build proved and what it did not. Every section below opens with what it enables; the file ends where the work ends, at honest reporting and the stop rules.

@@ -1,27 +1,30 @@
-# WDK Starter ProGuard / R8 rules.
-#
-# Release is minified (F26): the defaults (proguard-android-optimize.txt)
-# plus :core's consumer rules (JNI keeps for wallet.core.jni) apply to the
-# release build.
-#
-# 1D-F15: kotlinx-serialization-json ships no META-INF/proguard consumer
-# rules, so the @Serializable registry models (RegistryModels.kt) decoded
-# by Json.decodeFromString<RegistryFile/TokensFile> in ChainRegistry and
-# TokenRepository need explicit keeps. The models are normally kept by R8
-# through the call graph, but a stripped serializer would crash registry
-# load at startup in release only — and no release APK exists to prove
-# the minified path — so these rules are the defence. Keep the model
-# classes with all members, their generated serializers, and the
-# Companion objects the serializer lookup goes through.
+# Bawa wallet release rules (B12).
+# R8 full-mode with minify + resource shrinking is enabled for release.
+
+# Trust Wallet Core: the whole API surface is JNI — native methods are
+# looked up by class/method name from libTrustWalletCore.so, so nothing
+# in the binding may be renamed or stripped.
+-keep class wallet.core.jni.** { *; }
+-keep class wallet.core.jni.proto.** { *; }
+-keep class com.google.protobuf.** { *; }
+
+# Bouncy Castle: registered with the JCA by class name and used for
+# Keccak (ENS namehash). Keep the provider and crypto classes.
+-keep class org.bouncycastle.** { *; }
+-dontwarn org.bouncycastle.**
+
+# Room: generated database/DAO implementations are instantiated by name.
+-keep class com.bawa.wallet.data.** { *; }
+
+# kotlinx.serialization: generated serializers are referenced from
+# companion objects by name.
 -keepattributes *Annotation*, InnerClasses
--keep class com.bawa.wallet.data.AddressFormat { *; }
--keep class com.bawa.wallet.data.PriceFallbackIds { *; }
--keep class com.bawa.wallet.data.ChainRecord { *; }
--keep class com.bawa.wallet.data.TestnetRecord { *; }
--keep class com.bawa.wallet.data.RegistryFile { *; }
--keep class com.bawa.wallet.data.TokenRecord { *; }
--keep class com.bawa.wallet.data.TokensFile { *; }
--keep class com.bawa.wallet.data.**$$serializer { *; }
--keepclassmembers class com.bawa.wallet.data.** {
-    *** Companion;
-}
+-dontnote kotlinx.serialization.**
+-keep class **$$serializer { *; }
+-keep class com.bawa.wallet.**$$serializer { *; }
+
+# OkHttp / Okio ship their own consumer rules; silence platform notes.
+-dontwarn okhttp3.**
+-dontwarn okio.**
+
+# ML Kit and CameraX ship consumer rules in their AARs.

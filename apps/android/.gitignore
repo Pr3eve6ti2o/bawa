@@ -9,3 +9,7 @@ app/build/
 *.jks
 *.keystore
 key.properties
+
+# The one committed keystore: the pinned DEBUG identity (public AOSP debug
+# convention, signs debug builds only). Release keystores stay uncommittable.
+!keystore/bawa-debug.keystore

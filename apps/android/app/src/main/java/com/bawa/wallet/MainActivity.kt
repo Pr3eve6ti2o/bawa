@@ -1,236 +1,172 @@
-// MainActivity — Android entry point (Jetpack Compose).
-//
-// The single activity: hosts the BawaApp composable (navigation
-// between the wallet screens) and the WalletViewModelFactory that
-// builds the WalletViewModel. Watch-only only: no on-device wallet
-// creation — wallets are created with the repo tools and imported by
-// extended public key (see WalletViewModel).
-
 package com.bawa.wallet
 
-import android.content.Context
-import android.content.Intent
 import android.os.Bundle
-import android.view.WindowManager
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import com.bawa.wallet.core.CoreWalletEngine
-import com.bawa.wallet.data.AddressDeriver
-import com.bawa.wallet.data.ChainRegistry
-import com.bawa.wallet.data.CoreAddressDeriver
-import com.bawa.wallet.data.LiveBalanceRepository
-import com.bawa.wallet.data.LiveHistoryRepository
-import com.bawa.wallet.data.SharedPreferencesWalletStore
-import com.bawa.wallet.data.TokenRepository
-import com.bawa.wallet.data.network.OkHttpHttpTransport
-import com.bawa.wallet.data.network.PriceRepository
-import com.bawa.wallet.ui.BawaTheme
-import com.bawa.wallet.ui.Screen
+import androidx.activity.viewModels
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import com.bawa.wallet.ui.AppRoot
 import com.bawa.wallet.ui.WalletViewModel
-import com.bawa.wallet.ui.screens.AssetDetailScreen
-import com.bawa.wallet.ui.screens.CreateWalletScreen
-import com.bawa.wallet.ui.screens.ImportWalletScreen
-import com.bawa.wallet.ui.screens.MnemonicBackupScreen
-import com.bawa.wallet.ui.screens.NetworkSelectionScreen
-import com.bawa.wallet.ui.screens.PortfolioScreen
-import com.bawa.wallet.ui.screens.ReceiveScreen
-import com.bawa.wallet.ui.screens.SecuritySettingsScreen
-import com.bawa.wallet.ui.screens.SendScreen
-import com.bawa.wallet.ui.screens.TransactionDetailScreen
-import com.bawa.wallet.ui.screens.TransactionHistoryScreen
-import com.bawa.wallet.ui.screens.WalletManagementScreen
-import com.bawa.wallet.ui.screens.WelcomeScreen
+import javax.crypto.Cipher
 
-class MainActivity : ComponentActivity() {
-    // The ViewModel is created here (not inside setContent) so the
-    // deep-link handler can reach it from onCreate / onNewIntent.
-    private lateinit var vm: WalletViewModel
+class MainActivity : FragmentActivity() {
+    private val vm: WalletViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // T47: block screenshots, screen recording and recent-apps
-        // thumbnails of receive QR codes and xpubs. UI hardening
-        // only — the starter holds no secrets.
-        window.setFlags(
-            WindowManager.LayoutParams.FLAG_SECURE,
-            WindowManager.LayoutParams.FLAG_SECURE,
-        )
+        // G31 / W4-15: a launcher shortcut's target rides the
+        // launch intent; the ViewModel holds it until AppRoot
+        // (post-unlock) consumes it.
+        // MFT-02: this activity is exported, so the extra is
+        // untrusted input — ShortcutTargetPolicy admits only
+        // the closed set of known targets; anything else is
+        // ignored (null = no navigation).
+        vm.pendingShortcut =
+            ShortcutTargetPolicy.validated(intent?.getStringExtra(EXTRA_SHORTCUT_TARGET))
+        // G8 (wave-4 V15): edge-to-edge — the Scaffold's insets
+        // (status/navigation bars, bottom nav) are the app's own
+        // to consume; content draws behind the system bars.
         enableEdgeToEdge()
-
-        vm = ViewModelProvider(this, WalletViewModelFactory(applicationContext))
-            .get(WalletViewModel::class.java)
-        setContent {
-            // Bawa Balanced direction-04 tokens (ui/BawaTheme.kt).
-            // The previous inline scheme was the vendored WDK palette.
-            BawaTheme {
-                BawaApp(vm)
-            }
+        // S6-1: screenshot / screen-recording blocking — the
+        // decision lives in ScreenProtectionPolicy (one tested
+        // policy point, app-wide per the reference posture); this
+        // is its only application site. B12 introduced the flag
+        // here; S6-1 formalises it, it does not newly add it.
+        if (com.bawa.wallet.ui.ScreenProtectionPolicy.windowFlagSecure()) {
+            window.setFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SECURE,
+                android.view.WindowManager.LayoutParams.FLAG_SECURE,
+            )
         }
-        handleDeepLink(intent)
+        val app = application as WalletApplication
+        // B0-CRASH-HARDENING: an OEM fingerprint-HAL fault
+        // here used to crash before the first frame. Any
+        // failure reads as "no fingerprint" — password
+        // unlock always remains.
+        val biometricAvailable = runCatching {
+            BiometricManager.from(this)
+                .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) ==
+                BiometricManager.BIOMETRIC_SUCCESS
+        }.getOrDefault(false)
+
+        setContent {
+            AppRoot(
+                vm = vm,
+                biometricAvailable = biometricAvailable,
+                onRequestBiometricCipher = { onCipher ->
+                    promptBiometric(
+                        cipher = runCatching { app.keystoreProvider.wrapCipher() }.getOrNull(),
+                        onResult = { cipher, _ -> onCipher(cipher) },
+                    )
+                },
+                onRequestBiometricReseal = { onCipher ->
+                    promptBiometric(
+                        cipher = runCatching { app.keystoreProvider.wrapCipherForReseal() }.getOrNull(),
+                        onResult = { cipher, _ -> onCipher(cipher) },
+                    )
+                },
+                onRequestBiometricUnwrap = { onResult ->
+                    val iv = runCatching { vm.loadedVault()?.deviceWrapIv() }.getOrNull()
+                    promptBiometric(
+                        cipher = iv?.let { runCatching { app.keystoreProvider.unwrapCipher(it) }.getOrNull() },
+                        onResult = onResult,
+                    )
+                },
+            )
+        }
     }
 
-    // singleTop (manifest): a link tapped while the app is already
-    // running arrives here instead of starting a second instance.
-    override fun onNewIntent(intent: Intent) {
+    /** G31 / W4-15: warm-start shortcut delivery (the activity
+     *  is singleTop, so a shortcut tap while running lands here). */
+    override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleDeepLink(intent)
+        // MFT-02: same validation as onCreate — a warm-start
+        // intent from another app gets no more trust than a
+        // cold one.
+        vm.pendingShortcut =
+            ShortcutTargetPolicy.validated(intent.getStringExtra(EXTRA_SHORTCUT_TARGET))
     }
 
     /**
-     * OS-level deep link (still-open §75 (9)): an ACTION_VIEW intent
-     * whose data is a payment URI (bitcoin: / litecoin: / dogecoin: /
-     * ethereum: / solana: / ton://transfer/ — see
-     * ui.scanner.extractPaymentDeepLinkUri) prefills the Send screen
-     * via WalletViewModel.onDeepLink, exactly as a QR scan of the
-     * same text would. Anything else is ignored: the ViewModel
-     * returns false and the app opens normally. A deep link never
-     * sends anything — sending is not implemented on Android.
+     * BH-301/BH-118: re-check the auto-lock deadline on every
+     * foreground return, synchronously in onResume — before
+     * the resumed frame draws — so a process frozen past its
+     * deadline never flashes the unlocked UI.
      */
-    private fun handleDeepLink(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_VIEW) return
-        vm.onDeepLink(intent.dataString)
+    override fun onResume() {
+        super.onResume()
+        vm.onAppResumed()
     }
-}
 
-// Step 3 data layer: builds the chain registry and token lists from
-// the generated export bundled in assets. A failed load falls back
-// to null (empty registry), never a crash — the screens fall back to
-// their hardcoded labels and the app stays usable.
-//
-// Step 6 live data: the same pattern builds the live repositories
-// (balances, history, prices) on one shared OkHttp transport, plus
-// the Trust Wallet Core address deriver. Each construction is guarded
-// on its own — a failure falls back to null for that piece only
-// (the ViewModel treats a missing piece as unavailable, never a
-// crash), so the app stays usable with whatever did load. The
-// engine's fixture gate does NOT run here: it runs lazily on the
-// first derivation, on a background thread (see CoreAddressDeriver).
-class WalletViewModelFactory(private val context: Context) : ViewModelProvider.Factory {
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        if (modelClass.isAssignableFrom(WalletViewModel::class.java)) {
-            val registry = try {
-                context.assets.open("registry/chains.json").use { ChainRegistry.load(it) }
-            } catch (_: Exception) {
-                null
-            }
-            val tokens = try {
-                context.assets.open("registry/tokens.json").use { TokenRepository.load(it) }
-            } catch (_: Exception) {
-                null
-            }
-            // One shared transport for every live repository (Step 6
-            // unification: the Lane B duplicate transport is gone).
-            val transport = try {
-                OkHttpHttpTransport()
-            } catch (_: Exception) {
-                null
-            }
-            val balances = if (registry != null && tokens != null && transport != null) {
-                try {
-                    LiveBalanceRepository(registry, tokens, transport)
-                } catch (_: Exception) {
-                    null
-                }
-            } else {
-                null
-            }
-            val history = if (registry != null && transport != null) {
-                try {
-                    LiveHistoryRepository(registry, transport)
-                } catch (_: Exception) {
-                    null
-                }
-            } else {
-                null
-            }
-            val prices = if (registry != null && tokens != null && transport != null) {
-                try {
-                    PriceRepository(tokens, registry, transport)
-                } catch (_: Exception) {
-                    null
-                }
-            } else {
-                null
-            }
-            // Watch-only derivation through Trust Wallet Core 4.8.4.
-            // CoreWalletEngine() loads the native library and throws
-            // when it cannot — that is a null deriver, never a crash.
-            val deriver: AddressDeriver? = try {
-                CoreAddressDeriver(CoreWalletEngine())
-            } catch (_: Exception) {
-                null
-            }
-            @Suppress("UNCHECKED_CAST")
-            // C-M41: imported watch-only wallets persist across
-            // restarts in SharedPreferences (public keys only).
-            // The application context outlives the activity, so the
-            // store never holds the activity.
-            return WalletViewModel(
-                chainRegistry = registry,
-                tokenRepository = tokens,
-                balanceRepository = balances,
-                historyRepository = history,
-                priceRepository = prices,
-                addressDeriver = deriver,
-                walletStore = SharedPreferencesWalletStore(context.applicationContext)
-            ) as T
-        }
-        throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        vm.onUserActivity()
     }
-}
 
-// Layout contract (Lane C verdict): Rabby Mobile +
-// WDK — NO bottom tab bar, a single home screen with a fixed bottom
-// action row, stack navigation for everything else, a single-screen
-// state machine for Welcome / Create / Import. The 14-screen contract
-// is unchanged; only the navigation container differs from web.
-@Composable
-fun BawaApp(vm: WalletViewModel) {
-    val screen by vm.currentScreen.collectAsState()
-    // Collect the stack so the handler re-enables when navigation does:
-    // system back reverses the stack, and on the root screens (Welcome,
-    // Portfolio) with an empty stack it exits the app (the handler is
-    // disabled there, so the system handles back normally).
-    val backStack by vm.backStack.collectAsState()
+    /**
+     * S5: leaving the foreground is the "Immediately" auto-lock
+     * signal. Timed options ignore it (their inactivity countdown
+     * keeps governing); see AutoLock.onBackgrounded.
+     */
+    override fun onStop() {
+        super.onStop()
+        vm.onAppBackgrounded()
+    }
 
-    // System back reverses the navigation stack (WalletViewModel.goBack),
-    // instead of exiting the app from a sub-screen.
-    BackHandler(enabled = backStack.isNotEmpty() || vm.canGoBack()) { vm.goBack() }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-    ) {
-        when (screen) {
-            Screen.Welcome -> WelcomeScreen(vm)
-            Screen.CreateWallet -> CreateWalletScreen(vm)
-            Screen.ImportWallet -> ImportWalletScreen(vm)
-            Screen.MnemonicBackup -> MnemonicBackupScreen(vm)
-            Screen.Portfolio -> PortfolioScreen(vm)
-            Screen.AssetDetail -> AssetDetailScreen(vm)
-            Screen.Receive -> ReceiveScreen(vm)
-            Screen.Send -> SendScreen(vm)
-            Screen.TransactionHistory -> TransactionHistoryScreen(vm)
-            Screen.TransactionDetail -> TransactionDetailScreen(vm)
-            Screen.NetworkSelection -> NetworkSelectionScreen(vm)
-            Screen.WalletManagement -> WalletManagementScreen(vm)
-            Screen.SecuritySettings -> SecuritySettingsScreen(vm)
+    /**
+     * Runs the biometric prompt. [onResult] receives the authenticated
+     * cipher on success; on failure it receives a null cipher plus the
+     * BiometricPrompt error code (null when no prompt could be shown),
+     * so callers can word the failure precisely (B16).
+     */
+    private fun promptBiometric(cipher: Cipher?, onResult: (Cipher?, Int?) -> Unit) {
+        if (cipher == null) {
+            onResult(null, null)
+            return
         }
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    onResult(result.cryptoObject?.cipher, null)
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    onResult(null, errorCode)
+                }
+
+                override fun onAuthenticationFailed() {
+                    // Single failed attempt: the prompt stays open for a retry.
+                }
+            },
+        )
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Bawa wallet")
+            .setSubtitle("Authenticate to use your fingerprint")
+            .setNegativeButtonText("Cancel")
+            .build()
+        // B0-CRASH-HARDENING (H-P2 leg): authenticate() itself
+        // was unguarded — an OEM biometric-service/fragment
+        // throw crashed the tap. It now reads as "prompt
+        // didn't complete" and the caller shows plain copy.
+        try {
+            prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
+        } catch (e: Throwable) {
+            android.util.Log.w(
+                "MainActivity", "biometric prompt failed: ${e.javaClass.simpleName}",
+            )
+            onResult(null, null)
+        }
+    }
+
+    companion object {
+        /** The shortcuts.xml extra name (kept in sync by hand —
+         *  the XML is the only other place it appears). */
+        const val EXTRA_SHORTCUT_TARGET = "shortcut_target"
     }
 }

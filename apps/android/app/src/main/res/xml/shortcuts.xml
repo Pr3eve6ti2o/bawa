@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- G31 / W4-15: static app shortcuts (long-press the
+     launcher icon). Each opens MainActivity with a
+     shortcut_target extra; the activity hands it to the
+     ViewModel and AppRoot routes it once the wallet is
+     unlocked (Send / Receive tabs, or the Scan overlay).
+     B7 §40: each shortcut carries its own glyph
+     (ic_shortcut_* — brand disc + white stroke, one species).
+     MK-3: Swap added as the fourth shortcut (audit in
+     branches/MK-3-craft-large.md) under the same routing.
+     RES-11 (DEEP-LEVEL Job 5, Wave 3B): no <categories> element
+     on any shortcut — android.shortcut.conversation is defined
+     for conversation/person shortcuts, which none of these four
+     is; the misused category was removed, ids/targets/icons
+     unchanged. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_send"
+        android:shortcutId="send"
+        android:shortcutLongLabel="@string/shortcut_send_long"
+        android:shortcutShortLabel="@string/shortcut_send_short">
+        <intent
+            android:action="com.bawa.wallet.action.SHORTCUT"
+            android:targetClass="com.bawa.wallet.MainActivity"
+            android:targetPackage="com.bawa.wallet">
+            <extra
+                android:name="shortcut_target"
+                android:value="send" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_receive"
+        android:shortcutId="receive"
+        android:shortcutLongLabel="@string/shortcut_receive_long"
+        android:shortcutShortLabel="@string/shortcut_receive_short">
+        <intent
+            android:action="com.bawa.wallet.action.SHORTCUT"
+            android:targetClass="com.bawa.wallet.MainActivity"
+            android:targetPackage="com.bawa.wallet">
+            <extra
+                android:name="shortcut_target"
+                android:value="receive" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_swap"
+        android:shortcutId="swap"
+        android:shortcutLongLabel="@string/shortcut_swap_long"
+        android:shortcutShortLabel="@string/shortcut_swap_short">
+        <intent
+            android:action="com.bawa.wallet.action.SHORTCUT"
+            android:targetClass="com.bawa.wallet.MainActivity"
+            android:targetPackage="com.bawa.wallet">
+            <extra
+                android:name="shortcut_target"
+                android:value="swap" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_scan"
+        android:shortcutId="scan"
+        android:shortcutLongLabel="@string/shortcut_scan_long"
+        android:shortcutShortLabel="@string/shortcut_scan_short">
+        <intent
+            android:action="com.bawa.wallet.action.SHORTCUT"
+            android:targetClass="com.bawa.wallet.MainActivity"
+            android:targetPackage="com.bawa.wallet">
+            <extra
+                android:name="shortcut_target"
+                android:value="scan" />
+        </intent>
+    </shortcut>
+</shortcuts>

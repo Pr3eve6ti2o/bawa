@@ -41,8 +41,8 @@
 //      Android AAR engine is 4.8.4 — a
 //      split the owner decided (register M-04 gated), not drift.
 //      Three records must agree on the Android side, all at 4.8.4:
-//      ENGINE_VERSION in DerivationPolicy.kt, the AAR file in
-//      apps/android/core/libs/, and the android-wallet engine in
+//      the WalletCore version in AboutPolicy.kt, the AAR file in
+//      apps/android/app/libs/, and the android-wallet engine in
 //      registry/profiles.json. A mismatch fails until the split is
 //      re-decided and all three are updated together.
 //   7. The WASM integrity version cross-check (C-H06): the
@@ -179,23 +179,23 @@ function main() {
   // AAR, a code constant, a registry edit) fails until the split is
   // re-decided and all three move together.
   const ANDROID_ENGINE_VERSION = '4.8.4';
-  const derivationPolicy = readText('apps/android/core/src/main/java/com/bawa/wallet/core/DerivationPolicy.kt');
+  const derivationPolicy = readText('apps/android/app/src/main/java/com/bawa/wallet/ui/AboutPolicy.kt');
   const engineVersionMatch = derivationPolicy.match(/ENGINE_VERSION\s*=\s*"([0-9.]+)"/);
   if (!engineVersionMatch) {
-    fail('apps/android/core/src/main/java/com/bawa/wallet/core/DerivationPolicy.kt: ENGINE_VERSION not found');
+    fail('apps/android/app/src/main/java/com/bawa/wallet/ui/AboutPolicy.kt: WalletCore version not found');
   } else if (engineVersionMatch[1] !== ANDROID_ENGINE_VERSION) {
-    fail(`DerivationPolicy.kt: ENGINE_VERSION must be the recorded Android engine ${ANDROID_ENGINE_VERSION} (got ${engineVersionMatch[1]})`);
+    fail(`AboutPolicy.kt: WalletCore version must be the recorded Android engine ${ANDROID_ENGINE_VERSION} (got ${engineVersionMatch[1]})`);
   }
-  const libsDir = join(root, 'apps/android/core/libs');
+  const libsDir = join(root, 'apps/android/app/libs');
   const aars = existsSync(libsDir)
     ? readdirSync(libsDir).filter((entry) => entry.startsWith('wallet-core-') && entry.endsWith('.aar'))
     : [];
   if (aars.length === 0) {
-    fail('apps/android/core/libs: no wallet-core-*.aar found');
+    fail('apps/android/app/libs: no wallet-core-*.aar found');
   }
   for (const aar of aars) {
     if (!aar.startsWith(`wallet-core-${ANDROID_ENGINE_VERSION}`)) {
-      fail(`apps/android/core/libs/${aar}: Android AAR must be the recorded engine ${ANDROID_ENGINE_VERSION}`);
+      fail(`apps/android/app/libs/${aar}: Android AAR must be the recorded engine ${ANDROID_ENGINE_VERSION}`);
     }
   }
   const profiles = readJson('registry/profiles.json');

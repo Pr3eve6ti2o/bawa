@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Status and navigation bars match the Bawa Balanced shell
-         background (#0B1326, BawaTokens.Background) so the app paints
-         edge to edge in one colour; content pads away from the bars
-         in Compose (statusBarsPadding / navigationBarsPadding). -->
-    <style name="Theme.Bawa" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">#0B1326</item>
-        <item name="android:navigationBarColor">#0B1326</item>
+    <style name="Theme.BawaWallet" parent="android:Theme.Material.NoActionBar">
+        <!-- RES-13 (Job 5 Wave 4D): API 26–30 have no SplashScreen
+             attributes, so give the base theme the same mint brand
+             field (#BFE3DA) as the window background;
+             API 31+ branding stays in values-v31/themes.xml. -->
+        <item name="android:windowBackground">#BFE3DA</item>
     </style>
 </resources>

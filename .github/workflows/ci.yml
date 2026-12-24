@@ -601,18 +601,17 @@ jobs:
         # dies after license acceptance. v4 dropped it.
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # setup-android@v4.0.4
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
       - name: Run quality gates
         run: node scripts/quality-gates.mjs --skip-android
 
   android:
-    # 1E-F05: the Android suite finally runs in CI — unit tests plus
-    # the debug build, on push/PR. (The quality-gates job also runs
-    # testDebugUnitTest; this job is the focused Android signal and
-    # the only job that builds the APK.)
+    # Focused Android signal: unit tests (3,858 @Test), lint and the
+    # debug build for the full Bawa Android wallet (apps/android,
+    # com.bawa.wallet, SDK 36; merged 2026-12-24).
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # checkout@v7.0.1
@@ -628,11 +627,15 @@ jobs:
         # `tools` package no longer exists.
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # setup-android@v4.0.4
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
       - name: Android unit tests
         working-directory: apps/android
         run: ./gradlew testDebugUnitTest
+
+      - name: Android lint
+        working-directory: apps/android
+        run: ./gradlew lintDebug
 
       - name: Android debug build
         working-directory: apps/android

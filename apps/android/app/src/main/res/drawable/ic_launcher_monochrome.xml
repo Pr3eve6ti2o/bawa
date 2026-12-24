@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ICON-QR themed-icon layer: wallet silhouette (body, flap,
+     clasp, banknote) in the 108dp adaptive canvas, safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF000000"
+        android:pathData="M30,38 L74,28 L78,44 L34,50 Z" />
+    <path android:fillColor="#FF000000"
+        android:pathData="M24,46 L84,40 L84,78 Q84,84 78,84 L30,84 Q24,84 24,78 Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M58,52 L84,50 L84,70 L58,72 Q50,72 50,62 Q50,52 58,52 Z" />
+    <path android:fillColor="#FF000000"
+        android:pathData="M62,57 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+</vector>

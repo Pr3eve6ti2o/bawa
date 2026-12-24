@@ -1,10 +1,28 @@
 # Bawa
 
+> **Android — 2026-12-24 merge (canonical, supersedes starter text):**
+> `apps/android` is now the full Bawa Android wallet — native
+> Kotlin/Compose, package `com.bawa.wallet`, app name **Bawa wallet**,
+> 0.11.0 / versionCode 66, self-custodial (create/import, vault, send,
+> swap, history, prices, NFTs, approvals, watch-only), no backend, no
+> embedded keys. It replaced the watch-only starter; starter-era
+> claims below (watch-only, no on-device creation, SDK 35, bundled
+> 95-chain registry copy, 381 tests) are history. Android counts are
+> its own: 31 EVM built-ins + custom networks, the non-EVM set in
+> `apps/android/README.md`, 376 main Kotlin, 3,858 unit `@Test`,
+> 1,358 androidTest `@Test`, 49 screens. Limits: ZEC receive-only,
+> BTC broadcast unproven, no funded mainnet proof claimed for the
+> merge. Build: JDK 17 + SDK 36, `cd apps/android && ./gradlew
+> :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` or
+> `bash scripts/verify.sh`. Canonical skill:
+> `.agents/skills/perfect-android-wallet/SKILL.md`. Map:
+> `apps/android/CODEBASE-GUIDE.md`; state: `apps/android/README.md`.
+
 [![CI build status for main](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml?query=branch%3Amain) [![MIT licence](https://img.shields.io/github/license/Pr3eve6ti2o/bawa)](LICENSE) [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://pr3eve6ti2o.github.io/bawa/)
 
 Bawa is an open-source kit for building a self-custodial, multi-chain HD wallet. Self-custodial means the keys stay with you. HD means one recovery phrase creates many addresses.
 
-It contains a build guide, an example web wallet, an Android starter and scripts that generate a new project from one plain request.
+It contains a build guide, an example web wallet, an Android wallet and scripts that generate a new project from one plain request.
 
 [Try the example web wallet](https://pr3eve6ti2o.github.io/bawa/). It is the latest published build of this branch. You do not need an account, an API key or funds.
 
@@ -22,14 +40,14 @@ It contains a build guide, an example web wallet, an Android starter and scripts
 | --- | --- |
 | Guide (`docs/`) | How to build the wallet, step by step |
 | Web wallet (`apps/web`) | Working example that runs in the browser. Create, import, watch, receive, send, swap and payment pages |
-| Android starter (`apps/android`) | Watch-only. It cannot create a wallet on the device |
+| Android wallet (`apps/android`) | Full self-custodial wallet (`com.bawa.wallet`); see the canonical merge note above |
 | Builder (`scripts/build-wallet.mjs`) | Turns a request such as "Create a Web wallet" into a project |
 
 ## Chain support
 
 The web wallet lists 95 chains: 22 enabled by default and 73 expanded, reachable through Networks and Add Token. Verification is per operation, not one number: 94 chains are balance-verified as declared, 34 are history-verified, 33 are payable and 69 support offline signing as defined in the [capability map](docs/CAPABILITY-MAP.md). What works differs by chain, so check that map before you rely on one.
 
-The Android starter bundles the same registry export: 95 chains, 191 RPC endpoints, 56 testnets and 23 default tokens (synced 2026-12-24).
+The web registry export is 95 chains, 191 RPC endpoints, 56 testnets and 23 default tokens. The Android wallet carries its own chain set (31 EVM built-ins + custom networks + non-EVM; `apps/android/README.md`) and does not bundle that export.
 
 What the web wallet does today, in short:
 
@@ -64,7 +82,7 @@ node scripts/build-wallet.mjs "Create a Web wallet"
 
 The project is written to `generated/<profile-id>`, with a JSON report. See [WALLET_BUILDER.md](WALLET_BUILDER.md).
 
-For Android, run `node scripts/generate-project.mjs android-wallet`. You need JDK 17 and Android SDK 35 to build it.
+For Android, run `node scripts/generate-project.mjs android-wallet`. You need JDK 17 and Android SDK 36 to build it.
 
 Payment pages work on the **33 payable chains** — the chains the payer page can actually check. Other chains can receive, but a page that cannot be checked would leave the payer staring at an error, so they are named as unavailable instead of listed. Token payments are watched by token history on EVM chains and Starknet, by confirmed balance for SPL / Jetton / TRC-20 tokens (a weaker proof than a confirmed transaction — the guide says never to call it confirmation). Balance-detected token payments (SPL, Jetton and TRC-20) are never marked complete: detection from a balance is not confirmation, so the payer page shows "Detected — verify on-chain" (never Paid, and no return redirect) and you verify those on-chain yourself before fulfilling. Native-only on BTC, LTC, DOGE, Aptos, Sui and Provenance. In devnet, pages are limited to BTC, Ethereum Sepolia, TRON Nile and TON testnet, and are labelled test pages — never share one as a real payment.
 
@@ -93,7 +111,7 @@ Key names are in [apps/web/.env.example](apps/web/.env.example). Any `VITE_*` va
 
 | Folder | Contents |
 | --- | --- |
-| `apps/` | Web wallet and Android starter |
+| `apps/` | Web wallet and Android wallet |
 | `docs/` | Guide, specification and reference |
 | `ai/`, `registry/` | Prompts, profiles, and chain and capability data for agents and scripts |
 | `scripts/`, `tools/` | Builder, checks and command-line tools |

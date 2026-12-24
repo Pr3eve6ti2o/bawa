@@ -1,46 +1,73 @@
 # apps/android — agent notes
 
-Package-local rules for the Android wallet. Repo-wide rules live in the
-root `AGENTS.md`; the docs system lives in `docs/DOCUMENTATION.md`.
-The full how-to is `docs/android-wallet/ANDROID-GUIDE.md`.
+Package-local rules for the Bawa Android wallet (`com.bawa.wallet`).
+Repo-wide rules live in the root `AGENTS.md`; the canonical Android
+build skill is `.agents/skills/perfect-android-wallet/SKILL.md` at the
+repo root — read it before touching screens or safety surfaces.
+Governing docs in this folder: `README.md` (state/stack/build),
+`ARCHITECTURE.md`, `CODEBASE-GUIDE.md` (full map), `DESIGN.md`.
 
-## Toolchain
+## Laws
 
-- JDK 17 (OpenJDK 17.0.21.1), Android SDK at `$ANDROID_HOME`
-  (platforms `android-34` + `android-35`, build-tools 34.0.0 + 35.0.0,
-  cmake 3.22.1, ndk 27.2.12479018). AGP 8.2.2, compileSdk 35.
-- The build needs `ANDROID_HOME=$ANDROID_HOME` in the shell
-  (or `sdk.dir` in `local.properties`) — without it Gradle fails with
-  "SDK location not found".
-- `./gradlew testDebugUnitTest` — unit tests (381 `@Test` annotations
-  at the tip, counted first-hand 2026-12-03 on the merged fix-audit-3 tree — 354 app + 27 core across 32 files; was 321 at the fix-audit-3 merge, fix-audit-3 Lane C — 306 app + 15 core across 28 files; was 318 at `0a1963f2`, re-counted and re-executed 2026-12-02, fix-audit-2 Lane A — 303 app + 15 core, testDebugUnitTest 318/318 + testReleaseUnitTest 318/318, 0 failures; 295 at `41091d58`; 175 at `75429bb9`; 148 pass, 0 fail at the Step 6 gates).
-  `./gradlew assembleDebug` — debug APK.
+Easy to understand + easy to use = convenient. Damn good looking.
+Main task ≤3 taps: open → balance at a glance → send/receive.
+Pretty-but-wordy = FAIL. Crash = FAIL.
 
-## State (recorded at `75429bb9`, 2026-11-29, updated to 2026-12-03)
+## Hard rules
 
-- Steps 3–6 are DONE: Step 3 data layer over the Step 1 JSON export
-  (87 chains, 174 RPCs, 4 testnets, 22 tokens); Step 4 Trust Wallet
-  Core 4.8.4 AAR built from source + `:core` wired in
-  (`ENGINE_BINDING_AVAILABLE` is `true`); Step 5 live prices /
-  balances / history + QR scanner; Step 6 UI wired to live data.
-  Record: `docs/DECISIONS.md` §70.
-- On-device run 2026-12-01 (Lane 1C, emulator p1c API 35):
-  fixture gate PASSED (ETH index-0 derived = published fixture
-  0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7), camera check ran
-  (CameraX OPEN, Preview + ImageAnalysis attached), Step 6 APK
-  installed + launched. Still never run: recovery rehearsal.
-- Sending is not implemented. SPL/Jetton balances are live since
-  2026-12-01 (Lane 1C: ATA PDA + TonAPI; 267 tests passed at that
-  snapshot — 381 re-counted 2026-12-03 on the merged fix-audit-3 tree, see Toolchain
-  above, which is the current count). History
-  covers only the keyless-indexer chains; TON lookup by hash is live
-  via TonAPI.
+One screen = one job = one primary action in thumb reach. Buttons
+1–3 words, headings ≤5 words, ~20 words/screen on ordinary screens, no
+paragraphs/intros/taglines. Icons/numbers/colour preferred; ambiguous
+icons labelled. ≤5 nav items. Targets ≥48dp, body ≥16sp, contrast
+≥4.5:1. Loading/empty/error = one line + next step. Tokens only
+(Theme.kt), one icon set, no emoji icons, no invented copy/features.
+Title-only rows. Additional features ONLY as Mini features (on/off,
+defaults ON); all other extras stay removed. More is a plain normal
+menu. Core or nothing. Safety/signing warnings stay intact.
 
-## Rules
+## Safety invariant
 
-- Never hand-edit a file under `app/src/main/assets/` — regenerate
-  the bundled copies (`node apps/web/scripts/generate-android-registry.mjs`).
-- Never commit a real mnemonic, private key or production xpub.
-- Android doc changes update `apps/android/README.md`,
-  `apps/android/DATA-LAYER.md` or the ANDROID-GUIDE in the same change
-  (`docs:affected`).
+No gate/warning/protection weakened. No embedded keys. No backend.
+Seed never leaves device. Frozen four byte-identical (`scripts/verify.sh`
+stage 0; re-pin only deliberately, with the reason recorded). Zero GPL
+code; no upstream brand or endpoint — the one exception is the legal
+MIT attribution for imported upstream chain data (in-app Licences
+screen, `app/src/main/assets/licences/`, repo-root
+`THIRD-PARTY-NOTICES`), which must not be deleted. Drawn wallet icon;
+Receive QR centre = selected asset logo, decode-proven.
+
+## Toolchain and gates
+
+JDK 17; Android SDK platform 36 + build-tools 36.0.0 via
+`ANDROID_HOME` (or uncommitted `local.properties`). AGP 8.9.3, Kotlin
+2.0.21, Gradle wrapper 8.11.1, compile/target SDK 36, minSdk 26.
+
+- `./gradlew :app:testDebugUnitTest` — 3,858 `@Test` (state the tally
+  before the run, hit it exactly).
+- `./gradlew :app:lintDebug` — baseline checked in, `abortOnError`.
+- `./gradlew :app:assembleDebug` — arm64 split + universal APK, signed
+  with the pinned debug identity (`keystore/bawa-debug.keystore`,
+  public debug convention; release keystore is owner-held, unsigned
+  release by design).
+- `bash scripts/verify.sh` — the full delivery gate (source guards,
+  secret scan with self-test, unit, lint, assemble, certificate
+  attestation). No delivery without it.
+- androidTest (398 files, 1,358 `@Test`) needs a device/emulator;
+  a unit pass is not device proof.
+
+## Working rules
+
+- This tree is part of the Bawa git repo; branch, commit and push by
+  the repo rules in the root `AGENTS.md`. Ledgers in docs are history,
+  not a substitute for git.
+- Large monoliths (`WalletViewModel.kt`, `ui/Portfolio.kt`,
+  `nonevm/NonEvm.kt`, `swap/Swap.kt`): scripted edits + compile, never
+  hand rewrites. Rename sweeps must reach grep 0 for the old name.
+- Version lives in `version.properties` only; bump code+name together,
+  never reuse a versionCode.
+- Honest counts: Android chain/test/screen counts are this app's own;
+  never borrow the web wallet's 95-chain registry figures.
+- Debugging: root cause before fixes, one hypothesis one change,
+  guard/test so it cannot return, no try/catch band-aids hiding
+  failures. Evidence before claims — fresh command output and counts,
+  no "should pass".

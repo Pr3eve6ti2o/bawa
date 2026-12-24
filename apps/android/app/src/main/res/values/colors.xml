@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- B7 §40 (Makeover IV): notification token.
+     RemoteViews and notifications cannot read Compose
+     Theme.kt tokens, so these hexes mirror the F0 dark
+     ladder by hand (fixed dark in both system
+     themes): surface = RaisedDark #161D33, row = SheetDark
+     #1E2742, ink = dark onSurface #F2F4FA, muted = dark
+     onSurfaceVariant #B8C0D8, accent = dark primary
+     #959DFF, gain = dark success #77B39B, brand_primary =
+     light primary #4F46E5 (notification accent). -->
+<resources>
+    <color name="brand_primary">#4F46E5</color>
+</resources>

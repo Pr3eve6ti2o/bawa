@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DEBUG builds only (this source set is excluded from release):
+  allow cleartext HTTP to the emulator host loopback alias so the
+  B24 end-to-end test can reach a local Solana validator on the
+  build machine. Production traffic stays HTTPS-only.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

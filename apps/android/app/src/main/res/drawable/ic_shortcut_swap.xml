@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- B7 §40: launcher shortcut glyph — brand disc + white
+     stroke, same species for all four shortcuts. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="@color/brand_primary"
+        android:pathData="M24,2 a22,22 0 1,0 0.001,0 Z" />
+    <path
+        android:pathData="M15,20 L31,20 M27,16 L31,20 L27,24 M33,28 L17,28 M21,24 L17,28 L21,32"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
