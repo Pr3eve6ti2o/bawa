@@ -84,7 +84,6 @@ without saying which set — opBNB, Metis, Fantom, Mode and Hemi (no slot, no
 verified paid route), or Robinhood, Plasma, Stable, Pharos and Hyperliquid
 (gated shell, key routes recorded).
 
-
 ## 2. The free keyless default
 
 With zero configuration — no accounts, no keys, no backend — the shipped
@@ -277,7 +276,6 @@ cleanly. Unchecked always means "not checked", never "none held".
 
 A DAS or Ankr key in a static bundle is visible to anyone who loads the
 page. Scope it narrowly, origin-restrict it, or proxy it (§3).
-
 
 ## 6. Hosting and running costs
 
