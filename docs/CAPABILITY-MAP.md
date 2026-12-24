@@ -138,23 +138,35 @@ In this section you will learn the capability of the mainnet transaction tooling
 
 - **Resolved test-count discrepancy (2026-11-20):** the first-hand Vitest run executed **457 tests in 40 test files**, all passed, exit 0. This replaces the conflicting 25 versus approximately 117 figures; the upstream 25/25 record remains historical evidence.
 
-## 4. Android starter (apps/android)
+## 4. Android wallet (apps/android)
 
-In this section you will learn the capability of the Android starter.
+Merged 2026-12-24, replacing the watch-only starter (starter-era
+records below this section in older revisions are history).
 
-- **IMPLEMENTED_AND_VERIFIED — watch-only starter scope only.** `apps/android` contains **14 watch-only Compose screens**, a watch-only ViewModel with **xpubs saved unencrypted in app-private SharedPreferences**, a lock that is **UI state only**, a pure-Kotlin extended-key validator and derivation-policy constants.
-- Stack: Kotlin **1.9.22**, JVM **17**, Gradle wrapper **8.7**, AGP **8.2.2**, Compose BOM **2024.02.00**; compile/min/target SDK **35/33/35**; ZXing **3.5.3**, **QR display only**. Package `com.bawa.wallet`, version **0.1.0**.
-- **Recorded verification:** `templates/android/UPSTREAM.md`: `./gradlew testDebugUnitTest` **17/17**; `./gradlew assembleDebug` exit 0, producing `app-debug.apk` (**52,456,212 bytes**). Emulator evidence exists in `docs/android-evidence.md`. **Not re-run here; this is not complete-wallet verification.**
-
-- **DOCUMENTED_NOT_TESTED — Bawa’s 24-word ceremony.** The ceremony was rebuilt in documentation only; the supplied evidence does not identify its exact document path. The upstream WDK 12-word policy was **excluded**, not adopted. Policy constants likewise do not establish transaction-confirmation enforcement. WDK UI provenance and excluded engine code are detailed in §6.
-
-- **Older list of nine registry gaps (the §5 table lists six).** `registry/profiles.json`, `android-wallet`: on-device address derivation (AAR shipped 2026-11-28, Step 4 `f9f312b`; on-device execution verified Phase 1C); send; sign; broadcast; balances; prices; transaction history; on-device Add-button acceptance path; KVM-backed emulator verification.
-- **Add-button acceptance path stays unimplemented.** `docs/android-evidence.md` explicitly records **NOT VERIFIED**: taps were swallowed under TCG emulation. Unit-test evidence does not establish this acceptance path.
-- **EXTERNALLY_DEPENDENT — native engine artifact and KVM verification environment.** The starter has the 4.8.4 AAR (29,994,177 bytes, Step 4 `f9f312b`); on-device address derivation is verified (Phase 1C fixture gate PASSED on-device). No KVM-backed verification result is supplied.
-
-- **Test-count history (resolved):** the repository records **17 tests**, but this lane counted **57 `@Test` annotations across five Kotlin test files**: `ConfirmationPolicyTest` 24, `DerivationPolicyTest` 7, `ExtendedKeyValidatorTest` 18, `WalletViewModelTest` 5, `ImportWalletAddButtonTest` 3. These are annotation counts, not confirmed executed/passing counts; **17 versus 57 is resolved**: Phase 1C ran the Android suite on-device (emulator AVD p1c), **267 tests, 0 failures**, and the annotation count is **295** `@Test` annotations (267 at p1-merged, first-hand count, §75 Lane 4's 226 was wrong, + 28 added by Phase 4 Lane 4C). (Correction 2026-12-01, Phase 4 Lane 4E; merge update 2026-12-01. Correction 2026-12-02, fix-audit-2 Lane A: the annotation count is now 318 `@Test` — 303 app + 15 core across 28 `*Test.kt` files at main `0a1963f2`, executed testDebugUnitTest 318/318 + testReleaseUnitTest 318/318, 0 failures. Correction 2026-12-03, final re-pin pass: the annotation count is now 381 `@Test` — 354 app + 27 core across 32 files at the merged fix-audit-3 tip `9a8c5477`, executed testDebugUnitTest 354/354 + testReleaseUnitTest 354/354 + core testDebugUnitTest 27/27 + testReleaseUnitTest 27/27, 0 failures.)
-
-- **Toolchain support caveat:** AGP **8.2.2** does not officially support compileSdk **35**; that requires AGP **8.6.0+**. The recorded build proceeds via `android.suppressUnsupportedCompileSdk=35`. Kotlin **1.9.22**’s supported Gradle range tops out at **8.1.1**, while this repository uses **8.7**. A recorded successful build does not make this combination officially supported.
+- **IMPLEMENTED_AND_VERIFIED — unit/lint/build scope.** `apps/android`
+  is the full Bawa Android wallet (`com.bawa.wallet`, Bawa wallet,
+  0.11.0/versionCode 66): on-device create/import/restore, vault
+  (Argon2id, Keystore AES-GCM, biometric unlock, auto-lock), send,
+  swap, history, prices, NFTs, approvals, watch-only. No backend, no
+  embedded keys, keyless public endpoints only.
+- Stack: Kotlin 2.0.21, AGP 8.9.3, Gradle 8.11.1, Compose BOM
+  2024.12.01 + Material3, compile/target SDK 36, minSdk 26, Room
+  2.6.1, Trust Wallet Core 4.8.4 AAR in `app/libs/` (SHA-256 pinned).
+- Counts (its own, never web counts): 29 EVM built-ins plus custom
+  networks, non-EVM set in `apps/android/README.md`, 376 main Kotlin,
+  3,858 unit `@Test` (463 files), 1,358 androidTest `@Test` (398
+  files), 49 screens.
+- **Recorded verification (merge):** unit 3,858 completed / 0 failed
+  / 13 skipped, lint and assembleDebug green on the build machine and
+  in CI (android job); full gate `apps/android/scripts/verify.sh`.
+- **NOT-RUN / limits:** androidTest device/emulator run for the merge
+  (1,358 `@Test` NOT-RUN); funded mainnet proof not claimed; ZEC
+  receive-only; BTC broadcast unproven; WalletConnect absent;
+  release signing owner-held (unsigned release by design).
+- Canonical skill: `.agents/skills/perfect-android-wallet/SKILL.md`;
+  state/stack: `apps/android/README.md`; registry profile:
+  `android-wallet` in `registry/profiles.json` (planner accepts
+  Android `create` since the merge).
 
 ## 5. One-prompt builder (scripts/ + ai/ + registry/)
 

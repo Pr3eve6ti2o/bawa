@@ -8,7 +8,7 @@
 > embedded keys. It replaced the watch-only starter; starter-era
 > claims below (watch-only, no on-device creation, SDK 35, bundled
 > 95-chain registry copy, 381 tests) are history. Android counts are
-> its own: 31 EVM built-ins + custom networks, the non-EVM set in
+> its own: 29 EVM built-ins + custom networks, the non-EVM set in
 > `apps/android/README.md`, 376 main Kotlin, 3,858 unit `@Test`,
 > 1,358 androidTest `@Test`, 49 screens. Limits: ZEC receive-only,
 > BTC broadcast unproven, no funded mainnet proof claimed for the

@@ -27,7 +27,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const notes = [
   'broadcast is implemented for EVM chains only (live Send since 2026-11-29); the BTC/TRX/TON adapters still cannot broadcast',
   'prices come from the CoinGecko provider (ADR-0007)',
-  'on-device address derivation is bound to the Trust Wallet Core 4.8.4 AAR on Android (Step 4); the on-device fixture gate has never run on hardware',
+  'Android is the full Bawa wallet merged 2026-12-24 (apps/android, com.bawa.wallet, Trust Wallet Core 4.8.4 AAR); androidTest and funded mainnet proof are NOT-RUN for the merge, ZEC is receive-only and BTC broadcast is unproven',
   'a successful build on one platform does not imply success on the other',
 ];
 
@@ -37,12 +37,12 @@ const notes = [
 const fallbackImplemented = {
   cli: ['Derivation primitives via the repository tools (see security notes)'],
   web: ['In-browser HD wallet creation (BIP-39 24 words, empty passphrase) with password-protected encrypted local vault (AES-256-GCM, PBKDF2 600k) and recovery confirmation reproducing identical addresses', 'Watch-only address derivation in the browser for BTC/ETH/TRX via wallet-core WASM', '23 screens with honest loading/empty/stale/locked/gate-failed/error states', 'Receive-QR display', 'Import of extended public keys only', 'Read-only mainnet balances and transaction history via per-chain adapters', 'Live prices via the CoinGecko provider (ADR-0007)', 'Offline send: transaction construction (plan-transfer) and local signing via wallet-core AnySigner for all four chains, with post-sign verification for BTC/ETH/TRX and inside the EVM signer (DA-012)', 'Mainnet broadcast for EVM chains (live Send since 2026-11-29, owner order; broadcastSigned submits through the EVM adapter and reports \'unsupported\' for the other chains)'],
-  android: ['Extended-public-key validation (no secrets)', 'On-device address derivation bound to the Trust Wallet Core 4.8.4 AAR (Step 4)', '13-screen UI navigation with live balances, prices and transaction history via public providers', 'Receive with a derived address and QR display, plus a QR scanner'],
+  android: ['On-device create/import/restore with encrypted vault and biometric unlock', '49-screen custom Compose UI with live balances, prices and transaction history via keyless public providers', 'Send/swap with on-device signing; receive QR display plus QR scanner', '29 EVM built-ins plus custom networks and the non-EVM set in apps/android/README.md'],
 };
 const fallbackMissing = {
   cli: ['send', 'sign', 'broadcast', 'balances', 'prices', 'history'],
   web: ['broadcast for the BTC/TRX/TON adapters (EVM broadcast is implemented)'],
-  android: ['send', 'broadcast', 'wallet creation and backup (repository tools only)'],
+  android: ['ZEC send (receive-only)', 'proven BTC broadcast', 'funded mainnet proof for the 2026-12-24 merge', 'androidTest device/emulator run for the merge (NOT-RUN)'],
 };
 
 function usageError(message) {

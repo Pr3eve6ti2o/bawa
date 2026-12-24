@@ -51,7 +51,7 @@ after(() => {
   }
 });
 
-function runRequest(request, reportName) {
+function runRequest(request, reportName, envOverrides = {}) {
   const reportPath = join(temporaryRoot, reportName);
   assert.equal(fs.existsSync(reportPath), false, 'Report path must be fresh');
 
@@ -60,7 +60,7 @@ function runRequest(request, reportName) {
     ['scripts/build-wallet.mjs', request, '--out', reportPath],
     {
       cwd: checkout,
-      env: process.env,
+      env: { ...process.env, ...envOverrides },
       encoding: 'utf8',
       timeout: 600000,
       maxBuffer: 16 * 1024 * 1024,
@@ -108,37 +108,41 @@ test('web wallet request verifies from a clean checkout', () => {
   assertEveryStepVerified(report);
 });
 
-test('android wallet request is plan-rejected from a clean checkout', () => {
-  // Android `create` is planner-rejected by design (commit 6774269f;
-  // AGENTS.md routing table): on-device wallet creation is not
-  // available, so the one-prompt builder refuses instead of generating
-  // a project. Use explicit `generate-project.mjs android-wallet` for
-  // the watch-only starter. The rejection needs no toolchain, so the
-  // JAVA_HOME/ANDROID_HOME branching the old test had is gone.
+test('android wallet request generates from a clean checkout (merged app)', () => {
+  // Android merge (2026-12-24): apps/android is the full Bawa Android
+  // wallet with on-device creation, so the one-prompt builder no
+  // longer plan-rejects Android create (the starter-era rejection is
+  // retired). It generates the apps/android copy and then needs
+  // JAVA_HOME/ANDROID_HOME for the Gradle verify steps. This test
+  // strips both so the outcome is deterministic on any runner: the
+  // generate step must verify, setup must report SKIPPED with the
+  // reason named, and the verdict must stay UNVERIFIED — the Gradle
+  // gate itself is proven by the CI android job and the build
+  // machine, not by this clean-checkout test.
   const { result, reportPath, output } = runRequest(
     'Create an Android wallet',
     'android-report.json',
+    { JAVA_HOME: '', ANDROID_HOME: '' },
   );
 
-  assert.equal(result.status, 2, output);
+  assert.equal(result.status, 1, output);
   const report = readReport(reportPath);
   assert.equal(report.profile, 'android-wallet');
-  assert.deepEqual(report.platforms, []);
-  assert.ok(report.planRejection, 'expected a planRejection in the report');
-  assert.equal(report.planRejection.profile, 'android-wallet');
-  assert.deepEqual(report.planRejection.chains, ['btc', 'eth', 'trx', 'ton']);
-  assert.deepEqual(
-    report.planRejection.errors.map((error) => error.code),
-    [
-      'OPERATION_NOT_SUPPORTED',
-      'OPERATION_NOT_SUPPORTED',
-      'OPERATION_NOT_SUPPORTED',
-      'OPERATION_NOT_SUPPORTED',
-    ],
+  assert.deepEqual(report.platforms, ['android']);
+  assert.equal(report.planRejection, undefined);
+  const steps = Object.fromEntries(
+    recordedSteps(report).map((step) => [step.step, step]),
   );
-  for (const error of report.planRejection.errors) {
-    assert.match(error.message, /operation 'create' is not supported/);
-  }
+  assert.equal(steps.generate.status, 'VERIFIED', JSON.stringify(steps));
+  assert.equal(steps.setup.status, 'SKIPPED', JSON.stringify(steps));
+  assert.match(steps.setup.reason, /JAVA_HOME or ANDROID_HOME is unset/);
+  assert.equal(steps.build.status, 'NOT-RUN', JSON.stringify(steps));
+  assert.equal(steps.test.status, 'NOT-RUN', JSON.stringify(steps));
+  assert.equal(report.verification, 'UNVERIFIED');
+  assert.ok(
+    report.generatedFiles.includes('app/src/main/AndroidManifest.xml'),
+    'generated Android project must contain the app manifest',
+  );
 });
 
 test('an unclassifiable request fails cleanly with a JSON report', () => {

@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * RECHECK F1: load deadlines for the surfaces that never
  * settled. Collectibles gated its body/chips on EVERY readable
- * chain (31 built-ins, up to 3 Blockscout pages each at a
+ * chain (29 built-ins, up to 3 Blockscout pages each at a
  * 15s-connect/25s-read HTTP budget), Positions awaited an
  * unbounded multi-endpoint RPC failover, and Cosmos staking
  * read 8 chains × 2 reads × failover hosts strictly

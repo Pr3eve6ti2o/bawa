@@ -81,9 +81,30 @@ At `5937f5d4` (2026-12-07) the Receive screen was rebuilt to reduce scrolling: g
 
 ### `apps/android`
 
-The Android starter is a watch-only UI starter built with Kotlin, Compose and Material 3. Its UI layer is built on the Tether WDK Starter Kotlin foundation (Apache-2.0 upstream; see `templates/android/UPSTREAM.md`); there is no licence file under `apps/android/`. Step 3 of the Android programme is done (commit `e20cee6`, 2026-11-28): the data layer exists over the Step 1 JSON export (`registry/chains.json` + `registry/tokens.json`) — chain registry, 174 RPCs, 22 tokens, Balance/History repositories and icon resolvers. Step 4 is done (commit `f9f312b`, 2026-11-28): Trust Wallet Core 4.8.4 AAR built from source + `:core` wired in (`apps/android/core/libs/wallet-core-4.8.4.aar`, CoreWalletEngine.kt (starter-era, removed 2026-12-24), `TWC-AAR.md`), so `ENGINE_BINDING_AVAILABLE` is now `true` — on-device derivation is bound, not stubbed. Steps 5–6 are done (2026-12-01, Lane 1C): live balances, prices and history over keyless sources, on-device derivation behind the fixture gate (ran on-device on emulator AVD `p1c` and PASSED), Receive QR + scanner, SPL/Jetton token balances live — 381 unit tests (354 app + 27 core, counted first-hand at `dcbadaa0`, 2026-12-04; Gradle 381/381 ×2 at `77eea1c7`, UI/UX Redo 2 SG-02, 0 failures). Counting method: the count is the number of `@Test` annotations in `*.kt` files under `apps/android` (`grep -rho "@Test" apps/android --include="*.kt" | wc -l`); re-counted at `5937f5d4` in this lane, still 381, 354 app + 27 core across 32 files, and no file under `apps/android` changed between `5752aa86` and `5937f5d4`, so the Gradle executed-test counts per variant (354/354 + 27/27, 0 failures) stand. The Android toolchain runs on the build VM (JDK 17, SDK with platforms android-34 + android-35; loud-stone is stopped). See `apps/android/README.md` and apps/android/DATA-LAYER.md (starter-era, removed 2026-12-24).
-
-It does not consume `packages/contracts` and does not perform offline wallet generation or recovery (wallets are created with the repo tools and imported by extended public key only).
+The full Bawa Android wallet, merged 2026-12-24 and replacing the
+watch-only starter: native Kotlin 2.0.21 + Jetpack Compose
+(Material3, BOM 2024.12.01), AGP 8.9.3, Gradle 8.11.1,
+compile/target SDK 36, minSdk 26, package `com.bawa.wallet`, app name
+Bawa wallet, 0.11.0/versionCode 66. Self-custodial create/import/
+restore with vault (Argon2id, Keystore AES-GCM envelope, StrongBox
+when available, biometric unlock, auto-lock), send, swap, history,
+prices, NFTs, approvals and watch-only; no backend, no analytics, no
+embedded API keys, keyless public endpoints only. Trust Wallet Core
+4.8.4 AAR + proto JAR in `apps/android/app/libs/` (SHA-256 pinned in
+`app/libs/PROVENANCE.md`; the Android 4.8.4 / web 4.11.1 split is the
+recorded owner decision). Chain counts are its own: 29 EVM built-ins
+plus custom networks and the non-EVM set in `apps/android/README.md`
+— never the web registry's 95 chains. 376 main Kotlin, 463 unit-test
+files (3,858 `@Test`), 398 androidTest files (1,358 `@Test`), 49
+screens. Evidence: unit/lint/assemble green in CI (android job) and
+the full gate `apps/android/scripts/verify.sh`; androidTest needs a
+device/emulator and is NOT-RUN for the merge; no funded mainnet proof
+is claimed. Limits: ZEC receive-only, BTC broadcast unproven,
+WalletConnect absent, release signing owner-held. Canonical skill:
+`.agents/skills/perfect-android-wallet/SKILL.md`; state/stack:
+`apps/android/README.md`; map: `apps/android/CODEBASE-GUIDE.md`.
+Starter-era records (watch-only, 381 tests, `:core` module, SDK 35)
+are history.
 
 ### `tools/`
 

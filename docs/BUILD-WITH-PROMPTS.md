@@ -8,7 +8,7 @@
 > embedded keys. It replaced the watch-only starter; starter-era
 > claims below (watch-only, no on-device creation, SDK 35, bundled
 > 95-chain registry copy, 381 tests) are history. Android counts are
-> its own: 31 EVM built-ins + custom networks, the non-EVM set in
+> its own: 29 EVM built-ins + custom networks, the non-EVM set in
 > `apps/android/README.md`, 376 main Kotlin, 3,858 unit `@Test`,
 > 1,358 androidTest `@Test`, 49 screens. Limits: ZEC receive-only,
 > BTC broadcast unproven, no funded mainnet proof claimed for the
@@ -147,51 +147,54 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 
 ## Android wallet sequence
 
-Android is another builder's workstream, but the guide covers building it: the same spec governs, the registry export is the data source, and no Android lane may hand-write chain data. The starter is a watch-only UI starter, not a wallet — never let a prompt assume otherwise. For interface design and template creation, use [ANDROID-UI-RESOURCES.md](ANDROID-UI-RESOURCES.md): quick picks, free and paid design kits, Kotlin/Compose, Flutter and React Native code templates, design systems, real wallets to study, directories, galleries, icons and the screens checklist, each with its licence position. Fetch only permissively licensed templates with `templates/android/ui-resources/fetch-templates.sh`; paid kits are buy-only, copyleft is study-only, and no-licence code is never reused.
+The Android wallet already exists in this repo: `apps/android` is the
+full Bawa Android wallet merged 2026-12-24 (`com.bawa.wallet`, Bawa
+wallet, 0.11.0/versionCode 66, native Kotlin/Compose, self-custodial
+create/import/restore, vault, send, swap, history, prices, NFTs,
+approvals, watch-only; no backend, no embedded keys). A fresh agent
+does not scaffold it from a starter: read the canonical skill
+`.agents/skills/perfect-android-wallet/SKILL.md`, then
+`apps/android/README.md` (state/stack/build) and
+`apps/android/CODEBASE-GUIDE.md` (full map), and build the tree that
+is here. Android counts are its own — 29 EVM built-ins plus custom
+networks, the non-EVM set in `apps/android/README.md`, 376 main
+Kotlin, 3,858 unit `@Test`, 1,358 androidTest `@Test`, 49 screens —
+never the web registry's 95 chains.
 
-### Prompt A1 — Decide the first decisions
+### Prompt A1 — Read the canonical skill and state
 
-- **Input:** the Android first decisions below.
-- **Prompt:** "Read docs/BUILD-WITH-PROMPTS.md (Android first decisions), spec §2.6 and docs/android-wallet/ANDROID-GUIDE.md. State which first decisions are already made, which need the owner's word, and build nothing that assumes an undecided one. ANDROID-GUIDE.md keeps superseded 4.9.2 instructions: the shipped AAR is 4.8.4 (apps/android/TWC-AAR.md), and that wins. Record every assumption as OPEN."
-- **Expected output:** a decision list with owners, not a build.
-- **Gate:** no undecided decision is silently baked into code.
+- **Input:** `.agents/skills/perfect-android-wallet/SKILL.md`; `apps/android/README.md`; `apps/android/AGENTS.md`.
+- **Prompt:** "Read the canonical Android skill and apps/android/README.md. State the app identity, stack, chain counts, limits and gates exactly as recorded there. Record anything not recorded as OPEN; do not borrow web counts or starter-era claims."
+- **Expected output:** a state summary with limits named (ZEC receive-only, BTC broadcast unproven, androidTest NOT-RUN for the merge, no funded mainnet proof claimed).
+- **Gate:** no starter-era claim (watch-only, no on-device creation, SDK 35, 381 tests) is repeated as current.
 
-### Prompt A2 — Scaffold explicitly
+### Prompt A2 — Generate or build
 
-- **Input:** the decision list; Node 22; JDK 17 and the Android SDK. Set `ANDROID_HOME` to your Android SDK location (for example `export ANDROID_HOME=$HOME/Android/Sdk`) before any Gradle run — without it the build fails in under a second with "SDK location not found" and the project has no `local.properties` to fall back on. On a fresh machine, install JDK 17 and the Android command-line tools first and set `ANDROID_HOME` to the SDK root the same way; do not guess a path that does not exist.
-- **Prompt:** "Generate the Android starter explicitly with node scripts/generate-project.mjs android-wallet. The one-prompt planner rejects Android create (create: NOT_SUPPORTED) because the app cannot create a wallet on-device — do not fight the rejection; create with the repo tools and import only the extended public key. Set ANDROID_HOME before Gradle (for example $HOME/Android/Sdk); without it the build fails with SDK location not found. Platform android-35 is required. Build with: cd generated/android-wallet && ./gradlew assembleDebug."
-- **Expected output:** a generated Android project that builds.
-- **Gate:** `./gradlew assembleDebug` succeeds; the create rejection is recorded, not worked around silently.
+- **Input:** Node 22 for repo scripts; JDK 17 and Android SDK platform 36 + build-tools 36.0.0. Set `ANDROID_HOME` to the SDK root before any Gradle run — without it the build fails with "SDK location not found".
+- **Prompt:** "Build the Android wallet from apps/android (or generate a copy with node scripts/generate-project.mjs android-wallet; the one-prompt planner accepts Android create since the 2026-12-24 merge). Set ANDROID_HOME before Gradle. Build with: cd apps/android && ./gradlew :app:assembleDebug."
+- **Expected output:** debug APKs (arm64 split + universal) signed with the pinned public debug identity.
+- **Gate:** `./gradlew :app:assembleDebug` succeeds; release signing stays owner-held.
 
-### Prompt A3 — Data layer from the export
+### Prompt A3 — Chain data honesty
 
-- **Input:** spec §2.6; the registry export at `registry/chains.json` + `registry/tokens.json`.
-- **Prompt:** "Load chain, RPC, testnet and token data from the Step 1 JSON export (`registry/chains.json` + `registry/tokens.json`: 95 chains, 191 RPCs, 56 testnets, 23 tokens) through the data layer. Never hand-write chain data from the TypeScript files. The Android wallet carries its own chain set (see the canonical merge note at the top and `apps/android/README.md`); it does not bundle this export. "
-- **Expected output:** registry, balances, prices and history over the export, with the bundled-copy figures stated separately from the `registry/` figures.
-- **Gate:** counts match the export they are claimed against (bundled copy and `registry/` named apart); the 8 missing logos are a named gap with a fallback mark, not a crash or a fake logo.
+- **Input:** `apps/android/README.md`; `apps/android/app/src/main/java/com/bawa/wallet/chains/Chain.kt` (`BUILT_INS`).
+- **Prompt:** "State Android chain counts from the code (29 EVM built-ins plus custom networks; non-EVM set as documented). Never hand-write chain data, never quote the web 95-chain registry for Android, and keep imported upstream chain data under its MIT attribution (in-app Licences, THIRD-PARTY-NOTICES)."
+- **Expected output:** counts that match `Chain.BUILT_INS` and the unit tests pinning them.
+- **Gate:** a count that disagrees with the code or its pinning test is fixed in the docs, not defended.
 
-### Prompt A4 — Derivation behind the fixture gate
+### Prompt A4 — Verify
 
-- **Input:** spec §2.1, §2.6; `apps/android/TWC-AAR.md`.
-- **Prompt:** "Bind on-device derivation through the Trust Wallet Core AAR behind the fixture gate: the on-device fixture gate (the Phase 1C gate: derivation runs lazily on first use and must reproduce the published test address on device or emulator) must pass before any real derivation is trusted. State the wallet-core version in use and how it relates to the web pin (see the version decision below) — never let two versions drift apart unrecorded."
-- **Expected output:** index-0 derivation from an imported account, fixture-proven on device or emulator (the repo test xpub gives ETH index 0 = 0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7).
-- **Gate:** the fixture gate passes on a device or emulator, not only in unit tests.
+- **Input:** `apps/android/scripts/verify.sh`; CI android job.
+- **Prompt:** "Run the full gate: cd apps/android && bash scripts/verify.sh (frozen four, secret scan with self-test, unit 3,858 @Test, lint, assemble, cert attestation). State the unit tally before the run and hit it exactly. Name androidTest (1,358 @Test, needs device/emulator) and funded mainnet proof as NOT-RUN until they run."
+- **Expected output:** gate output with counts, plus the NOT-RUN list.
+- **Gate:** no delivery without the gate; a unit pass is not device or funded proof.
 
-### Prompt A5 — Verify and self-assess
+### Android first decisions (recorded position)
 
-- **Input:** spec §33.1; `docs/TESTING.md`.
-- **Prompt:** "Run the Android unit tests, then build the watch-only UI surface the starter actually has — Home, Assets, Receive (watch address and QR) and the watch-only Send refusal state (a watch-only wallet cannot sign, and the screen must say so plainly instead of offering a dead Send) — and verify each screen on device or emulator at phone widths. Then self-assess the §33.1 rungs for Android alone and combined with web (worst across versions). Android is watch-only today: rungs that bind signing are recorded as not yet binding, not as PASS."
-- **Expected output:** test counts, the verified watch-only screens, and a dated rung table.
-- **Gate:** Gradle executed-test counts agree with the annotation count; Receive shows the watch address and a decodable QR; Send refuses plainly; no signing rung claimed for a watch-only build.
-
-### Android first decisions
-
-These are the first four decisions an Android builder hits. Options and a recommendation are recorded, and the recommendations are the recorded position (DECISIONS §92, 2026-12-11, guide-side only — no Android code changed and registry sync of the bundled copy remains the Android owner's step). Where an item still needs the owner's word, it says so — do not invent an owner decision.
-
-1. **Create rejection.** The one-prompt planner rejects Android `create` because the app cannot create a wallet on-device; the route is explicit generation plus importing an extended public key created with the repo tools. Options: (a) keep the rejection and the import route (current); (b) build on-device creation, which makes Android a signing wallet and pulls in the vault, unlock and backup rules in full. Recommendation: keep (a) until the owner orders a signing Android wallet; (b) is a product decision, not a fix. Decision needed: only if (b) is wanted.
-2. **Mainnet-only versus testnet-only tension.** Watch-only is mainnet-only by owner order (2026-11-23), and the current starter header (`apps/android/app/build.gradle.kts`) describes a mainnet data layer. The older "testnet-only" header is gone; older guide text that repeats it is stale. Recommendation: stay mainnet watch-only and never thread devnet through watch-only silently. Decision needed: none unless the owner orders a testnet build.
-3. **Wallet-core versions.** Web and tools both pin 4.11.1 (bumped together 2026-12-16, DECISIONS §182); the Android AAR is built from 4.8.4, and the Android guide mentions 4.9.2. Options: (a) rebuild the AAR at 4.11.1 to match the web pin; (b) keep 4.8.4 and record the divergence with a fixture proof that derivation agrees. Recommendation: (a) at the next Android build, because a stale engine beside new glue is a proven incident class in this repo; until then (b)'s record must stay explicit. Decision needed: scheduling the AAR rebuild.
-4. **Eight missing chain logos.** The 8 chains added 2026-12-09 have no bundled Android logo (87 chain logos for 95 chains). Options: (a) bundle the 8 logos from the same pinned asset source as the web icons; (b) ship the deliberate fallback mark and record the gap. Recommendation: (a) — it is mechanical and closes a visible gap. Decision needed: none, unless asset licensing blocks a logo, in which case record that chain by name.
+1. **On-device creation.** Decided by the 2026-12-24 merge: the app creates/imports/restores on-device with a vault; the planner accepts Android `create`. The starter-era rejection is retired history.
+2. **Mainnet default.** Mainnet is the default (ADR-0003); watch-only is mainnet-only by owner order (2026-11-23). Never thread devnet through watch-only silently.
+3. **Wallet-core versions.** Web/tools pin 4.11.1; the Android AAR is 4.8.4 in `apps/android/app/libs/` (SHA-256 pinned, `TWC-AAR.md`). The split is the recorded owner decision (register M-04 gated); no 4.11.x Android AAR is claimed. Rebuilding the AAR is a scheduling decision for the owner.
+4. **Limits.** ZEC receive-only, BTC broadcast unproven, WalletConnect absent, release signing owner-held. Upgrading any limit needs evidence, not a docs edit.
 
 ## Republish procedure (complete)
 

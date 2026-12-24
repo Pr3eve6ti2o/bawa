@@ -21,8 +21,8 @@ package com.bawa.wallet.chains
  *   default explorer; Metadata path styles + the custom
  *   explorers' own paths)
  *
- * LICENCE: Upstream's core/ is MIT (Copyright (c) 2023 Upstream
- * Wallet) — see upstream-data/LICENCE-GATE.md §2 and the
+ * LICENCE: the upstream core data is MIT (Copyright (c) 2023
+ * Gem Wallet) — see the repo-root THIRD-PARTY-NOTICES and the
  * in-app Licences screen (Settings → Advanced → About →
  * Licences). The full MIT text is bundled at
  * app/src/main/assets/licences/GemWallet-MIT.txt.
@@ -34,7 +34,7 @@ package com.bawa.wallet.chains
  *
  * STATUS: reference data for the later R1–R6 batches. No
  * new chain family is enabled by this file — the wallet
- * still ships its 31 built-ins (Chain.BUILT_INS, twelve
+ * still ships its 29 built-ins (Chain.BUILT_INS, twelve
  * before UPSTREAM-DATA Batch 2) plus custom networks. The derivation paths below VALIDATE the
  * WalletCore table KeyEngine already uses: EVM
  * m/44'/60'/0'/0/i, BTC m/84'/0'/0'/0/i and SOL

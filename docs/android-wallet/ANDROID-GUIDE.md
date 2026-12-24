@@ -1,8 +1,8 @@
 ---
 title: Building the Bawa Android wallet
-seoTitle: Build a watch-only Android wallet with Bawa
-description: A how-to guide for the Bawa Android wallet, which ships as a watch-only app (no on-device wallet creation, no vault, no send) over Trust Wallet Core 4.8.4 (the shipped AAR, built from source). The guide's vault (section E) and send/signing (section G) procedures are DRAFTS describing unbuilt features, and its testnet-only scope is the 2026-11-08 demonstration scope — the shipped data layer covers 87 mainnet chains plus 4 testnets, mainnet-first per ADR-0003.
-last-updated: 2026-12-02
+seoTitle: Build the Bawa Android wallet
+description: Historical Android guide (starter era). The current Bawa Android wallet is the full self-custodial app in apps/android merged 2026-12-24; canonical skill .agents/skills/perfect-android-wallet/SKILL.md, state/stack apps/android/README.md. Sections below describe the replaced watch-only starter and are history, not build instructions.
+last-updated: 2026-12-25
 ---
 
 > **Android — 2026-12-24 merge (canonical, supersedes starter text):**
@@ -13,7 +13,7 @@ last-updated: 2026-12-02
 > embedded keys. It replaced the watch-only starter; starter-era
 > claims below (watch-only, no on-device creation, SDK 35, bundled
 > 95-chain registry copy, 381 tests) are history. Android counts are
-> its own: 31 EVM built-ins + custom networks, the non-EVM set in
+> its own: 29 EVM built-ins + custom networks, the non-EVM set in
 > `apps/android/README.md`, 376 main Kotlin, 3,858 unit `@Test`,
 > 1,358 androidTest `@Test`, 49 screens. Limits: ZEC receive-only,
 > BTC broadcast unproven, no funded mainnet proof claimed for the
@@ -24,6 +24,14 @@ last-updated: 2026-12-02
 > `apps/android/CODEBASE-GUIDE.md`; state: `apps/android/README.md`.
 
 # Building the Bawa Android wallet
+
+> **Historical guide — do not build from the sections below.** They
+> describe the replaced watch-only starter. The current app is the
+> full Bawa Android wallet in `apps/android` (merged 2026-12-24).
+> Build/verify from the canonical skill
+> `.agents/skills/perfect-android-wallet/SKILL.md` and
+> `apps/android/README.md`; map: `apps/android/CODEBASE-GUIDE.md`.
+> This file is kept for its dated records and register rows.
 
 _How-to guide. Read from top to bottom on your first pass._
 

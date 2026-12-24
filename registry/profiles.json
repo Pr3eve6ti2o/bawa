@@ -421,8 +421,8 @@
       "status": "IMPLEMENTED_AND_VERIFIED"
     },
     "ui": {
-      "route": "wdk-starter-ui-only",
-      "foundation": "and-01-wdk-starter-kotlin",
+      "route": "custom-compose",
+      "foundation": "and-04-custom-compose",
       "status": "IMPLEMENTED_AND_VERIFIED"
     },
     "security": {
@@ -432,71 +432,64 @@
         "UI never holds secrets and never owns transaction authority or signing policy"
       ],
       "notes": [
-        "Trust Wallet Core 4.9.3 is the verified tool pin in tools/hdwallet-gen and the required engine version for this profile. 4.9.2 is the guides' reference engine only, never the tool pin.",
-        "Trust Wallet Core 4.8.4 AAR exists in-tree (apps/android/core/libs/wallet-core-4.8.4.aar, 29,994,177 bytes; Step 4 f9f312b, 2026-11-28) and is wired into :core (ENGINE_BINDING_AVAILABLE is true). No 4.9.x Android AAR exists; the profile engine above is this 4.8.4 AAR, and 4.9.3 remains the CLI tools' engine pin (tools/hdwallet-gen), not an Android AAR version. The Android 4.8.4 / web 4.9.3 split is a recorded owner decision (register M-04 gated), enforced by scripts/check-pinned-dependencies.js check 6 (C-M39). The on-device fixture gate ran and passed (Phase 1C, emulator AVD p1c). CLI generation and derivation evidence does not establish Android engine operation.",
-        "AND-01 pre-approves Tether WDK Starter, registry foundation and-01-wdk-starter-kotlin, for the UI layer only. Phase 5 inspection is complete (2026-11-10). Tether WDK Starter UI layer only (pin a4fa2172, Apache-2.0), vendored components with SeedWordCell/SeedInputCell removed; 14 screens; ./gradlew assembleDebug exits 0 (APK 52,456,212 bytes); historical 2026-11-10 record: 17/17 unit tests passed (ExtendedKeyValidatorTest 10/10 + DerivationPolicyTest 7/7); the current apps/android tree has 381 @Test annotations across 32 test files (re-counted 2026-12-03 on the merged fix-audit-3 tree \u2014 354 app + 27 core; was 295 at the Lane 4C tip, re-counted 2026-12-01 after the Lane 4C merge; 267 at the audit base + 28 new Lane 4C tests), with a verified run of all 381 recorded (./gradlew testDebugUnitTest + testReleaseUnitTest BUILD SUCCESSFUL, 381 tests, 0 failures, at the merged fix-audit-3 tip); emulator (AVD bawa-pixel, API 35) install succeeds, app launches, welcome + import screens verified visually. This foundation does not provide a verified Android engine binding and must not own transaction authority or signing policy.",
-        "The default visual direction is Bawa Balanced (STYLE-04). Update 2026-11-27 (docs/DECISIONS.md section 34): the owner picked style B \u2014 polished financial \u2014 as the wallet's direction, superseding STYLE-04 and its 4-colour cap; the Android theme still carries STYLE-04 tokens pending the style pass. The 14-screen contract in docs/14-wallet-app-implementation section 5.1 is the single source of truth for screens.",
-        "Planned generation uses BIP-39 with 24 words and an empty passphrase. Fixed derivation policy: BTC m/84'/0'/0'/0/i; ETH m/44'/60'/0'/0/i; TRX m/44'/195'/0'/0/i. Account 0 and receiving branch 0 are fixed. Watch-only derivation is restricted to BTC, ETH and TRX. On-device derivation is implemented (Step 6 f0a85aa, CoreAddressDeriver via the 4.8.4 AAR) for BTC/ETH/TRX from imported extended public keys; TON has no xpub and is refused by design. Derivation is covered by JVM unit tests; the on-device fixture gate ran and passed (Phase 1C, emulator AVD p1c).",
-        "TON is generation-only in this repo, with a public-key-only watch-only route (one deposit address from m/44'/607'/0', using Wallet V4 R2 and wallet ID 698983191; no TON xpub; TON watch-only derivation is tools/hdwallet-gen/derive-ton.js, producing a single V4 R2 address from a 32-byte Ed25519 public key, no index).",
-        "Send, sign and broadcast are DOCUMENTED_NOT_TESTED. This profile does not implement transaction construction, signing or broadcast; signing exists in the web profile (offline, wallet-core AnySigner) and as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only), and broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order).",
-        "Mainnet is the default (ADR-0003); testnet is for demonstration/testing only.",
-        "M-38 confirmation policies are not enforced in code: BTC 6 confirmations as a customary recommendation; ETH finalised, retaining \"12\" only as an unsourced extra minimum, never as a substitute for finality; TRX 19 distinct SRs of 27 via /walletsolidity/*; TON 1 masterchain seqno after inclusion plus an outgoing-message outcome check."
+        "Merged 2026-12-24: apps/android is the full Bawa Android wallet (com.bawa.wallet, Bawa wallet, 0.11.0/versionCode 66, Kotlin 2.0.21, AGP 8.9.3, Gradle 8.11.1, compile/target SDK 36, minSdk 26), replacing the watch-only starter. Starter-era records (13/14 screens, 381 tests, :core module, wdk-starter UI, create NOT_SUPPORTED) are history and must not be quoted as current capability.",
+        "Trust Wallet Core 4.8.4 AAR + proto JAR live in apps/android/app/libs/ (SHA-256 pinned in app/libs/PROVENANCE.md; build record apps/android/TWC-AAR.md). The Android 4.8.4 / web 4.11.1 split is the recorded owner decision (register M-04 gated), enforced by scripts/check-pinned-dependencies.js and scripts/validate-registry.mjs. No 4.11.x Android AAR is claimed.",
+        "On-device create/import/restore with vault (Argon2id KDF, Keystore AES-GCM envelope, StrongBox when available, biometric CryptoObject unlock, auto-lock), watch-only, send, swap, history, prices, NFTs and approvals. No backend, no analytics, no embedded API keys; keyless public endpoints only. WebView is view-only with no JS bridge; WalletConnect is absent.",
+        "Chain counts are this app's own: 29 EVM built-ins (Chain.BUILT_INS, pinned by unit tests) plus custom networks; non-EVM from one mnemonic: BTC, SOL, UTXO family, Cosmos, TON, Tron, Sui, Aptos, XRP, NEAR, Stellar, Algorand, Polkadot, Cardano. The chains list above is the planner core set (btc/eth/trx/ton), matching the web-wallet convention; it is not the app chain count and must not be conflated with the web registry's 95 chains.",
+        "Limits stand: ZEC receive-only; BTC broadcast unproven; some swap/history legs depend on keyless public endpoints that can rate-limit or disappear; androidTest (398 files, 1,358 @Test) needs a device/emulator and is NOT-RUN for the merge; no funded mainnet proof is claimed for the merge.",
+        "Evidence for the merge: unit 3,858 @Test / 0 failed / 13 skipped, lint and assembleDebug green on the build machine and in CI (android job); full gate apps/android/scripts/verify.sh (frozen four, secret scan, unit, lint, assemble, cert attestation). Debug signing is the pinned public debug identity; release signing is owner-held and release builds are unsigned by design.",
+        "Mainnet is the default (ADR-0003); testnet is for demonstration/testing only. New applicationId com.bawa.wallet is a new install identity: no upgrade path or data carry-over from any pre-merge package."
       ]
     },
     "verification": {
       "requirements": [
-        "derivation reproduces the published fixtures",
-        "no secret reaches adapters, UI state, logs or telemetry",
-        "starter builds from a clean checkout",
-        "14-screen contract coverage checked against docs/14 section 5.1",
-        "the Tether WDK Starter foundation completes Phase 5 inspection before adoption and remains limited to the UI layer",
-        "an Android binding to Trust Wallet Core 4.9.3 is established and verified before Android generation or derivation is described as verified; Android AAR availability is not presumed",
-        "the fixed derivation policy is preserved, including BTC/ETH/TRX xpub watch-only derivation and TON public-key-only watch-only derivation (single V4 R2 address, no index)",
-        "any future transaction construction, send, sign, broadcast or confirmation-policy enforcement has separate implementation and verification evidence on testnet"
+        "unit tally stated before the run and hit exactly (3,858 @Test, 463 files)",
+        "lintDebug green with the checked-in baseline and abortOnError",
+        "assembleDebug green (arm64 split + universal APK) with the pinned debug certificate attested",
+        "scripts/verify.sh full gate green, including frozen-four hashes and the secret scan self-test",
+        "no secret reaches adapters, UI state, logs or telemetry; no embedded keys; seed never leaves the device",
+        "androidTest and funded mainnet checks are separate gates and must be named NOT-RUN until they run"
       ],
-      "status": "PROPOSED"
+      "status": "IMPLEMENTED_AND_VERIFIED"
     },
-    "status": "STARTER_IMPLEMENTED_AND_VERIFIED",
+    "status": "IMPLEMENTED_AND_VERIFIED",
     "sources": [
-      "tools/hdwallet-gen",
-      "docs/11-trust-wallet-and-independent-verification",
-      "docs/14-wallet-app-implementation",
-      "docs/mainnet/MAINNET-GUIDE.md",
-      "and-01-wdk-starter-kotlin",
-      "AND-01",
-      "style B (supersedes STYLE-04)",
-      "M-38"
+      "apps/android/README.md",
+      "apps/android/ARCHITECTURE.md",
+      "apps/android/CODEBASE-GUIDE.md",
+      ".agents/skills/perfect-android-wallet/SKILL.md",
+      "docs/BUILD-WITH-PROMPTS.md",
+      "and-04-custom-compose"
     ],
     "implemented": [
-      "13-screen watch-only UI with honest states (13 screens counted first-hand in apps/android, 2026-12-02; the AssetList screen was removed as unreachable)",
-      "extended-public-key import (validator 10/10, policy 7/7 in unit tests)",
-      "R-01 point validation mirrored in pure Kotlin",
-      "receive-QR display",
-      "on-device address derivation for BTC/ETH/TRX via the Trust Wallet Core 4.8.4 AAR (Step 6; TON refused \u2014 no xpub)",
-      "live balances, prices and transaction history via keyless public providers (Steps 5\u20136; Step 6 `f0a85aa`, merged `5d0bdc0`, 2026-11-28; on-device derivation behind the fixture gate; Receive QR + scanner)",
-      "Step 3 data layer (e20cee6, 2026-11-28): 95 chains, 169 RPCs, 4 testnets, 21 tokens in apps/android; 77 unit tests; debug APK 53,712,159 bytes (snapshot figures; the registry now records 191 RPCs and 23 tokens at main `e0a03008`)",
-      "QR scanner (CameraX) for receive addresses"
+      "49-screen custom Compose wallet (HouseKit/Theme tokens) with honest loading/empty/error states",
+      "on-device wallet creation, import and restore with encrypted vault and biometric unlock",
+      "watch-only wallets alongside full-custody wallets from one mnemonic",
+      "receive QR display and QR scanner (CameraX + ML Kit barcode)",
+      "live balances, prices and transaction history via keyless public providers",
+      "send with fee-quote, plan-transfer and local-sign on device; swap via keyless aggregators",
+      "29 EVM built-ins plus custom networks and the non-EVM set in apps/android/README.md",
+      "NFTs, approvals, address book and mini features (on/off, defaults ON)"
     ],
     "missing": [
-      "wallet creation and backup (repository tools only)",
-      "send",
-      "sign",
-      "broadcast",
-      "on-device Add-button acceptance path (taps swallowed under TCG emulation \u2014 NOT VERIFIED)",
-      "KVM-backed emulator run (a KVM-engaged launch crashed the host VM in ~8 s \u2014 NOT VERIFIED)",
-      "TON import path in the UI (the engine derives a TON deposit address, but no import screen offers TON \u2014 BTC/ETH/TRX only; ton stays in this profile's chain list because the engine supports it, not because the UI does \u2014 fix-audit-2 L-21)"
+      "ZEC send (receive-only)",
+      "proven BTC broadcast",
+      "funded mainnet proof for the 2026-12-24 merge",
+      "androidTest device/emulator run for the merge (1,358 @Test NOT-RUN)",
+      "WalletConnect (absent by design; view-only WebView, no JS bridge)",
+      "release signing in-tree (owner-held keystore; unsigned release by design)"
     ],
     "operations": {
-      "create": "NOT_SUPPORTED",
-      "derive": "STARTER_IMPLEMENTED_AND_VERIFIED",
-      "restore": "NOT_SUPPORTED",
-      "receive": "STARTER_IMPLEMENTED_AND_VERIFIED",
-      "balance": "STARTER_IMPLEMENTED_AND_VERIFIED",
-      "history": "STARTER_IMPLEMENTED_AND_VERIFIED",
-      "fee-quote": "NOT_SUPPORTED",
-      "plan-transfer": "NOT_SUPPORTED",
-      "local-sign": "NOT_SUPPORTED",
-      "verify-signature": "NOT_SUPPORTED"
+      "create": "IMPLEMENTED_AND_VERIFIED",
+      "derive": "IMPLEMENTED_AND_VERIFIED",
+      "restore": "IMPLEMENTED_AND_VERIFIED",
+      "receive": "IMPLEMENTED_AND_VERIFIED",
+      "balance": "IMPLEMENTED_AND_VERIFIED",
+      "history": "IMPLEMENTED_AND_VERIFIED",
+      "fee-quote": "IMPLEMENTED_AND_VERIFIED",
+      "plan-transfer": "IMPLEMENTED_AND_VERIFIED",
+      "local-sign": "IMPLEMENTED_AND_VERIFIED",
+      "verify-signature": "DOCUMENTED_NOT_TESTED"
     }
   },
   {

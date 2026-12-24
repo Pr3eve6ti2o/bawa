@@ -13,7 +13,7 @@ with the web registry counts.
 
 ## Honest state
 
-- 31 EVM built-in chains plus custom networks; non-EVM from one mnemonic:
+- 29 EVM built-in chains plus custom networks; non-EVM from one mnemonic:
   BTC, SOL, UTXO family, Cosmos, TON, Tron, Sui, Aptos, XRP, NEAR,
   Stellar, Algorand, Polkadot, Cardano.
 - Stated limits carried from the source tree: ZEC receive-only; BTC
@@ -41,7 +41,7 @@ strings). Spotless/ktlint is configured only and is not in the gate.
 
 ## Layout
 
-Single module `:app`, root project `bawa-android`. 1,408 files:
+Single module `:app`, root project `bawa-android`. 1,414 files:
 376 main Kotlin, 463 unit-test Kotlin (3,858 `@Test`), 398 androidTest
 Kotlin (1,358 `@Test`), 49 screens. Packages under
 `app/src/main/java/com/bawa/wallet/`: `ui` (screens, HouseKit/Theme),

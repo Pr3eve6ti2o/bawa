@@ -217,7 +217,7 @@ function readmeFor(profile) {
     ],
     android: [
       'Full self-custodial wallet (com.bawa.wallet): create/import on device, Argon2id + Keystore AES-GCM vault, biometric unlock, auto-lock',
-      'Send, swap, history, prices, NFTs, approvals, watch-only; 31 EVM built-ins + custom networks and the non-EVM set in apps/android/README.md',
+      'Send, swap, history, prices, NFTs, approvals, watch-only; 29 EVM built-ins + custom networks and the non-EVM set in apps/android/README.md',
       '49-screen Compose UI; Trust Wallet Core 4.8.4 AAR in app/libs (SHA-256 pinned)',
       'No backend, no embedded API keys; keyless public endpoints only',
     ],
@@ -239,7 +239,9 @@ function readmeFor(profile) {
   const scope =
     profile.platform === 'cli'
       ? 'a CLI scaffold for the `' + profile.id + '` profile: its derivation primitives are verified through the repository tools, but the wallet product itself is not built'
-      : 'a starter for the `' + profile.id + '` profile: implemented and verified within its documented scope, not a complete wallet';
+      : profile.platform === 'android'
+        ? 'the full Bawa Android wallet for the `' + profile.id + '` profile (merged 2026-12-24): self-custodial create/import/restore, vault, send and swap, with the limits listed below'
+        : 'a starter for the `' + profile.id + '` profile: implemented and verified within its documented scope, not a complete wallet';
   const howTo =
     profile.platform === 'cli'
       ? 'Verify the generated project with `node verify.mjs` (derives the published fixture addresses and asserts them exact, including the R-01 invalid-point rejection). Derive an address with `node derive.mjs <chain> <xpub> [index]`. Generate fresh test wallets with the repository tools: `node ../../tools/hdwallet-gen/generate.js` (interactive, needs a controlling terminal) and `python3 ../../tools/make_wallet.py`.'

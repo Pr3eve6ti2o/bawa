@@ -10,7 +10,7 @@ description: Build, rebuild, fix, verify and deliver a perfect non-custodial And
 > Kotlin 2.0.21, AGP 8.9.3, Gradle 8.11.1, compile/target SDK 36,
 > minSdk 26, JDK 17. Counts: 376 main Kotlin, 463 unit-test files
 > (3,858 `@Test`), 398 androidTest files (1,358 `@Test`), 49 screens,
-> 31 EVM built-ins + custom networks and the non-EVM set in
+> 29 EVM built-ins + custom networks and the non-EVM set in
 > `apps/android/README.md` (Android counts are its own; never quote the
 > web wallet's 95 chains for Android). Build/verify from
 > `apps/android`: `./gradlew :app:testDebugUnitTest`, `:app:lintDebug`,
@@ -21,7 +21,11 @@ description: Build, rebuild, fix, verify and deliver a perfect non-custodial And
 > `apps/android/CODEBASE-GUIDE.md`; state/stack: `apps/android/README.md`
 > + `ARCHITECTURE.md`; prompt sequence: `docs/BUILD-WITH-PROMPTS.md`.
 > Hands-on Muse only for Bawa — external-model routes named in the
-> historical text are superseded and not authorised. Machine names,
+> historical text are superseded and not authorised. Historical
+> folders named below (`continuation/`, `skill-test/`, programme
+> ledgers) are not in this repo; do not chase them — the canonical
+> sources are this skill, `apps/android/README.md` and
+> `apps/android/CODEBASE-GUIDE.md`. Machine names,
 > standalone-tree paths, old package/app names and old version tallies
 > below are programme history; where they conflict with this block or
 > `apps/android/README.md`, this block wins. Legal boundary that must
@@ -62,7 +66,7 @@ instruction wins and the deviation is recorded in the ledger.
 Where this skill and a skill/repo default conflict, this skill
 (the user's images and rules) wins.
 
-**Current state as of 17 Dec 2026 (cite, don't re-derive):** tree
+**Historical state as of 17 Dec 2026 (superseded by the canonical merge block at the top — do not cite as current):** tree
 `version.properties` = **0.10.16 / versionCode 38** (continuation
 batch 10, interim APK in the thorough programme — 10h floor from
 17 Dec 14:21 IST ends 18 Dec 00:21 IST; final delivery only after
@@ -83,8 +87,7 @@ SA-01 remainder surfaces still open). NFT live matrix 17/29
 built-ins readable; chart exchange tier re-measured batch 9
 (Coinbase ~708ms vs ~1,127ms DEX sequence this egress, Binance
 451 geo-block; `continuation/findings/batch9-data.md`).
-Machine: **the build machine** (the build machine/the build machine/the build machine stopped —
-historical references only). Phone verdict (Nord CE3) remains
+Machine references in the historical text are programme history only. Phone verdict (Nord CE3) remains
 acceptance; the historical crash root cause is **not** claimed
 fixed (batch 8 fixed the separate, proven More-tab crash, §10).
 Open decisions are the owner's, never defaults: OpenSea
@@ -734,7 +737,7 @@ allowBackup=false for vault files. Auto-lock 1 min default. Encrypted
 backup file + backup drill. (Air-gapped QR signing was removed
 with the extras, 15 Dec 2026 — do not resurrect it.)
 
-**Chains:** 31 EVM built-ins + custom networks (add-network form
+**Chains:** 29 EVM built-ins + custom networks (add-network form
 live-verifies endpoints, fails closed); non-EVM from same mnemonic:
 BTC, SOL, BCH/LTC/DOGE/DASH/ZEC, 8 Cosmos, TON, Tron, Sui, Aptos,
 XRP, NEAR, Stellar, Algorand, Polkadot, Cardano. Every chain: ≥2

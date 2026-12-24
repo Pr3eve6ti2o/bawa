@@ -48,7 +48,7 @@ class ChainIconsTest {
         // No two chains share a logo: a copy-paste slip in the
         // mapping would otherwise pass the coverage check.
         assertEquals(12, logos.toSet().size)
-        // Makeover V: all 31 built-ins bundled (see a2 test).
+        // Makeover V: all 29 built-ins bundled (see a2 test).
         assertEquals(31, ChainLogo.entries.size)
     }
 

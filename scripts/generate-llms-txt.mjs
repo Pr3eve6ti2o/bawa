@@ -52,7 +52,7 @@ const llmsTxt = `# Bawa
 
 - [Create the example web wallet](${GH}/docs/CREATE-EXAMPLE-WALLET.md): Install and build the example wallet on Node 22.
 - [Send-flow reference](${GH}/docs/SEND-FLOW.md): The Send flow at AI-usable depth, including the live-send record (§11.7).
-- [Android guide](${GH}/docs/android-wallet/ANDROID-GUIDE.md): The Android wallet how-to guide (Sections A–K).
+- [Android wallet skill](${GH}/.agents/skills/perfect-android-wallet/SKILL.md): Canonical Android build skill. The full Bawa Android wallet is in apps/android (merged 2026-12-24, com.bawa.wallet, 29 EVM built-ins plus custom networks); state/stack in [apps/android/README.md](${GH}/apps/android/README.md). docs/android-wallet/ANDROID-GUIDE.md is the historical starter guide.
 
 ## Optional
 

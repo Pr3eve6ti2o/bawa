@@ -20,7 +20,7 @@ WalletConnect.
 
 ## Chains (this app's own counts)
 
-31 EVM built-ins + custom networks. Non-EVM from one mnemonic: BTC,
+29 EVM built-ins + custom networks. Non-EVM from one mnemonic: BTC,
 SOL, UTXO family, Cosmos, TON, Tron, Sui, Aptos, XRP, NEAR, Stellar,
 Algorand, Polkadot, Cardano. Limits: ZEC receive-only; BTC broadcast
 unproven. These counts are Android's; the web wallet's 95-chain

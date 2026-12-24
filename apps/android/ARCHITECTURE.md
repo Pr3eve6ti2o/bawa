@@ -12,7 +12,7 @@ Compose UI (49 screens, HouseKit + Theme tokens, pure *Policy logic)
   -> WalletViewModel / AppRoot (single-screen state machine)
   -> services: send, swap, history, prices, market, nft, positions,
      approvals, discover, accounting, alerts
-  -> chains (31 EVM built-ins + custom networks) + nonevm RPC clients
+  -> chains (29 EVM built-ins + custom networks) + nonevm RPC clients
      (BTC/SOL/UTXO/Cosmos/TON/Tron/Sui/Aptos/XRP/NEAR/Stellar/
       Algorand/Polkadot/Cardano from one mnemonic)
   -> engine: Trust Wallet Core 4.8.4 bridge (app/libs, SHA-256 pinned)

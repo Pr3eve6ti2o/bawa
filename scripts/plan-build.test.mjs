@@ -120,7 +120,7 @@ test('valid request passes (web-wallet, btc, create+derive+receive)', () => {
   assert.deepEqual(result.plan.operations, ['create', 'derive', 'receive']);
   assert.equal(result.plan.mode, 'opt-in-read-only');
   assert.equal(result.plan.engine.name, 'trust-wallet-core');
-  assert.equal(result.plan.engine.version, '4.9.3');
+  assert.equal(result.plan.engine.version, '4.11.1'); // web/tools pin; Android AAR split is 4.8.4
 });
 
 test('valid request passes through the natural-language entry point', () => {
@@ -328,17 +328,22 @@ test('TON derive passes under registry v4 (verified by the rebuilt app)', () => 
   );
 });
 
-// B-3 (2026-11-29, bug-hunt held-items Lane 2): the android-wallet
-// operations map is no longer the pre-Step-4 position. Derive, balance
-// and history are STARTER_IMPLEMENTED_AND_VERIFIED (Steps 5-6: on-device
-// derivation via the 4.8.4 AAR, live balances/history/prices), while
-// create stays NOT_SUPPORTED — the app cannot create a wallet on-device
-// (no vault design; no screen wires CoreWalletEngine.createWallet), so
-// the planner must keep rejecting Android create requests. These tests
-// pin that decision: flipping create to supported needs the product
-// change (a wired create flow), not a registry edit.
-test('android-wallet derive/balance/history pass under registry v4 (Steps 5-6)', () => {
-  for (const operation of ['derive', 'balance', 'history']) {
+// Android merge (2026-12-24): apps/android is the full Bawa Android
+// wallet (create/import/restore, vault, send, swap), replacing the
+// watch-only starter whose create was NOT_SUPPORTED (B-3 decision,
+// retired). The registry profile now records those operations as
+// IMPLEMENTED_AND_VERIFIED, so the planner must accept Android create
+// and the other core operations for a core chain. Per-chain vetoes
+// still apply: fee-quote for TON stays DOCUMENTED_NOT_TESTED in
+// chainSupport and must fail closed.
+test('android-wallet core operations pass under the merged profile', () => {
+  for (const operation of [
+    'create', 'derive', 'restore', 'receive', 'balance', 'history',
+    'fee-quote', 'plan-transfer',
+    // local-sign is excluded: the planner requires plan-transfer +
+    // verify-signature companions, and verify-signature stays
+    // DOCUMENTED_NOT_TESTED, so a local-sign plan fails closed by design.
+  ]) {
     const result = planFromRequest(
       request({
         networks: [{ id: 'btc', profile: 'android-wallet' }],
@@ -350,67 +355,56 @@ test('android-wallet derive/balance/history pass under registry v4 (Steps 5-6)',
   }
 });
 
-test('android-wallet create is still rejected (B-3 decision: no on-device creation)', () => {
+test('android-wallet create passes the natural-language planner (merged app creates on-device)', () => {
   const result = planFromNaturalLanguage(
     'android-wallet',
-    ['btc'],
+    ['btc', 'eth', 'trx', 'ton'],
     ['create'],
     'opt-in-read-only',
     'disabled',
     REGISTRY_DIR,
   );
-  assert.equal(result.ok, false, JSON.stringify(result));
-  assert.ok(
-    codes(result).includes('OPERATION_NOT_SUPPORTED'),
-    JSON.stringify(result.errors),
-  );
-});
-
-// L7 L5: the profile-level status is chain-blind — chainSupport can veto
-// a profile-level yes. web-power-user says history IMPLEMENTED_AND_VERIFIED
-// for every chain, but chainSupport records bsc (and base) history as
-// NOT_SUPPORTED, so those plans must fail closed while eth passes.
-test('chainSupport vetoes history for bsc under web-power-user (profile says yes, chainSupport says NOT_SUPPORTED)', () => {
-  const result = planFromRequest(
-    request({
-      networks: [{ id: 'bsc', profile: 'web-power-user' }],
-      require: ['history'],
-    }),
-    REGISTRY_DIR,
-  );
-  assert.equal(result.ok, false, JSON.stringify(result));
-  assert.ok(
-    codes(result).includes('OPERATION_NOT_SUPPORTED'),
-    JSON.stringify(result.errors),
-  );
-  assert.match(
-    result.errors.find((e) => e.code === 'OPERATION_NOT_SUPPORTED').message,
-    /chainSupport/,
-  );
-});
-
-test('chainSupport vetoes history for base under web-power-user', () => {
-  const result = planFromRequest(
-    request({
-      networks: [{ id: 'base', profile: 'web-power-user' }],
-      require: ['history'],
-    }),
-    REGISTRY_DIR,
-  );
-  assert.equal(result.ok, false, JSON.stringify(result));
-  assert.ok(
-    codes(result).includes('OPERATION_NOT_SUPPORTED'),
-    JSON.stringify(result.errors),
-  );
-});
-
-test('history for eth under web-power-user still passes (chainSupport agrees)', () => {
-  const result = planFromRequest(
-    request({
-      networks: [{ id: 'eth', profile: 'web-power-user' }],
-      require: ['history'],
-    }),
-    REGISTRY_DIR,
-  );
   assert.equal(result.ok, true, JSON.stringify(result.errors));
+});
+
+test('android-wallet fee-quote for TON still fails closed (chainSupport veto)', () => {
+  const result = planFromRequest(
+    request({
+      networks: [{ id: 'ton', profile: 'android-wallet' }],
+      require: ['fee-quote'],
+    }),
+    REGISTRY_DIR,
+  );
+  assert.equal(result.ok, false, JSON.stringify(result));
+  assert.ok(
+    codes(result).includes('OPERATION_NOT_SUPPORTED'),
+    JSON.stringify(result.errors),
+  );
+});
+
+// L7 L5, updated for the current registry: web-power-user lists all
+// 95 chains and records history as PARTIAL (validator rule C-M44:
+// some chains lack verified history), so a history plan under it
+// fails closed at the profile level for every chain, eth included.
+// The chainSupport veto itself is pinned by the android-wallet
+// TON fee-quote test above.
+test('history under web-power-user fails closed (profile PARTIAL over 95 chains)', () => {
+  for (const chain of ['bsc', 'base', 'eth']) {
+    const result = planFromRequest(
+      request({
+        networks: [{ id: chain, profile: 'web-power-user' }],
+        require: ['history'],
+      }),
+      REGISTRY_DIR,
+    );
+    assert.equal(result.ok, false, JSON.stringify({ chain, result }));
+    assert.ok(
+      codes(result).includes('OPERATION_NOT_SUPPORTED'),
+      JSON.stringify(result.errors),
+    );
+    assert.match(
+      result.errors.find((e) => e.code === 'OPERATION_NOT_SUPPORTED').message,
+      /PARTIAL/,
+    );
+  }
 });
