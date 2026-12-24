@@ -6,7 +6,7 @@ Bawa is an open-source kit for building a self-custodial, multi-chain HD wallet.
 
 It contains a build guide, an example web wallet, an Android starter and scripts that generate a new project from one plain request.
 
-[Try the example web wallet](https://pr3eve6ti2o.github.io/bawa/). It is the published build of the main branch. You do not need an account, an API key or funds.
+[Try the example web wallet](https://pr3eve6ti2o.github.io/bawa/). It is the latest published build of this branch. You do not need an account, an API key or funds.
 
 ![Home screen of the Bawa example web wallet on desktop](docs/preview/home-desktop.png)
 
