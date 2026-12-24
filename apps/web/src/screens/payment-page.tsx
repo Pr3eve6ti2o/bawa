@@ -1289,7 +1289,7 @@ function PayerPage({
           )}
 
           {status.status === 'settling' && (
-            <div className="pay-terminal-col space-y-3.5 pt-3.5">
+            <div className="pay-terminal-col pay-settling-col space-y-3.5 pt-3.5">
               <MerchantMetaLine merchantName={params.merchantName} label={params.label} reference={params.reference} signedKeyId={signedKeyId} />
               <div>
                 <h1 className="flex items-center gap-1.5 font-bold leading-[1.08] tracking-[-0.03em] text-ink [font-variant-numeric:tabular-nums]" style={{ ...payHeroFontSize(heroText) }}>

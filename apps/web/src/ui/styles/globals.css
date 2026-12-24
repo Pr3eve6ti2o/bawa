@@ -2612,6 +2612,32 @@ svg[aria-label^='QR code'] {
     min-width: 0;
   }
 }
+/* Detected/settling balance (Lane A merge, 2026-12-24): the
+   settling card carried no QR or CTA, so it rendered ~270px
+   shorter than waiting/confirmed and sat compressed in the
+   middle of the viewport with empty space above and below.
+   Give it the waiting card's height (capped by the viewport so
+   short screens never gain a forced scroll), keep the amount at
+   the top and the footer links at the bottom, and centre the
+   detected notice in the space between — the same balance as
+   the QR block on the waiting page. No new element or button. */
+@media screen {
+  .pay-page:has(.pay-settling-col) .pay-main-card {
+    display: flex;
+    flex-direction: column;
+    min-height: min(680px, calc(100dvh - 28px));
+  }
+  .pay-page .pay-settling-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  .pay-page .pay-settling-col .pay-alert-neutral {
+    margin-block: auto;
+    padding: 16px;
+  }
+}
 /* Phone compression: payable states fit without scrolling at
    412x844 / 390. Banner/partial states step the QR down (tap
    still enlarges); targets and text sizes stay. */

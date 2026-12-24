@@ -2440,7 +2440,7 @@ export function MultiPayerPage({
           )}
 
           {status.status === 'settling' && selected !== null && selectedConfig !== null && (
-            <div className="pay-terminal-col space-y-3.5 pt-3.5">
+            <div className="pay-terminal-col pay-settling-col space-y-3.5 pt-3.5">
               <MerchantMetaLine merchantName={params.merchantName} label={params.label} reference={params.reference} signedKeyId={signedKeyId} />
               <div>
                 <h1 className="font-bold leading-[1.08] tracking-[-0.03em] text-ink [font-variant-numeric:tabular-nums]" style={{ ...payHeroFontSize(heroAmountText) }}>
