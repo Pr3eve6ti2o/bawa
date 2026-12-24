@@ -230,6 +230,8 @@ export const CHAIN_NAME_TO_ID = {
   'internet computer': 'icp',
   icp: 'icp',
   'near protocol': 'near',
+  hyperliquid: 'hyperliquid',
+  hyperevm: 'hyperevm',
 };
 
 // extractChains(request): the chain ids named (non-negated) in the

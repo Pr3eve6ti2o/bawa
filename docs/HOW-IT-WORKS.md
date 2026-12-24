@@ -32,7 +32,7 @@ This page is for a reader who wants the whole repository in plain terms, how it 
 ## Terminology
 
 - **Guide (`docs/`):** the sixteen sections plus the machine-readable `registry/` — the instructions that tell a person (or an AI agent) how to build a complete professional wallet from resources that actually exist.
-- **Example web wallet (`apps/web/`):** the working proof of the guide — a fully functional example wallet built using it. It creates a real HD wallet in the browser, derives addresses on 95 chains, reads real balances and prices, and lets you receive, track and add tokens. It sends funds on mainnet on EVM chains only, via the single Send tap; non-EVM chains still cannot broadcast.
+- **Example web wallet (`apps/web/`):** the working proof of the guide — a fully functional example wallet built using it. It creates a real HD wallet in the browser, derives addresses on 95 chains, reads real balances and prices, and lets you receive, track and add tokens. It sends funds on mainnet on EVM chains only, via the single Send tap; the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled).
 - **Accuracy trace:** the table below that maps every diagram box to the real file behind it.
 
 
@@ -49,7 +49,7 @@ functional example wallet built using it. It creates a real HD wallet in
 the browser, derives addresses on 95 chains, reads real balances and
 prices from public endpoints, and lets you receive, track, and add
 tokens. It never invents a balance or a price, and it sends funds
-on mainnet on EVM chains only, via the single Send tap (signing offline, broadcast on tap, never auto-send); non-EVM chains still cannot broadcast.
+on mainnet on EVM chains only, via the single Send tap (signing offline, broadcast on tap, never auto-send); the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled).
 
 
 Next: Diagram 1, the system map.
@@ -114,7 +114,7 @@ In this section you will find Diagram 3, balances, prices and flows: how the wal
 ```mermaid
 flowchart TB
     accTitle: Balances, prices and flows
-    accDescr: Addresses feed public RPC balances and cached prices; Receive, Track and Add Token read them, and Send broadcasts on EVM chains via the single Send tap — non-EVM chains still cannot broadcast.
+    accDescr: Addresses feed public RPC balances and cached prices; Receive, Track and Add Token read them, and Send broadcasts on EVM chains via the single Send tap — the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled).
 
     addrs2["Addresses on 95 chains"] --> balances["Balances — public RPCs, up to 3 per chain"]
     balances --> prices["Prices — CoinGecko, CoinLore, Coinbase, DexScreener, TonAPI"]
@@ -208,7 +208,7 @@ What each part means, in the wallet's own terms:
  [ADR-0007](adr/0007-price-feed-provider.md).
 - **Receive and Send** — Receive shows the address and QR code for any
  chain. Send builds the transaction offline and signs it
- (`createTransactionIntent`), then broadcasts on EVM chains via the single Send tap (`broadcastSigned`, `send.ts:2093`) — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`). Non-EVM chains still cannot broadcast.
+ (`createTransactionIntent`), then broadcasts on EVM chains via the single Send tap (`broadcastSigned`, `send.ts:2093`) — the first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`). The non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled).
  (Test-only sending lives in devnet mode, above.)
 - **Track transactions** — look up a transaction by hash on Bitcoin,
  Ethereum, TRON, and TON (and other chains through their adapters) and

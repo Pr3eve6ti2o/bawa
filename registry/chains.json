@@ -4540,11 +4540,11 @@
       "devnetName": "zkSync Sepolia",
       "symbol": "ETH",
       "network": "testnet",
-      "networkId": "eip155:300",
+      "networkId": "eip155:312",
       "apiBaseUrl": "https://sepolia.era.zksync.dev",
       "rpcUrl": "https://sepolia.era.zksync.dev",
       "historyBaseUrl": null,
-      "evmChainId": 300,
+      "evmChainId": 312,
       "explorerTxUrl": "https://sepolia.explorer.zksync.io/tx/",
       "genesisHash": null,
       "fallbackApiBaseUrl": null

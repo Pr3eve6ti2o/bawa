@@ -1,8 +1,11 @@
 # Security audit scans — MANUAL ONLY (workflow_dispatch).
 # Added by T38 (W4 research). Runs the pinned toolchain from
 # docs/SECURITY-AUDIT-TOOLCHAIN.md. Never runs on push/PR, so it
-# cannot fail CI; every scan step is continue-on-error and the raw
-# logs are uploaded as an artifact for the audit lanes to read.
+# cannot block CI; scan steps are continue-on-error so every scan
+# runs, and the final gate step fails the run if any scan failed,
+# was cancelled or was skipped (B13, 2026-12-24). Making it
+# scheduled/blocking stays an owner decision after a first manual
+# run's findings are triaged.
 # Action versions: checkout/setup-node/setup-python match the repo's
 # own ci.yml, pinned to full commit SHAs per repo policy; setup-go v7
 # (d8cbb8045d7f43706b9177cceb36c1f91a6644d5) + Go 1.27.3 per the
@@ -29,11 +32,13 @@ jobs:
           node-version: '22.23.4'
 
       - name: npm audit (hdwallet-gen)
+        id: npm-audit-hdwallet
         continue-on-error: true
         working-directory: tools/hdwallet-gen
         run: npm audit --omit=dev
 
       - name: npm audit (web)
+        id: npm-audit-web
         continue-on-error: true
         working-directory: apps/web
         run: npm audit
@@ -44,22 +49,27 @@ jobs:
           python-version: '3.13.18'
 
       - name: Install audit tools (pinned)
+        id: install-tools
         continue-on-error: true
         run: python -m pip install pip-audit==2.10.1 bandit==1.9.4 ruff==0.17.4 semgrep==1.185.0
 
       - name: pip-audit
+        id: pip-audit
         continue-on-error: true
         run: pip-audit -r requirements.txt
 
       - name: Bandit
+        id: bandit
         continue-on-error: true
         run: bandit -r tools test
 
       - name: Ruff (security rules)
+        id: ruff
         continue-on-error: true
         run: ruff check --select S tools test
 
       - name: Semgrep
+        id: semgrep
         continue-on-error: true
         run: semgrep scan --config p/javascript --config p/typescript --config p/python --config p/kotlin --config p/security-audit --config p/secrets
 
@@ -69,7 +79,29 @@ jobs:
           go-version: "1.27.3"
 
       - name: OSV-Scanner
+        id: osv-scanner
         continue-on-error: true
         run: |
           go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1
           osv-scanner --lockfile tools/hdwallet-gen/package-lock.json --lockfile apps/web/package-lock.json --lockfile requirements.txt
+
+      - name: Fail if any scan failed
+        if: always()
+        env:
+          OUTCOMES: >-
+            ${{ steps.npm-audit-hdwallet.outcome }}
+            ${{ steps.npm-audit-web.outcome }}
+            ${{ steps.install-tools.outcome }}
+            ${{ steps.pip-audit.outcome }}
+            ${{ steps.bandit.outcome }}
+            ${{ steps.ruff.outcome }}
+            ${{ steps.semgrep.outcome }}
+            ${{ steps.osv-scanner.outcome }}
+        run: |
+          case " $OUTCOMES " in
+            *" failure "*|*" cancelled "*|*" skipped "*)
+              echo "security audit: at least one scan did not pass: $OUTCOMES"
+              exit 1
+              ;;
+          esac
+          echo "security audit: all scans passed: $OUTCOMES"

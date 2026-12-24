@@ -31,7 +31,7 @@ Subline, for the README and the welcome screen:
 > Bawa is a self-custodial wallet that runs in your browser. One recovery
 > phrase covers 95 chains, 22 enabled by default. Your keys are made on this device, encrypted
 > with your vault password (optional — a passwordless vault derives its envelope key from the empty password), and never leave it. Sending is live on EVM chains only since 2026-11-29;
-> nothing auto-sends and non-EVM chains still cannot broadcast — so nothing here can move your funds unless you send it.
+> nothing auto-sends and the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled) — so nothing here can move your funds unless you send it.
 
 
 Next: why anyone would choose this wallet.
@@ -79,7 +79,7 @@ this wallet does not ask for.
  here. (Evidence: Import screen copy in
  `apps/web/src/screens/import-wallet.tsx`.)
 6. **Safe by default.** Sending funds on mainnet is live for EVM chains, separately authorised by the owner (2026-11-29): the single Send tap signs offline and broadcasts in one tap, nothing auto-sends, so a bug, a bad
- link or a stolen session cannot move your money on its own. Non-EVM chains still cannot broadcast. (Evidence:
+ link or a stolen session cannot move your money on its own. The non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled). (Evidence:
  `apps/web/src/wallet/send.ts` — `broadcastSigned`; first live send 2026-11-29, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`.)
 7. **Nothing to install, nothing to sign up for.** It runs in the browser.
  No account, no sign-up, no subscription, no analytics in the app.
@@ -99,7 +99,7 @@ In this section you will learn what it does not do — said plainly.
 
 A wallet that hides its limits is not trustworthy. Bawa today:
 
-- **Can send funds on mainnet — on EVM chains only.** The Send flow signs offline and broadcasts on a single Send tap (first live send 2026-11-29, OP Mainnet); nothing auto-sends. Non-EVM chains still cannot broadcast — for them the Send flow prepares and signs offline only.
+- **Can send funds on mainnet — on EVM chains only.** The Send flow signs offline and broadcasts on a single Send tap (first live send 2026-11-29, OP Mainnet); nothing auto-sends. The non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled) — for them the Send flow prepares and signs offline only.
 - **No staking, no buying crypto, no dApp browser — as
  finished features.** The Swap screen now executes swaps (§74): live quotes (LI.FI, Velora, STON.fi, Relay) with exact-amount approval, offline signing, broadcast → submitted → confirmed with an explorer link. The Receive screen has a Buy picker whose
  providers all say "Not set up yet" — no provider keys are configured,
@@ -239,7 +239,7 @@ Next: the 2026-12-01 note.
 
 In this section you will find the note from 2026-12-01 (docs-refresh Lane D).
 
-- Sending is live on EVM chains only since 2026-11-29 (first live mainnet send, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); the 'sending stays switched off' wording above is the 2026-11-23 state. Nothing auto-sends; non-EVM chains still cannot broadcast.
+- Sending is live on EVM chains only since 2026-11-29 (first live mainnet send, OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); the 'sending stays switched off' wording above is the 2026-11-23 state. Nothing auto-sends; the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled).
 - History now covers 26 chains (was 17); the dashboard is 44 rows (22 natives + 22 default tokens).
 - Swap executes end to end since §74 (2026-11-30); the 2026-11-27 note's 'quotes-only' is superseded. Buy providers still say 'Not set up yet' — provider keys are owner-gated.
 

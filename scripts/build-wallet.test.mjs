@@ -17,6 +17,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computeVerification } from './build-verdict.mjs';
 import { planFromNaturalLanguage } from './plan-build.mjs';
+import { extractChains } from './classify-request.mjs';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REGISTRY_DIR = join(REPO_ROOT, 'registry');
@@ -178,6 +179,13 @@ test('a swap request is NOT refused (B-5: the web wallet ships swaps via LI.FI +
   assertNoGeneratedOutput();
 });
 
+test('extractChains names Hyperliquid instead of silently dropping it (B5)', () => {
+  assert.deepEqual(extractChains('build a web wallet for hyperliquid'), [
+    'hyperliquid',
+  ]);
+  assert.deepEqual(extractChains('build a hyperevm wallet'), ['hyperevm']);
+});
+
 test('generation itself still runs for the gated profile (generate-project, no npm/gradle)', (t) => {
   // generate-project refuses to write outside generated/ (F-23
   // containment), so the output goes to a gitignored generated/ dir
@@ -215,6 +223,12 @@ test('generation itself still runs for the gated profile (generate-project, no n
   );
   assert.ok(existsSync(join(out, 'profile.json')));
   assert.ok(existsSync(join(out, 'README.md')));
+  // B6: the generated project keeps the safe install settings and
+  // nothing else from the starter .npmrc.
+  assert.equal(
+    readFileSync(join(out, '.npmrc'), 'utf8'),
+    'engine-strict=true\nignore-scripts=true\n',
+  );
 });
 
 test('palette-audit in a generated web-wallet audits the generated dist, not the repo dist (W-04)', (t) => {
