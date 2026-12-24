@@ -587,4 +587,37 @@ describe('secret-scan (F-25/26)', () => {
     write(root, 'apps/web/src/wallet/bip39-oracle.test.ts', '    entropy: "' + 'b'.repeat(64) + '",\n');
     assert.equal(secretScan(root), false, 'a literal secret must fail in each previously exempted file');
   });
+
+  test('type annotations in a new file pass without allowlist entries; literals still fail', () => {
+    // A brand-new file (no allowlist entry anywhere) whose seed-named
+    // parameters/fields carry only type annotations: TS and Kotlin
+    // spellings, generics, unions, nullable and a trivial default.
+    write(root, 'apps/web/src/wallet/new-annotated.ts',
+      'export interface Shape {\n' +
+      '  mnemonic: string;\n' +
+      '  passphrase: string | undefined;\n' +
+      '  seed: Uint8Array,\n' +
+      '  privateKey: string[];\n' +
+      '}\n' +
+      'export function f(\n' +
+      '  mnemonic: string,\n' +
+      '  passphrase: String?,\n' +
+      '  mnemonicWords: List<String>,\n' +
+      '  privateKey: Boolean = false,\n' +
+      ') { return mnemonic; }\n');
+    git(root, ['add', '.']);
+    assert.equal(secretScan(root), true, 'type annotations must not flag');
+
+    // A literal value, a constant, and a type annotation with a
+    // literal initializer in that same new file must still fail.
+    write(root, 'apps/web/src/wallet/new-annotated.ts',
+      '  mnemonic: SOME_CONSTANT,\n');
+    assert.equal(secretScan(root), false, 'a constant value must still flag');
+    write(root, 'apps/web/src/wallet/new-annotated.ts',
+      '  mnemonic: string = \'hunter2 hunter2\',\n');
+    assert.equal(secretScan(root), false, 'a literal initializer must still flag');
+    write(root, 'apps/web/src/wallet/new-annotated.ts',
+      '  mnemonic: \'hunter2 hunter2\',\n');
+    assert.equal(secretScan(root), false, 'a literal value must still flag');
+  });
 });

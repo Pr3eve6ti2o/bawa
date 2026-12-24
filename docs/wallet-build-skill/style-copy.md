@@ -39,8 +39,8 @@ Older rules below that contradict this section are superseded; they stay as the 
 
 ## Dark mode and Android theme
 
-- **Dark mode is not an inversion job.** It needs the owner's sign-off on a dark palette. The brand is light cream, chosen deliberately by the owner. No dark theme exists. (audit-12h-2 REPORT G-16)
-- **No dark palette exists and the test suite forbids one.** The globals test forbids a `.dark` class. The templates doc records dark mode only as a reference pattern in other wallets, not as a Bawa surface. Do not ship a dark theme without the owner's sign-off. (DECISIONS §82/S4, WALLET-UI-TEMPLATES.md T24)
+- **Dark mode is not an inversion job, and the wallet shell has no dark theme.** The brand is light cream, chosen deliberately by the owner; the shell declares `color-scheme: light` and the globals test forbids a `.dark` class and any shell rule inside a dark media query. Do not add a shell dark theme without the owner's sign-off. (audit-12h-2 REPORT G-16, DECISIONS §82/S4)
+- **Scoped dark styling exists today on two shipped surfaces, neither is a shell dark theme.** (1) The payment page (`.pay-page`) carries `prefers-color-scheme: dark` rules; the globals test pins them confined to `.pay-page` selectors (31 dark rules, literals enumerated) instead of forbidding them. Whether that payment-page dark styling ships as-is, changes, or is removed is a residual owner decision — the test pin records the current boundary and does not settle it. (2) Android is dark-only on direction-04 tokens (next bullet). The confined QR-card dark-teal tokens are a third, card-only colour set, not a theme. (cross-verification 2026-12-24, globals.test.ts decision-safe dark boundary)
 - **The Android theme is still on direction-04 tokens.** Style B is not yet applied to the Android theme. That is an open item and an owner decision is pending. Android tokens are Background #0B1326, Surface #11172B, Text #EFF2FC, Accent #8B7CFF, PrimarySolid #6258D9. Android is dark-only, with one dark colour scheme, no setting and no light theme. (audit-redo REPORT F-27, WALLET-UI-TEMPLATES-ANDROID.md:615-700)
 
 ## Typography

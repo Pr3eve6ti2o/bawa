@@ -614,9 +614,12 @@ the current placement is already right — restyle it, don't move it.
 
 - No new colours (except via an owner decision recorded in
  DECISIONS.md — the semantic colours in §2.1 were added that way,
- §42). No gradients, no glass, no dark mode (Bawa is a
- light-paper app; the QR Template A dark teal is inside the card
- only — it is not a dark-mode precedent).
+ §42). No gradients, no glass, no wallet-shell dark mode (Bawa's shell
+ is a light-paper app; the QR Template A dark teal is inside the
+ card only, the payment page's scoped `.pay-page` dark rules and
+ dark-only Android are existing surfaces, not a shell dark-mode
+ precedent — whether payment-page dark ships as-is is a residual
+ owner decision).
 - No wobbly radii, no 2 px ink borders, no hard shadows, no squiggle
  underlines, no dashed connectors, no highlighter on money — on any
  money screen or shared chrome (style B, P3-B). The Welcome
