@@ -20,8 +20,8 @@ round.
 
 ## The vault in one paragraph
 
-Bawa's web wallet keeps one password-protected encrypted vault in the
-browser. A *vault* here is a single encrypted envelope stored in
+Bawa's web wallet keeps one encrypted vault in the browser. A password
+is optional. A *vault* here is a single encrypted envelope stored in
 `localStorage` under the key `bawa-vault`: it holds the wallet's
 mnemonic (the 24 words that are the root of every key the wallet
 derives) encrypted under a key derived from the user's password. The

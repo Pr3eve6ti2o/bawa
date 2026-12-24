@@ -43,10 +43,7 @@ This procedure is for a reviewer who needs to judge the M-35 small-amount mainne
 - **M-35:** the open item in Doc 4 §21 that requires a reviewed small-amount rehearsal procedure before any real-funds use.
 
 
-Next: 0. What this rehearsal proves — and what it.
 ## 0. What this rehearsal proves — and what it does not
-
-In this section you will learn 0. What this rehearsal proves — and what it does not.
 
 Proves, per chain: a funded temporary address can build an unsigned
 transaction with the repo tools (T33), sign it locally inside T25
@@ -65,10 +62,7 @@ A rehearsal that passes is evidence for the M-35 clearance condition
 only; it does not clear M-31/M-15 or any release gate by itself.
 
 
-Next: 1. Preconditions (all must hold before §2).
 ## 1. Preconditions (all must hold before §2)
-
-In this section you will learn 1. Preconditions (all must hold before §2).
 
 1.1. Working copy at the E04 base (`decad63`, wallet-core 4.9.3,
 WASM sha256
@@ -95,10 +89,9 @@ If any of (a)–(c) is missing, **STOP** — the rehearsal is
 BLOCKED ON FUNDING / BLOCKED ON APPROVAL, not executed.
 
 
-Next: 2. Funding requirement (exact).
 ## 2. Funding requirement (exact)
 
-In this section you will learn 2. Funding requirement (exact).
+> **Do not fund these addresses.** They are retired. This section is kept as a record only.
 
 The owner funds each rehearsal address with the rehearsal amount
 **plus a bounded fee cap**. The cap is a procedure-defined maximum,
@@ -108,7 +101,7 @@ quoted fee exceeds the cap. Unspent fee allowance stays in the
 rehearsal address and is returned with the change / remainder per §8,
 never spent elsewhere.
 
-| Chain | Rehearsal amount | Fee cap (max) | **Total to fund** | Destination address (fund here) |
+| Chain | Rehearsal amount | Fee cap (max) | **Total to fund** | Destination address (retired, do not fund) |
 | --- | --- | --- | --- | --- |
 | BTC | 0.0002 BTC (20,000 sats) | 0.0001 BTC (10,000 sats) | **0.0003 BTC** | `bc1qj02tuhr9jjagslhc5f3yqprefr8yu2dldekeap` |
 | ETH | 0.001 ETH (10^15 wei) | 0.001 ETH gas cap | **0.002 ETH** | `0x29b13A6a58BCA33a9523210215140464E32d4048` |
@@ -152,10 +145,7 @@ funding transaction. **No other address is funded. No address is
 funded twice.**
 
 
-Next: 3. Return addresses (owner-named, required.
 ## 3. Return addresses (owner-named, required before any send)
-
-In this section you will learn 3. Return addresses (owner-named, required before any send).
 
 Before any broadcast, the owner names **one return address per chain**
 (BTC, ETH, TRX) to which the rehearsal amount is sent. The return
@@ -175,10 +165,7 @@ payment output; the BTC **change** goes to a fresh change address
 `m/84'/0'/0'/1/0` derived from the same temporary account (§6 step D).
 
 
-Next: 4. Evidence artifacts (every step records.
 ## 4. Evidence artifacts (every step records one)
-
-In this section you will learn 4. Evidence artifacts (every step records one).
 
 Every step below names its artifact. Artifacts contain **hashes,
 addresses, amounts, check results and txids only** — never private
@@ -191,13 +178,10 @@ and the STOP note). Logs pass through T25 redaction
 (`redactText` / `containsSecret` / `guardedLog`).
 
 
-Next: 5. Pipeline preparation (done once, before.
 ## 5. Pipeline preparation (done once, before funding — E04)
 
-In this section you will learn 5. Pipeline preparation (done once, before funding — E04).
-
 Run in the snapshot with Node 22
-(`PATH=/home/boxd/workspace/android-tooling/node22/bin`):
+(`PATH=~/workspace/android-tooling/node22/bin`):
 
 1. Install wallet-core 4.9.3 in `tools/hdwallet-gen`
  (`npm ci`, exit 0) and verify the installed version is `4.9.3`
@@ -221,10 +205,7 @@ Run in the snapshot with Node 22
  attempted.
 
 
-Next: 6. Execution steps (one move per chain, in.
 ## 6. Execution steps (one move per chain, in order)
-
-In this section you will learn 6. Execution steps (one move per chain, in order).
 
 ### Step A — Funding confirmation (read-only, all chains)
 
@@ -370,10 +351,7 @@ cap, or an unreconcilable fee, is recorded as a finding and the
 rehearsal is reported as such — it does not silently pass.
 
 
-Next: 7. TON receive-only step (OI-097, no send).
 ## 7. TON receive-only step (OI-097, no send)
-
-In this section you will learn 7. TON receive-only step (OI-097, no send).
 
 1. Record the fresh V4R2 wallet address (workchain 0, wallet ID
  698983191) from §1.2.
@@ -397,10 +375,7 @@ In this section you will learn 7. TON receive-only step (OI-097, no send).
  its return (§8).
 
 
-Next: 8. Close-out.
 ## 8. Close-out
-
-In this section you will learn 8. Close-out.
 
 1. **No further moves.** After the four moves (BTC, ETH, TRX sends;
  TON receipt), the rehearsal is over. Any further transaction —
@@ -447,10 +422,7 @@ In this section you will learn 8. Close-out.
  further moves occurred.
 
 
-Next: 9. STOP conditions (any one stops the.
 ## 9. STOP conditions (any one stops the affected move; §9.6 stops all)
-
-In this section you will learn 9. STOP conditions (any one stops the affected move; §9.6 stops all).
 
 1. Funding below the §2 total for any chain, or an unexpected prior
  transaction on any rehearsal address (§6 step A).
@@ -479,10 +451,7 @@ In this section you will learn 9. STOP conditions (any one stops the affected mo
  explicit instruction.
 
 
-Next: 10. OI-097 QR-scan step — reviewer decision.
 ## 10. OI-097 QR-scan step — reviewer decision (recorded)
-
-In this section you will learn 10. OI-097 QR-scan step — reviewer decision (recorded).
 
 M-20 / OI-097 specifies "a five-step procedure including a QR scan,
 a BTC change-output spend and a TON V4 R2 deployment check". The
@@ -513,10 +482,7 @@ for the reviewer/owner to accept or overturn; overturning it adds a
 step, it does not change the amounts or the STOP conditions.
 
 
-Next: 11. What changes in the M-35 row when this.
 ## 11. What changes in the M-35 row when this procedure is accepted
-
-In this section you will learn 11. What changes in the M-35 row when this procedure is accepted.
 
 Acceptance of this procedure (review + funding + separate execution
 approval) satisfies the first two parts of the M-35 clearance
@@ -528,10 +494,7 @@ document changes no row status by itself — status changes are
 recorded by the coordinator/owner against the evidence.
 
 
-Next: Appendix — procedure metadata.
 ## Appendix — procedure metadata
-
-In this section you will learn Appendix — procedure metadata.
 
 - Base: Bawa at `decad63` (82 commits on H9 `0b2aa295`), wallet-core
  4.9.3, WASM sha256

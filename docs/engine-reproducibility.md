@@ -27,10 +27,9 @@ This document is for a reader who needs the engine to reproduce — the same inp
 - **PROPOSED / OPEN:** items that are not validated toolchain choices.
 
 
-Next: 1. Engine decision.
 ## 1. Engine decision
 
-In this section you will learn 1. Engine decision.
+**Current pin: 4.11.1 (section 2).** The record below is the earlier 4.9.3 decision.
 
 **DECISION (E02 2026-11-13) — UPGRADE the tool pin to Trust Wallet Core 4.9.3, owner-approved 2026-11-13 (overriding the R08 HOLD).**
 
@@ -56,10 +55,7 @@ An upgrade requires a **separate decision**, followed by an intentional update o
 Do not regenerate fixtures merely to make a changed engine pass. Any intended derivation or fixture-contract change requires its own decision. Upgrade evidence was recorded by T20 on 2026-11-12 and by R08 on 2026-11-12 (see §1); acceptance is the owner's decision, expressed by merging this change.
 
 
-Next: 2. Pinned toolchain.
 ## 2. Pinned toolchain
-
-In this section you will learn 2. Pinned toolchain.
 
 The table distinguishes declared constraints, checked-in pins and observed runtimes. An observation is not automatically a project pin.
 
@@ -84,10 +80,7 @@ M-39 T1 establishes only the narrow `@ton/ton` derivation cross-check. It does n
 No JDK is installed on this VM. Gradle 8.7 is the grounded Gradle version (wrapper, `gradle-8.7-bin.zip`; Phase 7 build evidence in `android-evidence.md`) — 8.9 was the Android draft's version only, superseded when the starter chose 8.7. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F33; was "Gradle 8.9 is the only grounded Gradle version".)
 
 
-Next: 3. Reproduction steps.
 ## 3. Reproduction steps
-
-In this section you will learn 3. Reproduction steps.
 
 Use **Node 22** and **Python >=3.11** for a range-compliant reproduction. CI uses Python 3.13. The recorded VM’s Node v24.22.2 result must remain labelled as an out-of-range observation.
 
@@ -147,10 +140,7 @@ Use **BIP-39, 24 words, with an empty passphrase**. Account **0** is fixed. Wher
 BTC, ETH and TRX xpubs share version `0488b21e`. Cross-chain xpub misuse among those three is therefore **undetectable from serialisation alone**. Preserve chain and derivation context; the version bytes are not a chain-identity check.
 
 
-Next: 4. Lockfile strategy.
 ## 4. Lockfile strategy
-
-In this section you will learn 4. Lockfile strategy.
 
 **Plan decision 6: per-app lockfiles.**
 
@@ -166,10 +156,7 @@ CI runs `npm ci` (verified first-hand in `.github/workflows/ci.yml`, 2026-11-28,
 Record this as an unresolved reproducibility gap. **Do not claim CI reproducibility** from the presence of the lockfile or from the passing H7 suite. A CI installation change and its verification are separate implementation work, not completed by this document.
 
 
-Next: 5. Android toolchain.
 ## 5. Android toolchain
-
-In this section you will learn 5. Android toolchain.
 
 ### Grounded evidence
 
@@ -178,7 +165,7 @@ In this section you will learn 5. Android toolchain.
 - **No JDK is installed on this VM.**
 - The local Android draft’s Gradle execution was blocked by **sandbox loopback interception in its own environment**. This is a recorded result, **not re-tested here**, and is not successful build evidence.
 
-### Binding remains OPEN
+### Binding (OPEN on 2026-11-10, since closed: see the update below)
 
 As of the evidence date, **no wallet-core version ships a downloadable Android AAR**. In particular, neither 4.9.1, 4.9.2 nor 4.9.3 carries one (**Doc 4, M-21**). The verified npm tool pin does not establish an Android binding or native dependency delivery route.
 
@@ -199,10 +186,7 @@ The binding remains **OPEN**, and JDK 17 remains **PROPOSED**, until the corresp
 **Update 2026-11-28 (docs-currency Lane B, corrected 2026-11-28 by Lane A docs audit):** the toolchain is installed and proven on loud-stone (JDK 17.0.21.1, SDK platforms 34+35, `./gradlew assembleDebug` BUILD SUCCESSFUL); an APK was built and run on an emulator (Phase 7, `docs/android-evidence.md`); Android Step 3 is done (`e20cee6`: data layer from the versioned JSON export, 87 chains, 169 RPCs, 4 testnets, 21 tokens, 77 unit tests, APK 53,712,159 bytes); Step 4 is DONE (`f9f312b`, 2026-11-28): the Trust Wallet Core 4.8.4 AAR is built from source and in-tree (`apps/android/core/libs/wallet-core-4.8.4.aar`; see `apps/android/TWC-AAR.md`), `ENGINE_BINDING_AVAILABLE` is `true` (`DerivationPolicy.kt:201`) — on-device derivation is bound, not stubbed. Execution on-device is now verified (Phase 1C fixture gate PASSED on-device). The binding is therefore no longer OPEN for the AAR's existence — and the on-device execution proof, the remaining open item, is now closed too. (Update 2026-12-01, Phase 4 Lane 4E.) 'No JDK installed' and 'no Android build yet' above are stale as of 2026-11-27.
 
 
-Next: 6. What this document does NOT establish.
 ## 6. What this document does NOT establish
-
-In this section you will learn 6. What this document does NOT establish.
 
 - **No signing/broadcast code:** this reproduction procedure supplies or validates no signing or broadcast implementation. D21/D31 are historical reference-engine demos, not evidence of working browser integration. In-browser send, sign and broadcast HAVE been exercised: in-browser SOL native + SPL signing verified in the browser; BTC exact-spend signing re-probed with the real WASM core; EVM broadcast exercised live on mainnet (first send 2026-11-29, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). (Correction 2026-12-01, Phase 4 Lane 4E.)
 - **No mainnet use:** derivation paths, xpubs and exact fixtures are not evidence of mainnet operation or production readiness. Mainnet transactions and real funds are outside this procedure.
@@ -211,14 +195,11 @@ In this section you will learn 6. What this document does NOT establish.
 - **No automatic upgrade or CI reproducibility claim:** npm release availability does not validate an upgrade, and the `npm install` drift is closed (CI runs `npm ci`, verified 2026-11-28).
 
 
-Next: 7. Engine smoke suite — 440 checks.
 ## 7. Engine smoke suite — 440 checks (2026-11-26)
 
-In this section you will learn 7. Engine smoke suite — 440 checks (2026-11-26).
-
-> **Update 2026-12-03 (final re-pin pass):** the current total is **457 checks** (429 smoke + 28 register-links, re-run 2026-12-03 at the merged fix-audit-3 tip `9a8c5477` on mild-elm). The 455 figure below is the 2026-12-02 record, kept as written.
+> **Update 2026-12-03 (final re-pin pass):** the current total is **457 checks** (429 smoke + 28 register-links, re-run 2026-12-03 at the merged fix-audit-3 tip `9a8c5477` on the build VM). The 455 figure below is the 2026-12-02 record, kept as written.
 >
-> **Update 2026-12-02 (fix-audit-3 Lane F, audit-redo finding 1F-F33):** the current total is **455 checks** (427 smoke + 28 register-links, re-run 2026-12-02 at `0a1963f2` on mild-elm). The 440 figure below is the 2026-11-26 record, kept as written.
+> **Update 2026-12-02 (fix-audit-3 Lane F, audit-redo finding 1F-F33):** the current total is **455 checks** (427 smoke + 28 register-links, re-run 2026-12-02 at `0a1963f2` on the build VM). The 440 figure below is the 2026-11-26 record, kept as written.
 
 Re-run first-hand by the guide-update pass on 2026-11-26, Node v22.23.4,
 in `tools/hdwallet-gen` (`npm ci` then `npm test`, exit 0): **412** smoke

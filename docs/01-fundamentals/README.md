@@ -44,15 +44,9 @@ Terms are defined here, at first use, and used in exactly these senses throughou
 
 ## 1. Entropy
 
-In this section you will learn what counts as entropy for a wallet, how much of it a 24-word mnemonic holds, and which sources of randomness are forbidden and why.
-
 A 24-word mnemonic holds 256 bits of entropy. Generate entropy with a CSPRNG from the operating system or a crypto library. Never use home-made generators, timestamps, usernames, mouse movements, "random" strings or human-chosen words. Humans are bad random-number generators: human-chosen words follow searchable patterns, so an attacker can enumerate them far faster than 256 bits of true randomness would allow. The failure mode is silent — a weak mnemonic produces a perfectly valid-looking wallet whose funds can be taken by anyone who guesses the pattern.
 
-Next: §2 turns that entropy into words you can write down and check.
-
 ## 2. BIP-39 mnemonic
-
-In this section you will learn how entropy becomes a mnemonic, how the checksum works, what the PBKDF2 step produces, and why Bawa's passphrase policy is what it is.
 
 For a 24-word [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki) mnemonic, 256 entropy bits plus 8 checksum bits gives 264 bits; 264 / 11 = 24 words. PBKDF2-HMAC-SHA512, with 2048 iterations, produces a 64-byte seed. The seed is root material, not a Bitcoin private key — it is the input to the master-key derivation in §3, and it must never be used directly as a signing key.
 
@@ -90,11 +84,7 @@ The mnemonic is `"abandon" ×11 + "about"`. The last word carries both entropy a
 
 **Checksum limits.** A 12-word mnemonic has a 4-bit checksum. One in sixteen uniformly random 12-word sequences from the word list passes. Checksum validity shows internal consistency, not proof that your backup is correct. A mistyped word that remains a valid list entry usually makes the checksum inconsistent; a wrong mnemonic with a valid checksum passes and leads to a different wallet. The failure mode matters: a checksum pass tells you the words are self-consistent, and nothing more. Always verify a restore by reproducing a known address (§11, mistake 6), never by the checksum alone.
 
-Next: §3 derives keys from the seed this section produces.
-
 ## 3. HD derivation (BIP-32)
-
-In this section you will learn how [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki) turns one seed into a tree of keys, what the hardened boundary is, and the one leak rule that decides whether a watch-only export is safe.
 
 [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki) defines an HD tree on secp256k1. An extended node contains depth, parent fingerprint, child number, chain code and a key. "HD" means hierarchical deterministic: the same seed always reproduces the same tree, so a backup of the seed is a backup of every key in the tree.
 
@@ -183,11 +173,7 @@ edb2e14f9ee77d26dd93b4ecede8d16ed408ce149b6cd80b0715a2d911a0afea
 
 CKDpub from the master public node at index `2147483648` fails: hardened derivation requires the parent private key. If your implementation derives a public child at a hardened index, it is wrong — that failure is the expected behaviour, and it proves the hardened boundary is enforced.
 
-Next: §4 applies this machinery to the standard path layout every wallet uses.
-
 ## 4. Purpose, coin and account (BIP-43/44)
-
-In this section you will learn the standard path layout, how to read a path aloud, and why Bawa fixes the path and the passphrase instead of letting them vary.
 
 Use the [BIP-43](https://github.com/bitcoin/bips/blob/master/bip-0043.mediawiki) purpose convention and [BIP-44](https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki) path form:
 
@@ -213,11 +199,7 @@ Store the index in your application; never reconstruct it by guessing from a few
 
 **Why the path and passphrase are fixed.** The fixed derivation path and empty BIP-39 passphrase are Bawa policy, not BIP requirements. Keeping both fixed makes the same mnemonic reproduce the same addresses. The tools expose no passphrase input and always use the empty passphrase. A different path or a non-empty passphrase used elsewhere gives you different addresses and can make the wallet appear empty. Funds at addresses derived outside Bawa's policy are not lost, but they are unreachable with these tools. Do not add any alternative-path or passphrase option: every option added is a new way for a restore to silently land on the wrong addresses.
 
-Next: §5 separates the four kinds of key material this chapter keeps returning to.
-
 ## 5. Mnemonic, seed, private key, extended public key: what each is
-
-In this section you will learn to tell the four kinds of key material apart, what each one can and cannot do, and what an extended public key exposes to whoever holds it.
 
 Keep these distinct:
 
@@ -232,11 +214,7 @@ Your mnemonic reproduces the intended seed only with the same BIP-39 passphrase.
 
 On its own, an xpub cannot recover private keys or authorise a spend. Paired with a descendant private key whose path from the xpub is entirely non-hardened, however, it reveals the corresponding extended private key and hence every descendant key — the leak rule from §3. A hardened edge on that path blocks this recovery. Treat an xpub as sensitive public material. Keep it out of public logs and unrestricted exports, and never give a descendant private key to a party that holds the xpub.
 
-Next: §6 uses the hardened boundary to design a watch-only export that is safe by construction.
-
 ## 6. Hardened derivation and watch-only design
-
-In this section you will learn how to export an account public key to a server so it can derive deposit addresses, and where that design stops being safe.
 
 Keep your address server on the public side. For `m/44'/60'/0'/0/i`, the purpose, coin and account levels are hardened; the branch and address index are non-hardened. That placement is deliberate: the hardened levels are the firewall, and the non-hardened levels are the part the server needs to do its job.
 
@@ -255,11 +233,7 @@ This design is unsafe if someone holding the account xpub obtains any descendant
 
 The HMAC key is part of the standard, not a free choice: using the wrong key string derives a different master node, and nothing later in the chain will match. For ed25519 and curve25519, you must derive children through a hardened step from a private parent. There is no non-hardened derivation, so you cannot derive a watch-only sequence of new addresses from a public node. That is a property of the curve's derivation scheme, not a limitation of your tooling — ed25519 chains (TON, Solana, Cardano) need a different watch-only design, covered in docs/02.
 
-Next: §7 turns the path layout into operational rules for accounts, change and indexes.
-
 ## 7. Paths, accounts, change and indexes
-
-In this section you will learn the operational rules that keep an account restorable: what an account is for, which branch is which, and how index records prevent silent loss during discovery.
 
 An account separates your logical wallets within one seed; it does not create separate backups. The same seed recovers both. Branch `0` is external/receiving; branch `1` is internal/change. Record address allocations before payment arrives: an unpaid address can look unused. Persist the last-used and next index per account and branch. Never reconstruct an index by guessing from a few addresses. BIP-44 account discovery scans only the external (receiving) chain and stops its address scan after 20 consecutive unused addresses (the gap limit).
 
@@ -267,11 +241,7 @@ The fixed path and the empty [BIP-39](https://github.com/bitcoin/bips/blob/maste
 
 The practical rule is simple and strict: the application owns the index state, and the index state is part of the backup. A wallet that remembers its words but forgets its highest used index can still lose track of funds at indices beyond the 20-address gap.
 
-Next: §8 covers how extended keys are serialised, and why a prefix is not a substitute for a path.
-
 ## 8. Extended keys and version bytes
-
-In this section you will learn the byte layout of an extended key, the version bytes that distinguish mainnet from testnet and public from private, and why a prefix never proves the script type on its own.
 
 An extended key has a 78-byte payload, with these fields in order: version (4 bytes), depth (1 byte), parent fingerprint (4 bytes), child number (4 bytes), chain code (32 bytes) and key data (33 bytes). Add a 4-byte checksum — the first 4 bytes of `SHA256(SHA256(payload))` — to make 82 bytes, then Base58-encode them. The checksum detects transcription errors; it does not prove ownership or correctness of the path.
 
@@ -300,11 +270,7 @@ SLIP-0132 testnet public prefixes:
 
 Do not treat these prefixes as interchangeable. A legacy-only `xpub` importer may reject a `zpub`, or derive the same child public keys but build legacy addresses. Either way the result is wrong: the same child keys, rendered as the wrong address type, receive funds at addresses the owner never sees. Always carry the origin path and the script policy alongside the extended key — the prefix alone cannot prove either.
 
-Next: §9 pulls the boundaries from §2, §3 and §6 together into one checked pipeline.
-
 ## 9. From entropy to seed: the checked boundaries
-
-In this section you will learn the whole pipeline from entropy to receiving addresses as one checked sequence, so you can verify any implementation against it end to end.
 
 The boundaries established in §§2–3 and §6 are:
 
@@ -337,11 +303,7 @@ Every row of this table is a boundary: change any one value and the seed changes
 
 **SLIP-0010 test vector 1 (§3):** the 16-byte test input `000102030405060708090a0b0c0d0e0f` gives the published master chain code, private key and compressed public key stated there.
 
-Next: §10 covers the normalisation and passphrase rules that decide whether the same words reproduce the same seed.
-
 ## 10. From mnemonic to seed: PBKDF2, normalisation, passphrase
-
-In this section you will learn why the same words can produce different seeds, what NFKD normalisation does and does not do, and why a forgotten passphrase has no recovery path.
 
 NFKD is Unicode compatibility decomposition. For both PBKDF2 inputs, normalise first, then UTF-8 encode. "é" as one character and "e" plus a combining acute accent normalise to the same sequence; the accent remains. NFKD does not correct spelling, translate words, ignore capitalisation or trim spaces. Byte equality is the boundary, not appearance: two mnemonics that look identical but differ by one byte produce different seeds. A word outside the selected wordlist fails validation.
 
@@ -362,11 +324,7 @@ Recording rules:
 
 The separation rule exists so that the compromise of one record does not hand an attacker both halves. A photograph in cloud storage is a copy you cannot delete with confidence; a handwritten record in two places is one you control.
 
-Next: §11 collects the eight mistakes that turn these rules into lost funds.
-
 ## 11. Beginner mistakes
-
-In this section you will learn the eight mistakes beginners make with these foundations, what each one costs, and the exact fix for each.
 
 1. **Using a brainwallet.** Your choices follow searchable patterns. Replace it with a freshly generated wallet.
 
@@ -385,8 +343,6 @@ In this section you will learn the eight mistakes beginners make with these foun
 8. **Sending real bitcoin to check derivation.** Rehearse with disposable testnet secrets, or compare derivations without transactions. Published test-vector secrets are public: compare outputs, never send coins to their addresses. Do not reuse rehearsal keys for a real wallet.
 
 **Unfunded testnet recovery check:** use a disposable testnet wallet and leave it unfunded. Record its first receiving address. Restore with the same words and the exact BIP-39 passphrase, then repeat with a deliberately altered passphrase. Keep the path, index and address type unchanged. The exact restore reproduces the recorded address; the altered passphrase gives a different address, although both wallets look empty. Compare addresses, not balances. Keep recovery records offline and publish no account `xpub`. BIP-44 account discovery scans only the external (receiving) chain and stops its address scan after 20 consecutive unused addresses (the gap limit). This check is the cheapest way to prove you understand §10: it demonstrates, with your own hands, that a passphrase typo silently selects another wallet.
-
-Next: §12 runs the whole flow from scratch, without any Bawa code, so you can verify each step independently.
 
 ## 12. From scratch, without Bawa code
 
@@ -409,8 +365,6 @@ In this section you will work through the complete wallet-creation flow using on
 8. **Only after those checks, consider a real wallet.** Use fresh entropy, a new backup and trusted wallet software or hardware. Verify recovery without making a payment. Carry over none of the rehearsal or test-vector secrets.
 
 **Exposure rule:** if your mnemonic, a passphrase or any private key is exposed, retire that wallet and move funds to a fresh wallet from independent entropy on a trusted device. Another address or account beneath the old seed is not a fresh wallet.
-
-Next: §13 lists the primary standards this chapter rests on, so you can check any claim at its source.
 
 ## 13. Primary standards and sources
 

@@ -1,4 +1,4 @@
-# Bawa — Shared Design System (Redesign Programme, Lane 0)
+# Bawa design system
 
 **Status:** Lane 0 foundation document, rewritten for style B by Lane
 P3-B (2026-11-28). **Date:** 2026-11-28 (original 2026-11-25).
@@ -55,10 +55,7 @@ This document is for a reader who redesigns or builds a Bawa screen and needs th
 - **Placement guidance:** the per-section rules in §6 for where each screen's elements go.
 
 
-Next: the principles.
 ## 1. Principles — convenience first
-
-In this section you will learn the redesign's one test, is it where a user reaches for it, the way real wallet providers put it, and the principles that follow from it.
 
 The redesign's one test, applied to every element: **is it where a user
 reaches for it, the way real wallet providers put it?** Everything else
@@ -106,10 +103,7 @@ follows from that.
 ---
 
 
-Next: what the current system actually is.
 ## 2. What the current system actually is (recorded, not assumed)
-
-In this section you will learn what the current system actually is, recorded from the code rather than assumed: colour, the QR-card exception, type, spacing, radii, stroke, shadow, motion, and the touch-target rule.
 
 Read first-hand from `globals.css`, `app.tsx`, `sidebar-nav.tsx`,
 `button.tsx`, `card.tsx`, and the screens. Lanes build FROM this, they do
@@ -306,10 +300,7 @@ do NOT silently add it.
 ---
 
 
-Next: the component inventory.
 ## 3. Components (existing inventory — restyle, don't rebuild)
-
-In this section you will learn the existing component inventory — restyle it, do not rebuild it.
 
 | Component | File | Current contract — keep it |
 |---|---|---|
@@ -328,10 +319,7 @@ decision.
 ---
 
 
-Next: the layout.
 ## 4. Layout — breakpoints and shells
-
-In this section you will learn the layout: the breakpoints as built, the mobile shell, the desktop shell, and what the Bitget reference means here.
 
 ### 4.1 Breakpoints (as built — do not renumber)
 
@@ -416,10 +404,7 @@ in-app Receive screen stays paper/ink/coral/sun.
 ---
 
 
-Next: the wallet-provider patterns.
 ## 5. Wallet-provider patterns (from the survey repos — patterns, not code)
-
-In this section you will learn the wallet-provider patterns from the survey repos — patterns to follow, not code to copy.
 
 Source: `~/workspace/wallet-repos/SURVEY.md` + per-org reports. No
 wallet-app repo exists anywhere (Bitget/OKX apps are closed source,
@@ -443,10 +428,7 @@ copying without a licence check.
 ---
 
 
-Next: the per-section placement guidance.
 ## 6. Per-section placement guidance (for the section lanes)
-
-In this section you will learn the per-section placement guidance for every screen — Dashboard, Assets, Send, Receive, Track, Create/Import, Watch-only, Add Token, Networks, Price alerts, Settings/Security and History.
 
 Each lane implements its section from this table + §§2–5. "Keep" means
 the current placement is already right — restyle it, don't move it.
@@ -628,10 +610,7 @@ the current placement is already right — restyle it, don't move it.
 ---
 
 
-Next: what the redesign must not do.
 ## 7. What the redesign must NOT do
-
-In this section you will learn what the redesign must not do — the boundaries that protect the foundation.
 
 - No new colours (except via an owner decision recorded in
  DECISIONS.md — the semantic colours in §2.1 were added that way,
@@ -673,7 +652,6 @@ In this section you will learn what the redesign must not do — the boundaries 
 ---
 
 
-Next: the verification checklist.
 ## 8. Verification checklist (every lane, before calling a screen done)
 
 In this section you will find the verification checklist every lane must pass before calling a screen done.
@@ -705,7 +683,6 @@ In this section you will find the verification checklist every lane must pass be
 ---
 
 
-Next: the decisions for the owner.
 ## 9. Decisions this document records (for the owner)
 
 In this section you will find the decisions this document records for the owner.
@@ -743,7 +720,6 @@ In this section you will find the decisions this document records for the owner.
 ---
 
 
-Next: Appendix A1, the Lane 3 verification.
 ## Appendix A1 — Lane 3 verification (2026-11-29, hands-on, 0 Sol calls)
 
 In this appendix you will find the Lane 3 verification from 2026-11-29 — the re-read against the code that corrected the drift in place.
@@ -775,7 +751,6 @@ What was checked, and what changed:
 | 87 chains; QR default B; frame-buster; CSP | Confirmed at the time; chain count superseded — 95 chains as of 2026-12-11. |
 
 
-Next: Appendix A, the skills actually used.
 ## Appendix A — Skills actually used (and what each contributed)
 
 In this appendix you will find the skills actually used, and what each contributed.
@@ -811,7 +786,6 @@ on the VM and used them for the style-B restyle of the money screens
 | `accessibility` | WCAG 2.4.11 focus-visible, 1.4.1 use-of-colour, 1.4.3 contrast — the §2.1 table and the focus decision. |
 
 
-Next: Appendix B, the wallet sources actually used.
 ## Appendix B — Wallet sources actually used
 
 In this appendix you will find the wallet sources actually used.
@@ -831,13 +805,12 @@ In this appendix you will find the wallet sources actually used.
  re-confirmed; there is no app source to copy, only patterns.
 
 
-Next: Appendix C, the installs on loud-stone.
 ## Appendix C — Installs on loud-stone
 
 In this appendix you will find the installs on loud-stone.
 
 **Nothing installed.** The toolchain (Node 22.23.4 at
-`/home/boxd/node22/bin`), fonts (Baloo 2, Inter — `fc-list` confirms
+`~/node22/bin`), fonts (Baloo 2, Inter — `fc-list` confirms
 Inter Variable present), Playwright Chromium and the skills library
 were already present from the 2026-11-25 setup; this lane needed no
 new tool, font or package. The contrast checker ran on the sandbox
@@ -933,8 +906,6 @@ toolchain re-install (per task order).
   failures were ambient-fixture tests, not code defects;
   trusted-executable tests now use controlled fixtures and
   never the ambient interpreter or PATH node.
-
-Next: Appendix D, what could not be verified.
 
 ## Appendix D — What could NOT be verified
 

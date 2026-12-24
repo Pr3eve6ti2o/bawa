@@ -64,10 +64,7 @@ This chapter is for a reader who verifies Bawa — using Trust Wallet Core 4.11.
 - **Release gate:** a check that must have its own recorded evidence before a release proceeds. A gate without evidence is blocked.
 
 
-Next: Trust Wallet Core.
 ## Trust Wallet Core
-
-In this section you will learn the derivation and oracle sources the wallet is built from, and how Core fits the verification setup.
 
 Bawa uses `@trustwallet/wallet-core` as its reference wallet-crypto engine.
 
@@ -120,10 +117,7 @@ References:
 **Derivation test vectors — adopted vectors, not adopted code.** The cross-checks against the published go-ethereum-hdwallet and hd-wallet-derive vectors live in `tests/mainnet-derivation-vectors.test.mjs`; only the vectors were adopted, not the tools' code (hd-wallet-derive is GPL-3.0, so its code must not be copied into this MIT-licensed repo).
 
 
-Next: why Bawa uses an independent verifier.
 ## Why Bawa uses an independent verifier
-
-In this section you will learn why one implementation, however mature, is not enough — and what an independent verifier adds.
 
 `bip_utils` independently implements BIP-32, BIP-39, BIP-44, BIP-49, BIP-84, BIP-86, SLIP-0010, CIP-1852 and many chain-specific key/address systems.
 
@@ -144,10 +138,7 @@ Wallet Core   bip_utils
 This is intentionally a test boundary, not a second production wallet engine.
 
 
-Next: what should be compared.
 ## What should be compared
-
-In this section you will learn exactly what should be compared between the two implementations — and what a comparison does not prove.
 
 Use public deterministic fixtures:
 
@@ -160,10 +151,7 @@ Use public deterministic fixtures:
 Never place a real production mnemonic, seed, xprv, hardware seed, or wallet backup in CI.
 
 
-Next: the Trust Wallet registry.
 ## Trust Wallet registry
-
-In this section you will learn to read the Trust Wallet registry — and what it does and does not establish about Bawa's support.
 
 Wallet Core publishes [`registry.json`](https://github.com/trustwallet/wallet-core/blob/master/registry.json) and [registry-field documentation](https://github.com/trustwallet/wallet-core/blob/master/docs/registry-fields.md).
 
@@ -181,17 +169,11 @@ Use the registry to understand implementation compatibility. Do not treat it as 
 
 ## `@hdwallet/core`
 
-In this section you will learn what `@hdwallet/core` is and what it is for in this verification setup.
-
-Next: `@hdwallet/core`.
 
 The npm package is a broad TypeScript HD-wallet project, but its current published page states that it is still under development and not ready for production use. Bawa therefore does not use it in the security-critical runtime.
 
 
-Next: the release rule.
 ## Release rule
-
-In this section you will learn the release rule: what must be true before a release proceeds.
 
 A release should be supported by:
 
@@ -209,10 +191,7 @@ clean-install CI
 
 Where no independent implementation or published vector exists, document the limitation instead of implying equivalent assurance.
 
-Next: the differential fixtures.
 ## Verification, differential fixtures
-
-In this section you will learn the differential fixtures themselves — the Ripple fixture and shared settings, the provisional public nodes and TRX anchor, the agreed comparison paths, and the captured evidence with the pending Core run.
 
 Use Trust Wallet Core **4.11.1** as Bawa's reference engine (current repository pin, landed 2026-12-16, DECISIONS §182; R08 qualified 4.9.3 on 2026-11-12 and E02 applied it on 2026-11-13). The former reference engine, **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry returned 200), is a GitHub prerelease. At commit `754721cd`, the tools still pinned **4.8.4**; the current revision installs **4.11.1**. Keep bip-utils in the test layer and identify the Core version for each verification run.
 
@@ -298,10 +277,7 @@ To capture the Core side, run `node generate.js` from `tools/hdwallet-gen` on a 
 Keep the fixtures **ineligible** until both sides are captured and diffed under the documented shared settings. Do not claim either a match or a mismatch with Wallet Core while its results remain uncaptured.
 
 
-Next: the published anchors and negative fixtures.
 ## Published anchors and negative fixtures
-
-In this section you will learn the published anchors and negative fixtures: the BIP-84 anchors, the Hardhat anchor, the published negative test vectors, and the fixture and parity gaps that remain.
 
 Use these published fixtures only as test vectors, never for funds. Keep each mnemonic, passphrase, path, address (or extended key) and source together. Never pair one fixture's words with another fixture's address.
 
@@ -385,10 +361,7 @@ The upstream WASM parity corpus exists (`wasm/tests/` at tag 4.9.2, 22 files). N
 Do not require a separate Sepolia address fixture, because ETH addresses are network-agnostic. The BTC testnet fixture is the re-encoded Bawa address `tb1qpsp72plnsqe6e2dvtsetxtww2cz36ztmrqny67` (witness program `0c03e507f38033aca9ac5c32b32dce56051d097b`, from `m/84'/0'` index 0); the standards `m/84'/1'` witness program `01c252d7b62c638895aa976479d608a14eb9daf3` encodes to `tb1qq8p994ak933c39d2jaj8n4sg598tnkhnyk5sg5` (D31, 2026-11-08) (encoding arithmetic verified exact; fixture-seed derivation not independently re-derived here). With the same BIP-39 passphrase, a testnet wallet restricted to discovery under `m/84'/1'/…` derives a different account subtree and will not find Bawa's existing addresses or their spending keys there; those remain recoverable from the same seed using Bawa's `m/84'/0'/0'/…` path and testnet address encoding.
 
 
-Next: verification and testing.
 ## Verification and testing
-
-In this section you will learn the verification and testing rules: require independent agreement, use the reference engine and the independent verifier, and keep the comparison boundary public.
 
 Transaction construction and offline signing exist in the built apps, via Trust Wallet Core 4.11.1 (`apps/web/src/wallet/send.ts` — `signBtcOffline`, `signEvmOffline`, `signTrxOffline`, `signTonOffline`, `signSolOffline`, `signSplOffline`; the generalised EVM signer covers all 65 EVM chains (64 with native send; Filecoin, `evmChainId` 314, has no native send)). Broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73) — the first live mainnet send succeeded 2026-11-29; non-EVM chains still cannot broadcast; devnet TON test sends ran on `panel-rebuild/devnet-temp`. (The "no transaction construction or signing implementation" sentence below is the 2026-11-08 record, superseded.)
 
@@ -439,7 +412,6 @@ python3 test/differential_test.py
 - bip-utils confined to tests, with no import by runtime wallet-generation code.
 
 
-Next: independent verification and chain fixtures.
 ### Independent verification and chain fixtures
 
 In this subsection you will learn the independent-verification and chain-fixture requirements: the standards coverage, the open release gates, and how to add one eligible chain fixture.
@@ -507,7 +479,6 @@ If no compatible independent implementation is documented, describe any publishe
 - [ ] A coverage record limited to this case, without marking the full-vector, chain-wide or TON release gates complete.
 
 
-Next: negative and security testing.
 ### Negative and security testing
 
 In this subsection you will learn the negative and security tests — the inputs the system must reject, and the attacks it must survive.
@@ -561,7 +532,6 @@ Unless noted below, rejection means a non-zero CLI exit or explicit library erro
 **Expected result:** a completed expected-versus-actual record for every run, safe rejection of invalid inputs, the BIP-39 passphrase exception recorded correctly, unchanged protected files and no disclosed secrets or unauthenticated plaintext. Unrun cases remain unverified.
 
 
-Next: integration testing.
 ### Integration testing
 
 In this subsection you will learn the integration tests: establish the successful path first, then deliberately interrupt the flow.
@@ -607,7 +577,6 @@ Restore the baseline between independent cases. Redelivery is normal; duplicate 
 - [ ] Auditable reorg handling and explicit late-payment outcomes.
 
 
-Next: CI discipline and build verification.
 ### CI discipline, reproducible checks and build verification
 
 In this subsection you will learn the CI discipline — reproducible checks, build verification, one record per release gate, and how to record Bawa's differential check accurately.
@@ -657,7 +626,6 @@ Retain the complete log and successful exit status, together with the candidate 
 Limit the claim supported by that line to the comparisons the script actually performed. Do not treat it, by itself, as establishing complete BIP-32/BIP-39 vector coverage, chain coverage, offline operation, reproducibility or security review. Do not change any of those records merely because the reference check passed.
 
 
-Next: comparing release bytes as well as test results.
 #### Compare release bytes as well as test results
 
 In this subsection you will learn why comparing release bytes matters as well as test results — a test pass on different bytes is not a pass on the release.
@@ -677,7 +645,6 @@ An unsigned checksum can detect an accidental transfer error, but it cannot auth
 When comparing projects, explicitly record **“no documented reproducible-build procedure”** where that is the case. A source repository, installation guide or lockfile is not a substitute for a documented rebuild-and-compare process.
 
 
-Next: the reader checklist.
 #### Reader checklist
 
 In this subsection you will find the reader checklist for this chapter.

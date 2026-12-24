@@ -74,8 +74,8 @@ The free tier is called Open. It costs nothing and needs no account.
   answers; no registration, no header, no token.
 - **Rate limit:** a soft ceiling of about 500 requests a minute. The
   sources disagree on the exact figure — one says about 500 a minute,
-  another says about 500 per 5 minutes — so treat 500 a minute as the
-  working ceiling and back off on HTTP `429`. Bawa's own harvest ran 8
+  another says about 500 per 5 minutes. To be safe, plan for the lower
+  rate and back off on HTTP `429`. Bawa's own harvest ran 8
   concurrent workers against the free API and hit no `429`.
 - **What free does not give:** yields and pools detail, unlocks, and
   derivatives are Pro-only. Bawa's own probe confirmed that bridges,

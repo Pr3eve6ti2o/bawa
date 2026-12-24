@@ -16,9 +16,9 @@
 
 ## What custody means here
 
-Bawa is a genuine self-custodial wallet: the 24-word recovery phrase is generated in the browser, encrypted under the user's password, and stored only in this browser's `localStorage`. No server, no account, and no other party holds a copy. Losing both the password and the words means losing the wallet — there is no recovery path the app can offer, and anyone who learns the words can spend from the wallet.
+Bawa is a self-custodial wallet: the recovery phrase is generated in the browser or imported, encrypted under the user's password (if one is set), and stored only in this browser's `localStorage`. No server, no account, and no other party holds a copy. Losing both the password and the words means losing the wallet — there is no recovery path the app can offer, and anyone who learns the words can spend from the wallet.
 
-There is no password reset, no support desk that can restore access, and no backup on a server. That is not a missing feature; it is what self-custody means. The two things that must never be lost together are the password and the 24 words — lose one and the other still recovers the wallet; lose both and the funds are unrecoverable by anyone, including the developers.
+There is no password reset, no support desk that can restore access, and no backup on a server. That is not a missing feature; it is what self-custody means. The recovery words can restore the wallet without the password. The password only unlocks the copy stored in this browser. If that copy is lost, you need the words. If you lose both the words and access to the stored copy, nobody can recover the funds, including the developers.
 
 ## What the app guarantees
 

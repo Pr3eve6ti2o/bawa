@@ -42,15 +42,10 @@ This chapter is for a reader who implements, audits or restores Bawa support for
 
 ## 1. Chain families: what changes and what does not
 
-In this section you will learn what every chain shares (one secret, deterministic keys) and what diverges after that, curve, account model, address format, so you know when to reuse a building block and when to use the chain's own reference implementation.
-
 The common pattern is: secure a secret, then derive deterministic key material from it. After that, chains diverge: different curves; their own mnemonic and derivation schemes; smart-contract-defined accounts; account addresses versus UTXOs; multiple address and key formats per key. Rule: reuse the common cryptographic building blocks where the standard actually says they are reusable; use the chain's own reference implementation where the chain's semantics diverge.
 
 
-Next: §2 states what Bawa actually implements per chain, so the family rules above are read against real scope rather than assumed support.
 ## 2. Bawa scope: support is more than a coin type
-
-In this section you will learn exactly what Bawa implements per chain today, because the single most common error in this chapter is reading a listed chain as a supported one. The table is the authority; a chain name alone proves nothing.
 
 Bawa is a self-custodial wallet, not a watch-only tracker: it sends, live EVM send since 2026-11-29 (first mainnet send on OP Mainnet, block 160,185,250), and derives watch-only addresses for BTC, ETH, and TRX, plus single-address generation and a public-key-only watch-only route via derive-ton.js for TON (32-byte Ed25519 public key; one V4 R2 address; no index; not xpub-based derivation). (Framing corrected 2026-12-02, fix-audit-3 C-M17: this section previously framed Bawa as watch-only.) Solana (SOL) is a wired chain in the 95-chain set (22 curated + 73 expansion, including the 3 OKX-reference chains; see docs/CREATE-THIS-SPEC.md §2) — the earlier "reference-only" label for SOL is stale and corrected here. Cardano (ADA) is in the app as a derive-only chain since 2026-11-26: CIP-1852 derivation via Wallet Core 4.11.1, receive works, balance/history/send have no adapter. Kaspa is balance-only since 2026-12-16: its balance adapter is wired, history and send have no adapter (see docs/CREATE-THIS-SPEC.md §2.5). Starknet was derive-only until 2026-12-04, when its history went live via the Starkscan keyless JSON-RPC (`starknet_getEvents`) — it is now in the 33-chain payable set, gained a balance adapter on 2026-12-16, and send still has no adapter (see [Free or Paid](../FREE-PAID-GUIDE.md)). Listing a chain in the comparison table does not mean Bawa implements it.
 
@@ -71,10 +66,7 @@ Why this, and what breaks if you change it: the derivation policy per chain is f
 
 Reuse and configuration boundaries: reuse the mnemonic, seed, and secp256k1 key where the chain's standard says they are reusable. Configuration that belongs to the chain, network, chain ID, RPC endpoint, contract version, wallet ID, address format, is per-chain and never inherited from another chain.
 
-Next: §3 works through Bitcoin in full — the chain with the most address formats and the most ways to restore onto the wrong subtree.
 ## 3. Bitcoin
-
-In this section you will learn Bawa's intended Bitcoin format (BIP-84 native SegWit), the three reference formats it is not, how descriptors and the UTXO model work, and how mainnet and testnet encodings differ.
 
 Bawa's intended format is [BIP-84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki) native SegWit P2WPKH. Use account `m/84'/0'/0'`, receiving path `m/84'/0'/0'/0/i` and `zpub` (SLIP-0132). Only native SegWit is intended for Bawa; the other formats below are BIP reference patterns. Coin type `0` does not choose the format.
 
@@ -267,10 +259,7 @@ Re-encoding `zpub` as `vpub` does not derive the coin-type-`1'` account. SLIP-01
 - **Blockstream Esplora** gives you address history, UTXOs, transaction details, mempool and blocks. You can self-host it.
 - **ElectrumX** is an address-history index over a full node.
 
-Next: §4 covers the EVM family, where one account serves many networks and the mistakes are about network selection, not derivation.
 ## 4. EVM chains
-
-In this section you will learn why one account serves the whole EVM family, how the 20-byte address is derived, what EIP-55 and EIP-155/1559 protect, and the per-network runtime checklist that stops a wrong-network transfer.
 
 EVM is a family, not a single network: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Smart Chain, and Avalanche C-Chain. You reuse the mnemonic, seed, secp256k1 key, public key, and 20-byte address across the family. The chain ID, RPC endpoint, native gas asset, base/priority fee behaviour, block explorer, contract addresses, token contracts, network finality, supported RPC methods, and transaction rules are chain-specific.
 
@@ -315,10 +304,7 @@ Tools: viem’s `mnemonicToAccount` (BIP-39 plus an HD path, `@scure/bip32`); [e
 **Why this, and what breaks if you change it:** one account serves every EVM network because the address is chain-independent. If you derive per-chain roots or substitute a chain ID for coin type `60`, you create accounts that no other EVM wallet reproduces, and a restore on the standard path shows an empty wallet.
 
 
-Next: §5 covers TRON, which shares Ethereum's key and nothing else about the address.
 ## 5. Tron
-
-In this section you will learn how TRON shares Ethereum's key but not its address, the 65-byte uncompressed-key rule that keeps the WASM runtime alive, and the validation checklist that catches a cross-network paste.
 
 Use `m/44'/195'/0'/0/i`; `195` is the TRON coin type. The account public root is `m/44'/195'/0'`, with external branch `/0` and index `/i`, both non-hardened.
 
@@ -347,10 +333,7 @@ For a dedicated TRON app, prefer a maintained TRON SDK or Wallet Core’s TRON f
 
 **Why this, and what breaks if you change it:** TRON and Ethereum share the key but not the address encoding. If you paste one chain’s address text into the other’s field, validation fails and no transfer can be constructed. If you “convert” by editing the prefix, you produce an address that belongs to nobody.
 
-Next: §6 covers TON, where the address depends on contract version and wallet ID as well as the key.
 ## 6. TON
-
-In this section you will learn why TON is not an xpub tree at all, one key, one contract version, one wallet ID, one address, and how to verify the intended account before publishing it.
 
 Single-address generation plus a public-key-only watch-only route via derive-ton.js (32-byte Ed25519 public key; one V4 R2 address; no index). This is not xpub-based derivation. The single-address output is Bawa’s behaviour, not a TON protocol rule. `derive-daemon.js` supports twenty chains (`btc`, `eth`, `trx`, `ltc`, `doge` and the fifteen EVM chains); one-shot `derive.js` accepts 21 chain arguments, adding `btc-change` for the BTC change branch (`m/84'/0'/0'/1/<i>`); TON and SOL have no xpub and stay out.
 
@@ -419,10 +402,7 @@ TON cross-wallet compatibility with any specific wallet is not established.
 A TON address depends on the contract version and wallet ID as well as the key. If you change either while keeping the same key, you get a different account. Funds sent to the unconfigured address are not visible in your intended wallet.
 
 
-Next: §7 covers Solana, the wired Ed25519 chain with an adapter, balance, history and offline signing.
 ## 7. Solana (wired — adapter, balance, offline signing)
-
-In this section you will learn Solana's wired scope in Bawa (derivation, balance, history, offline signing; broadcast disabled), the two Wallet Core path forms and why they are not interchangeable, and which RPC commitment level to use for each operation.
 
 Solana is a wired chain in the 95-chain set: the web wallet derives
 SOL addresses via Wallet Core 4.11.1, reads balances and history via
@@ -448,10 +428,7 @@ Choose the RPC commitment per operation and set it explicitly. The [version-cont
 
 Keep provisional and finalised states distinct. Shared public endpoints are not for production and may return HTTP `429`. Plan production RPC capacity separately, with bounded retries and back-off.
 
-Next: §8 covers Cosmos and IBC, where the registry, not this chapter, is the authority.
 ## 8. Cosmos/IBC
-
-In this section you will learn why Cosmos is an ecosystem rather than a chain, where the authoritative registry lives, and why a hand-maintained spreadsheet of chain IDs is not a production strategy.
 
 Cosmos is not one chain with one endpoint — it is an ecosystem of sovereign chains with different chain IDs, address prefixes, fee tokens, gas pricing, modules, IBC paths, denoms, governance, and staking.
 
@@ -462,10 +439,7 @@ JavaScript/TypeScript: CosmJS plus the Cosmos SDK ecosystem. Do not maintain a h
 **What breaks if you guess.** A Cosmos address is Bech32 with a chain-specific human-readable prefix (for example `cosmos1…` for Cosmos Hub); the same public key renders a different address on every chain because the prefix differs. Sending to an address built with the wrong prefix fails validation, but sending to a correctly formatted address on the wrong chain, same prefix family, different chain ID, can strand funds on a ledger the recipient never watches. IBC adds a second failure mode: a token that crossed IBC carries a denom that encodes its path (`ibc/<hash>`), so a balance check that looks for the native denom finds nothing even though the funds arrived. Always validate the chain's own configuration (chain ID, prefix, fee token, IBC paths) from the Chain Registry before deriving or displaying anything, and treat a fee paid in the wrong denomination as a failed transaction, not a rounding error.
 
 
-Next: §9 covers Cardano, derive-only in the app, with its own CIP-1852 hierarchy.
 ## 9. Cardano (derive-only)
-
-In this section you will learn CIP-1852's role layout, why an Ethereum BIP-32 implementation cannot be relabelled into a Cardano one, and what derive-only means for a user waiting on balance and send.
 
 Cardano is a derive-only chain since 2026-11-26: CIP-1852 derivation via Wallet Core 4.11.1
 (`getPublicKeyEd25519Cardano`), receive works, balance/history/send
@@ -480,10 +454,7 @@ CIP-1854 covers multisig HD wallets with a separate layout; do not treat CIP-185
 Sources: [CIP-1852](https://cips.cardano.org/cip/CIP-1852), CIP-0003, CIP-1854 (cips.cardano.org), [Cardano eUTXO explainer](https://docs.cardano.org/learn/eutxo-explainer/).
 
 
-Next: §10 covers Polkadot and Substrate, which use their own key and derivation conventions entirely.
 ## 10. Polkadot/Substrate
-
-In this section you will learn Substrate's own key and derivation conventions (sr25519, ed25519, ecdsa; SS58 addresses; the keyring URI model) and why BIP-32 language does not transfer to them.
 
 Polkadot and Substrate chains use their own key and derivation conventions. Crypto types: `sr25519`, `ed25519`, `ecdsa`. SS58 address formatting.
 
@@ -492,10 +463,7 @@ polkadot.js keyring Substrate URI model: `<mnemonic or mini-secret>//hard/soft//
 **What breaks if you guess.** The `//hard` and `/soft` steps in a Substrate URI are not BIP-32 hardened and non-hardened steps under another name: soft derivation is only meaningful for `sr25519`, and a soft-derived child cannot be reproduced by a BIP-32 implementation at any index. SS58 addresses also carry a chain-specific prefix, so the same public key displays differently on Polkadot, Kusama and a generic Substrate chain — an address copied from one network's explorer does not identify the account on another. And the `///password` component is part of the secret: omitting it derives a different account, silently, with no error. Record the full URI, including the password decision, exactly as you would record a BIP-39 passphrase (see docs/01 §10).
 
 
-Next: §11 covers the XRP Ledger and its own seed conventions.
 ## 11. XRP Ledger
-
-In this section you will learn that the XRP Ledger has its own seed and account conventions with more than one key type, and that 'XRP uses BIP-44' is not enough to reconstruct an account.
 
 The XRP Ledger uses its own seed and account conventions, with more than one key type. JavaScript: the xrpl.js ecosystem plus the [official XRPL documentation](https://xrpl.org/docs/).
 
@@ -504,10 +472,7 @@ Use the existing wallet's exact seed/key type and derivation policy — "XRP use
 **What breaks if you guess.** The XRP Ledger has more than one seed encoding and key type (secp256k1 and ed25519), and the seed format determines which key a wallet derives — importing a seed under the wrong type produces a different account with no error. An XRP Ledger account also needs a minimum reserve to exist on-ledger, so a freshly derived address with no funding transaction is not yet an account, and a payment to it before activation behaves differently from a payment to an active account. Destination tags are a third trap: many custodial recipients require a tag to credit a deposit, and a payment without the required tag can sit uncredited even though the ledger shows it as delivered. Record the seed type, the account's activation state and any destination-tag requirement alongside the address, and verify a restore by reproducing the known address before funding it.
 
 
-Next: §12 covers the Bitcoin-like networks that share building blocks but not details.
 ## 12. Litecoin, Dogecoin and Bitcoin-like networks
-
-In this section you will learn which building blocks Bitcoin-like networks share with Bitcoin, which details still differ, and why a Bitcoin implementation must be checked against the network's own documentation and test vectors before it is assumed compatible.
 
 These share building blocks (secp256k1, BIP-32-style derivation, BIP-44/49/84-like paths, UTXO accounting, Base58/Bech32-style encodings) — but the details still matter. Coin types from SLIP-0044: Litecoin `2`, Dogecoin `3`.
 
@@ -515,7 +480,6 @@ Use the actual network's documentation and test vectors before assuming a Bitcoi
 
 **What breaks if you guess.** The shared building blocks hide the differences that matter. Litecoin's legacy addresses start with `L`, its native SegWit addresses with `ltc1`, and its testnet addresses with `m`, `n` or `tltc1`; Dogecoin's mainnet addresses start with `D`. A Bitcoin-only validator that checks only "starts with 1 or bc1q" rejects a valid Litecoin or Dogecoin address outright, while a validator that accepts any Base58Check string can pass a Litecoin address into a Bitcoin flow, where it is correctly formatted and belongs to nobody on Bitcoin. The coin type is part of the same trap: Litecoin `2'` and Dogecoin `3'` select different subtrees from the same seed, so a restore that reuses the Bitcoin `0'` path shows an empty wallet. Network parameters (version bytes, HRP, fee policy, confirmation expectations) are per-network data, not Bitcoin constants with a different label — check them against the network's own documentation and the library's registry entry before deriving.
 
-Next: §13 summarises every chain in one decision table and states the derivation-policy rules.
 ## 13. Chain-selection decision table
 
 In this section you will find the one-table summary of every chain in this chapter, scope, coin type, curve, model, derivation reference, address format and actual tool behaviour, and the derivation-policy rules that bind them together.
@@ -562,18 +526,12 @@ For the full SLIP-0132 table (mainnet and testnet rows), see docs/01.
 Which services are free and which are paid, and what to do when the free tier runs out, is not a derivation question, so it does not live in this chapter. It lives in [Free or Paid](../FREE-PAID-GUIDE.md): a decision table per chain and per service for the 33 payable chains, with the exact RPC endpoints, the history indexer and its limit, the paid route, and copy-pasteable setup. Two facts to carry from there: 31 of the 33 payable chains run on verified keyless history indexers, and the other two, BSC via NodeReal MegaNode and Base via the Ankr Advanced API, need a free key each. Five chains (opBNB, Metis, Fantom, Mode, Hemi) have no working history indexer at all, free or paid, and their history stays blocked.
 
 
-Next: §14 states the decision order that keeps scheme and address choices from being confused.
 ## 14. Keep the scheme and address decisions separate
-
-In this section you will learn the decision order that prevents cross-chain mistakes: chain and network first, then curve and HD scheme, then path and key material, then encoder and wallet parameters, then the address.
 
 Decide in this order: chain and network → curve and HD scheme → path and permitted key material → address encoder and wallet parameters → address. Public-derivation boundary: a BIP-32 account xpub covers non-hardened descendants (`/0/i`) but cannot cross a hardened step. SLIP-0010 Ed25519 has no public-child derivation — do not apply it indiscriminately; Cardano uses a different extended-key construction. Shared curves do not mean shared addresses. TON needs wallet parameters as well as key material. ADA roles are not interchangeable: a Shelley base address incorporates payment plus stake credentials; `/2/0` is staking, not another payment branch.
 
 
-Next: §15 turns the chapter's rules into diagnostics for the seven mismatches that actually occur.
 ## 15. Mismatch diagnostics
-
-In this section you will learn to diagnose the seven mismatches that actually occur, prefix, zero balance, wrong network, TRON text in an EVM field, TON treated as an xpub tree, wrong Solana wallet variant, Cardano forced into a BIP-44 template, and the fix for each.
 
 1. Prefix mismatch — the exporter and importer disagree on script type, network, or serialisation. Check the export metadata (purpose `84'`, coin `0'`, account `0'`, branch `0`, index `i`, mainnet); an xpub does not prove purpose `44'`. Fix by re-exporting the intended account (or a compatible wallet); never by editing prefix text.
 2. Zero balance after restore — discovery is on another path, account, branch, index range, or network, not necessarily an empty wallet. Reproduce the previously used address first. BIP-44 discovery stops after 20 consecutive unused external addresses. Bawa's derive paths cover only account `0'`, external branch `0` — not change branch `1` or other accounts. Fix with a wallet supporting the original scheme, and scan the relevant branches and range.
@@ -584,7 +542,6 @@ In this section you will learn to diagnose the seven mismatches that actually oc
 7. Cardano forced into a BIP-44 template (derive-only in the app since 2026-11-26, CIP-1852 via Wallet Core 4.11.1; receive works, balance/history/send have no adapter), check `m/1852'/1815'/a'/0/i` (purpose `1852'`, coin `1815'`, account `a'`, receive role `0`, index `i`). Confirm the address type, staking credential, network ID, and Bech32 `addr`/`addr_test` serialisation. Byron restoration needs different rules.
 
 
-Next: §16 lists the canonical source for every chain family in this chapter.
 ## 16. Canonical sources
 
 In this section you will find one primary source per chain family, so any claim in this chapter can be checked against the document that defines it.

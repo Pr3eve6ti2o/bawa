@@ -40,8 +40,6 @@ This chapter is for the person who generates a Bawa wallet, once, on a trusted o
 
 ## 1. What generation is
 
-In this section you will learn what generation does in ten steps, which tool owns each part of the job, and which two policies, empty passphrase, 24-word mnemonic, are fixed and why.
-
 Generation is a one-time trusted operation. When you generate a wallet, Bawa’s `generate.js` performs ten steps:
 
 1. Opens your controlling terminal first.
@@ -63,17 +61,14 @@ The surrounding tools have distinct roles:
 - `compare.js` gives you a diagnostic cross-check of derived addresses against the parent application’s expectations.
 - `decrypt_seed.py` is your recovery utility for the application-specific seed bundle.
 
-At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the npm `test` script targets `test/smoke.test.js`, which is in this tree; the smoke suite is now 429 checks (TESTING.md; re-run 2026-12-03 at the merged fix-audit-3 tip `9a8c5477` on mild-elm — 429 smoke + 28 register-links = 457 total; was 427, re-run 2026-12-02 at `0a1963f2`; was 412, corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F23). (The 28-check figure is the dated 2026-11-08 record.) At the former pin `082f7915` the file was absent and the suite belonged only to an unpushed local repair copy.
+At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, the npm `test` script targets `test/smoke.test.js`, which is in this tree; the smoke suite is now 429 checks (TESTING.md; re-run 2026-12-03 at the merged fix-audit-3 tip `9a8c5477` on the build VM — 429 smoke + 28 register-links = 457 total; was 427, re-run 2026-12-02 at `0a1963f2`; was 412, corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F23). (The 28-check figure is the dated 2026-11-08 record.) At the former pin `082f7915` the file was absent and the suite belonged only to an unpushed local repair copy.
 
 Keep the empty BIP-39 passphrase and the 24-word mnemonic: both are fixed policy. A non-empty passphrase or a different word count gives you a different wallet. The confirmations exist because you have no second chance to record the mnemonic.
 
 
-Next: §2 gives the installation prerequisites and the two pre-generation checks.
 ## 2. Install pointer
 
-In this section you will learn the installation prerequisites and the two repository checks to run before generating — commit-signature verification and the Wallet Core version check.
-
-Follow the root README Quickstart (§2) as the single canonical installation procedure.
+Follow the root README Quick start as the single canonical installation procedure.
 
 You need:
 
@@ -116,10 +111,7 @@ npm --prefix tools/hdwallet-gen ls @trustwallet/wallet-core
 **Environment note:** A differential-test scratch result passed with Node v24.22.1 and Python 3.12.3. Python met the requirement; Node did not. That pass does **not** validate a supported installation. Repeat the differential check with Node 22.
 
 
-Next: §3 runs the safe generation command and lists what to record.
 ## 3. Generating the wallet safely
-
-In this section you will learn the safe generation command, what you should see, and the five things you must record and retain before you confirm anything.
 
 On your offline or trusted Unix-like machine, run this from the repository root:
 
@@ -150,10 +142,7 @@ Terminal check → Wallet Core self-checks → 256-bit wallet creation → mnemo
 An xpub is **not** a wallet backup. It is a watch-only capability.
 
 
-Next: §4 states exactly what the seed bundle contains.
 ## 4. What gets written to disk
-
-In this section you will learn exactly what the seed bundle contains, what it does not contain, and why it is application-specific encryption at rest rather than a universal backup standard.
 
 Your encrypted file is an application-specific **seed bundle**. Its conceptual structure is:
 
@@ -173,7 +162,6 @@ Generation does not write your plaintext mnemonic to disk. Keep the random data-
 
 This is application-specific encryption at rest, **not** a universal replacement for a proper wallet backup standard. Recovery interoperability depends on your mnemonic, BIP-39 passphrase policy, derivation paths and chain-specific wallet configuration. Pay particular attention to the wallet configuration you need for TON.
 
-Next: §5 is the ten-item first-run checklist.
 ## 5. First-run checklist
 
 In this section you will find the ten-item checklist to complete before the first run — trusted machine, verified source, passing tests, recorded mnemonic, independent address verification, and a recovery drill.
@@ -190,10 +178,7 @@ In this section you will find the ten-item checklist to complete before the firs
 - [ ] Move only verified public/watch-only material online.
 
 
-Next: §6 walks the full trusted offline session in six steps.
 ## 6. One trusted, offline session
-
-In this section you will learn the full session in six steps, including the 120-second limit, the scrollback risk, and the exact modes and contents to inspect after the write.
 
 1. **Prepare the machine.**
 
@@ -255,10 +240,7 @@ For recovery, use `tools/decrypt_seed.py` and follow `docs/RECOVERY.md`. Generat
 > Only verified public material belongs online. Never put mnemonic, private keys, data keys or recovery files in source control, issues, chat, CI logs or test fixtures.
 
 
-Next: §7 gives the acceptance stages and the failure table.
 ## 7. Backup acceptance and failed runs
-
-In this section you will learn the acceptance stages in order, what each kind of evidence can and cannot conclude, and what to do for each class of failure.
 
 **Backup acceptance stages (not commands)**
 
@@ -298,10 +280,7 @@ If a stage fails, stop before confirming. Keep recovery material offline and do 
 
 Make no assumptions about what remains, clean-up behaviour or the safety of retries or overwrites. Check the implementation or ask a maintainer before retrying or overwriting. Atomic writing does not specify a recovery or rollback procedure.
 
-Next: §8 walks the launch sequence step by step.
 ## 8. Launch wallet generation
-
-In this section you will learn the launch sequence step by step — terminal check, self-checks, wallet creation, public-material checks, encryption, confirmation, and the two saves in order.
 
 1. **Use an interactive terminal.** From the repository root, run:
 
@@ -332,10 +311,7 @@ In this section you will learn the launch sequence step by step — terminal che
 7. **Let both saves finish.** The atomic seed bundle write comes first, followed by the public runtime material, in that order.
 
 
-Next: §9 lists the four exports and the three launch refusals.
 ## 9. Generation exports and launch refusals
-
-In this section you will learn the four exports (BTC, ETH, TRON public roots plus the TON address), the launch guards, and the three refusals, missing terminal, existing wallet, failed guard, with the exact evidence for each.
 
 | Chain | Field | .env name | What it is |
 | --- | --- | --- | --- |
@@ -366,10 +342,7 @@ No `seed.enc.json`, `.env` or backup directory was created. Only an empty secret
 **Existing-wallet refusal.** This protects an existing wallet against replacement; it is not a housekeeping error. Stop and check which wallet location you selected. Do not delete or rename wallet files to make generation run. Keep the existing wallet and its backups intact, and use a separate disposable location for a fresh test.
 
 
-Next: §10 gives the five checks to run after generation.
 ## 10. Record recovery data and check generated files
-
-In this section you will learn the five checks to run after generation: recovery record, both confirmations, seed bundle and backup, public environment file, and the completion report.
 
 1. **Make your recovery record before confirming.** Record:
  - your mnemonic;
@@ -409,10 +382,7 @@ In this section you will learn the five checks to run after generation: recovery
  Compare the reported paths with your recorded locations. Keep the data key separate from both the seed bundle and the backup bundle. Never put secret recovery material in source control, issues, chat, CI logs or test fixtures.
 
 
-Next: §11 states the five acceptance rules and the failure classes.
 ## 11. Backup acceptance and generation failures
-
-In this section you will learn the five rules that decide whether a generated wallet is accepted — and why a matching copy and a passing check are still not proof of recovery.
 
 1. **Record and compare before confirming.** Your recovery records must agree with the terminal display. If the terminal is unavailable or anything differs, stop before confirming. Never redirect secrets into logs. If the 120-second limit expires, the generator is killed and generation fails.
 
@@ -425,10 +395,7 @@ In this section you will learn the five rules that decide whether a generated wa
 5. **Prove recovery separately.** Only a successful, separate restore test with `decrypt_seed.py`, using the backup copy, proves recovery from that copy. If recovery fails or the procedure is unavailable, keep recovery marked **unverified**.
 
 
-Next: §12 is the recovery drill and the pre-funding gate — the step that must happen before any funding.
 ## 12. Recovery drill and pre-funding gate
-
-In this section you will learn the recovery drill that must be run before funding — and the honest status that it has never been executed and remains an open item.
 
 **This drill has NEVER been executed. It remains an open item.** (V1's decrypt round trip on 2026-11-08 is not this drill.) It must also be runnable on a clean install with disposable fixtures drawn only from published test vectors, with expected addresses, a testnet signing check, pass criteria and a sanitised record.
 
@@ -471,7 +438,6 @@ In this section you will learn the recovery drill that must be run before fundin
 - [ ] No secret material in any online or development channel.
 
 
-Next: §13 lists the sources for this chapter.
 ## 13. Sources
 
 In this section you will find the sources for the testnet guides, the Wallet Core HDWallet API, and the derivation and oracle sources the wallet is built from.
@@ -482,10 +448,7 @@ In this section you will find the sources for the testnet guides, the Wallet Cor
 - Derivation and oracle sources the wallet is built from (Lane C, 2026-11-24 — full entries in docs/11): Trust Wallet Core WASM (the mnemonic, derivation and signing engine; current pin 4.11.1, Lane C entry written at 4.9.3); `tools/hdwallet-gen` (the repo's offline generation and watch-only derivation tools, current pin 4.11.1); bip_utils 2.14.1 (current pin; 2.12.3 at the Lane C entry) (independent verification only, `requirements.txt`); @scure/bip39 2.4.0 (validation and test vectors only); bip39 3.1.2 (devDependency test oracle only).
 
 
-Next: §14 covers the Phase 8 wallet templates.
 ## 14. Wallet templates (Phase 8, 2026-12-01)
-
-In this section you will learn what the four wallet templates are, how the generator builds one, what `allowedChains` actually restricts, and how to verify a generated template.
 
 A template is a build-time configuration of the web wallet: which chains
 a fresh vault enables by default (`chains`), which chains the build may
@@ -498,7 +461,7 @@ are generated by the existing generator — they are not hand-placed copies.
 | Minimal starter (T1) | `web-minimal-starter` | Ethereum only | Ethereum only | Swap, Price alerts, Address book, Wallets |
 | Multi-chain portfolio (T2) | `web-multichain-portfolio` | 22 curated | 22 curated | Swap, Price alerts, Address book, Wallets |
 | Merchant / receive-only (T3) | `web-merchant-receive` | 22 curated | 22 curated | Send, Swap, Price alerts, Address book, Wallets |
-| Power user (T4) | `web-power-user` | All 87 | All 87 | None |
+| Power user (T4) | `web-power-user` | All | All | None |
 
 The T1–T4 tags are the template labels used in the guide (§1); the definitions are the nested `template` objects in `registry/profiles.json` (T1:747, T2:876, T3:999, T4:1194).
 
