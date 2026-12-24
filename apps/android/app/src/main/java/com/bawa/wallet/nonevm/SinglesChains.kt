@@ -51,7 +51,7 @@ import wallet.core.jni.CoinType
  *
  * Balances: keyless public endpoints, each probed live
  * from the VM on 9 Dec 2026 (see the per-family service
- * headers) — never a Upstream endpoint, no API key anywhere.
+ * headers) — never an upstream endpoint, no API key anywhere.
  * Prices come from the existing Binance keyless path.
  *
  * Send: signed via WalletCore (see NonEvmSigner) and

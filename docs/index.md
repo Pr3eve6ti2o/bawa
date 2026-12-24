@@ -2,7 +2,7 @@
 
 This index is the single entry point for Bawa documentation. It links every Markdown document in `docs/`; the root [README.md](../README.md) is the front door, and [README.md](README.md) in this folder maps the sixteen numbered guide sections.
 
-Current chain counts, and the older Android-bundle scope, are explained in the [root README](../README.md#chain-support) and counted from `registry/`; per-operation status is [registry/capabilities.json](../registry/capabilities.json). Dated history and programme records are in [DECISIONS.md](DECISIONS.md) and git history, not repeated here.
+Current web chain counts are explained in the [root README](../README.md#chain-support) and counted from `registry/`; Android counts are its own (29 EVM built-ins plus custom networks, `apps/android/README.md`); per-operation status is [registry/capabilities.json](../registry/capabilities.json). Dated history and programme records are in [DECISIONS.md](DECISIONS.md) and git history, not repeated here.
 
 Evidence labels used in the guides: `DOCUMENTED_NOT_TESTED` means written down, not run; `IMPLEMENTED_AND_VERIFIED` means built and checked within the scope the entry names.
 
@@ -103,7 +103,7 @@ Read in number order when new; each guide links its prerequisites, so starting i
 | [Incident log](INCIDENTS.md) | Disclosure practice, current record, design-against classes. |
 | [Recovery](RECOVERY.md) | The recovery procedure in full. |
 | [Engine reproducibility](engine-reproducibility.md) | Engine smoke suite and reproducibility checks. |
-| [Android evidence](android-evidence.md) | Android install/launch evidence and its limits. |
+| [Android evidence](android-evidence.md) | Historical Android starter install/launch evidence and its limits. |
 | [Release procedure](release-procedure.md) | Tagged baseline and rollback. |
 | [Runbook · Price feed](runbooks/price-feed.md) | Price-feed failure triage. |
 | [Runbook · Refresh failure](runbooks/refresh-failure.md) | Refresh failure states and triage. |
@@ -118,7 +118,7 @@ Read in number order when new; each guide links its prerequisites, so starting i
 | Document | What it covers |
 | --- | --- |
 | [Web wallet guide](web-wallet/WEB-GUIDE.md) | The web wallet: screens, build, and retained build spec. |
-| [Android wallet guide](android-wallet/ANDROID-GUIDE.md) | The Android wallet: build, screens, evidence. |
+| [Android wallet guide](android-wallet/ANDROID-GUIDE.md) | Historical starter guide. Current Android: canonical skill `.agents/skills/perfect-android-wallet/SKILL.md` and `apps/android/README.md`. |
 | [Mainnet guide](mainnet/MAINNET-GUIDE.md) | Everything mainnet-specific: guards first, procedures second. |
 | [Mainnet guards](mainnet/MAINNET-GUARDS.md) | Guards so temporary unfunded credentials can never leak. |
 | [Mainnet signing](mainnet/MAINNET-SIGNING.md) | Local-only signing of unsigned transactions; no broadcast capability. |
@@ -173,7 +173,7 @@ Preview screenshots are indexed by [preview/README.md](preview/README.md); UI/UX
 ## Open items
 
 - EVM broadcast is live behind the Send tap; other real-funds work remains gated, see the [mainnet guide](mainnet/MAINNET-GUIDE.md). The M-35 rehearsal is closed and its addresses are retired — never fund them.
-- Android: the Add path is unverified, and on-device derivation has passed on an emulator, not physical hardware; see [Android evidence](android-evidence.md).
+- Android (merged 2026-12-24): androidTest device/emulator run and funded mainnet proof are NOT-RUN for the merge; ZEC receive-only, BTC broadcast unproven; see `apps/android/README.md`.
 - GUI verification remains outstanding; see the [accessibility review](accessibility-review.md).
 - History, NFT and Buy coverage limits are stated in the [root README](../README.md#security-and-limits) and costs, where recorded, are in the [Free or Paid guide](FREE-PAID-GUIDE.md).
 
@@ -186,7 +186,7 @@ bawa/
   ARCHITECTURE.md      Code map, invariants, boundaries
   CONSTRAINTS.md       Build rules and quality floor
   apps/web/            Example web wallet (React + Vite)
-  apps/android/        Android starter (Kotlin, watch-only)
+  apps/android/        Full Android wallet (Kotlin/Compose, self-custodial)
   docs/                This guide; index.md is the entry point
   registry/            Machine-readable chain registry and schemas
   scripts/             Builder and gate scripts

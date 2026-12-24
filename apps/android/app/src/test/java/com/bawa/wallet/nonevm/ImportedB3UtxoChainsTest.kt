@@ -316,7 +316,7 @@ class ImportedB3UtxoChainsTest {
                 assertFalse("Upstream endpoint string in $url", url.contains(bad))
             }
         }
-        // The LTC leg is the esplora family, not a Upstream node.
+        // The LTC leg is the esplora family, not an upstream node.
         assertEquals("https://litecoinspace.org/api", UtxoExplorerEndpoints.LITECOINSPACE)
     }
 
