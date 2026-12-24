@@ -253,10 +253,17 @@ describe('generate-project secret-file exclusion (T49 F-01)', () => {
       );
     }
     assert.equal(existsSync(join(webOut, 'secrets')), false);
+    // B6 (2026-12-24): the starter .npmrc itself is denied in the
+    // copy (it can carry registry credentials); the generator writes
+    // back only the two allowlisted safe install settings. Assert
+    // the generated file is exactly those two lines -- no comments,
+    // registry or auth lines from the starter cross over. The nested
+    // planted src/__t49-nested__/.npmrc is still excluded outright
+    // by the loop above.
     assert.equal(
-      existsSync(join(webOut, '.npmrc')),
-      false,
-      'the starter\'s real .npmrc must not reach the generated project',
+      readFileSync(join(webOut, '.npmrc'), 'utf8'),
+      'engine-strict=true\nignore-scripts=true\n',
+      'generated .npmrc must hold only the allowlisted safe settings',
     );
     assert.equal(
       existsSync(join(webOut, '__t49-control__.txt')),
