@@ -9,7 +9,9 @@ Governing docs in this folder: `README.md` (state/stack/build),
 
 ## Laws
 
+<!-- vale off -->
 Easy to understand + easy to use = convenient. Damn good looking.
+<!-- vale on -->
 Main task ≤3 taps: open → balance at a glance → send/receive.
 Pretty-but-wordy = FAIL. Crash = FAIL.
 

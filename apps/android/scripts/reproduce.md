@@ -27,7 +27,7 @@ investigate before delivering.
   alike).
 - No build-time timestamps, random seeds or machine paths
   are embedded by the app's own code or resources; the
-  version catalog pins every dependency version.
+  version catalogue pins every dependency version.
 - The WalletCore AAR is built from source and SHA-256
   pinned (B01–B12 record), so the native library does not
   drift between machines.

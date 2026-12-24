@@ -102,13 +102,15 @@ are programme history, not current spec.
 
 ## 1. The law (verbatim, governing every decision)
 
+<!-- vale off -->
 > **Easy to understand + easy to use = convenient. Damn good looking UI.**
+<!-- vale on -->
 > (owner, 10 Dec 2026; reaffirmed every programme since.)
 
 Judged on **ten criteria** (11 Dec 2026):
 
 1. **Convenient** — everyday tasks quick and effortless, minimal steps.
-2. **Intuitive** — easy to understand and navigate, even first-time.
+2. **Intuitive** — understandable and navigable, even first-time.
 3. **Simple & Sleek** — clean, modern, no clutter or overwhelming options.
 4. **Smooth & Responsive** — fast loading, fluid, no lag or delays.
 5. **Consistent** — colours, icons, buttons, layouts, interactions uniform.
@@ -810,7 +812,7 @@ record it, attribute permissive code, patterns-only from the rest.
 Dependency licence audit: 39 deps, none copyleft — earned by
 running `python3 scripts/dependency-licence-audit.py` PASS
 (room-testing Apache-2.0 + qrcode-kotlin MIT mapped, hyphenated
-catalog keys parsed; fixed 15 Dec 2026). Never probe these
+catalogue keys parsed; fixed 15 Dec 2026). Never probe these
 scripts with `--help` on old copies — guards now exist, unknown
 args exit 2, no false-clean.
 
@@ -1101,7 +1103,7 @@ pass; normal-user walkthrough) until the time floor is honestly met.
 — tap every control twice, every sheet/dialog/menu row, back nav
 from everywhere, empty/loaded/offline/slow/denied/double-tap/long
 text/large font/rotation/small screen; logcat throughout. Code-side:
-TODO/stub grep, dead routes, halfway-wired features, silent backend
+marker/stub grep, dead routes, halfway-wired features, silent backend
 failures, UI promising what backend doesn't do. Every bug: ledger
 line with evidence capture/log, severity, root cause, fix,
 regression test, re-drive proof. Crash anywhere = fix before polish.
@@ -1281,7 +1283,7 @@ curl-to-bash unread.
   spothq/cryptocurrency-icons = fallback only.
 - **QR:** g0dkar `qrcode-kotlin` 4.5.0 (MIT) + ZXing 3.5.3
   decode/scan. (QRose was evaluated and rejected — decode failed;
-  it is not in the catalog. Do not cite it as shipped.) Study
+  it is not in the catalogue. Do not cite it as shipped.) Study
   styled-QR types online before designing; decode-proof always.
 - **Heroicons** (MIT) — the one icon set, converted mechanically.
 - **Upstream wallet** (MIT core data source, pinned `cc33f7cd…`) — licence
@@ -1977,7 +1979,7 @@ Unit 3,079 → 3,201 by batch 11; batch 12 fault/monkey/skill deepen.
   Defense row a11y stays an owner unfreeze call.
 - **Android CLI narrow adoption:** verified §4 (batch 7) — keep
   it exactly that narrow: `--no-metrics` every call, layout/
-  input/emulator/analyze/docs only, never auth/init/studio/
+  input/emulator/`analyze`/docs only, never auth/init/studio/
   signals/remote, never a gate substitute, `adb install -r`
   stays for install proofs.
 - **Fault-injection discipline (batch 12):** 429/500/timeout/
@@ -4763,7 +4765,7 @@ Catalogue additions (round 2, from landed batches):
   declared). (5) Field label bare:
   FieldComposition label, the last bare Text
   outside the Activity picker default -> pin
-  color = labelColor, the animated ink the field
+  `color = labelColor`, the animated ink the field
   already declares (style stays the floating-
   label species). Capture-found: expanded menu
   popup hijacked the root capture (menu-only
