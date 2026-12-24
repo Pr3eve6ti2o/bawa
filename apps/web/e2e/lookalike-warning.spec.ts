@@ -81,9 +81,9 @@ test('E2E-17 lookalike of your own address warns and blocks Review', async ({
   // The warning names the known address and counts what matches.
   // (Scoped by its text: other alerts can share the page.)
   const warning = page.locator('div[role="alert"]', {
-    hasText: 'This is not your My wallet',
+    hasText: 'This is not your wallet',
   });
-  await expect(warning).toContainText('This is not your My wallet', { timeout: 15_000 });
+  await expect(warning).toContainText('This is not your wallet', { timeout: 15_000 });
   await expect(warning).toContainText('Matches 6 + 4 characters');
   await expect(warning).toContainText('You entered:');
   await expect(warning).toContainText(poisoned);
