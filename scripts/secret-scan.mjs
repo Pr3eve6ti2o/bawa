@@ -1365,6 +1365,186 @@ export const secretAllowlist = [
     line: '\'my seed phrase is abandon ability able about above ' +
       'absent absorb abstract absurd abuse access accident\',',
   },
+  // Android merge (2026-12-24): reviewed lines from the merged
+  // Bawa Android wallet and its canonical skill. The Android tree
+  // carries its own secret scanner with allowlist
+  // (apps/android/scripts/secret_scan.py, run by scripts/verify.sh);
+  // these exact lines are its reviewed test fixtures / policy
+  // statements (published vectors, runtime variables, refusal copy),
+  // never live secrets. Fragment-split so this file holds no
+  // mnemonic run or credential-shaped line itself. A different line
+  // text in the same file still fails the gate.
+  {
+    file: ".agents/skills/perfect-android-wallet/SKILL.md",
+    pattern: 5,
+    line: "wave19/wave20/wave21/wave22/wave23/wave2" +
+      "4/wave25/wave26/wave27/wave28/wave29/wav" +
+      "e30",
+  },
+  {
+    file: ".agents/skills/perfect-android-wallet/SKILL.md",
+    pattern: 5,
+    line: "wave19/wave20/wave21/wave22/wave23/wave2" +
+      "4/wave25/wave26/wave27/wave28/wave29/wav" +
+      "e30/wave31",
+  },
+  {
+    file: ".agents/skills/perfect-android-wallet/SKILL.md",
+    pattern: 5,
+    line: "wave19/wave20/wave21/wave22/wave23/wave2" +
+      "4/wave25/wave26/wave27/wave28/wave29/wav" +
+      "e30/wave31/wave32",
+  },
+  {
+    file: ".agents/skills/perfect-android-wallet/SKILL.md",
+    pattern: 5,
+    line: "wave19/wave20/wave21/wave22/wave23/wave2" +
+      "4/wave25/wave26/wave27/wave28/wave29/wav" +
+      "e30/wave31/wave32/wave33",
+  },
+  {
+    file: ".agents/skills/perfect-android-wallet/SKILL.md",
+    pattern: 5,
+    line: "ellipsis, wave19/wave20/wave21/wave22/wa" +
+      "ve23/wave24/wave25/wave26/wave27/wave28/" +
+      "wave29/wave30/wave31/wave32/wave33/wave3" +
+      "4",
+  },
+  {
+    file: "apps/android/app/src/androidTest/java/com/bawa/wallet/ui/AutoroutesCaptureTest.kt",
+    pattern: 2,
+    line: "mnemonic = mnemonic, accountIndex = 0,",
+  },
+  {
+    file: "apps/android/app/src/androidTest/java/com/bawa/wallet/ui/B24NonEvmTest.kt",
+    pattern: 2,
+    line: "mnemonic = SeedMaterial(mnemonic),",
+  },
+  {
+    file: "apps/android/app/src/androidTest/java/com/bawa/wallet/ui/ImportedB3UtxoChainsTest.kt",
+    pattern: 2,
+    line: "mnemonic = SeedMaterial(mnemonic),",
+  },
+  {
+    file: "apps/android/app/src/androidTest/java/com/bawa/wallet/ui/ImportedB4aCosmosTest.kt",
+    pattern: 2,
+    line: "mnemonic = SeedMaterial(mnemonic),",
+  },
+  {
+    file: "apps/android/app/src/androidTest/java/com/bawa/wallet/ui/ImportedB4bTonTronTest.kt",
+    pattern: 2,
+    line: "mnemonic = SeedMaterial(mnemonic),",
+  },
+  {
+    file: "apps/android/app/src/androidTest/java/com/bawa/wallet/ui/ImportedB4cSuiAptosTest.kt",
+    pattern: 2,
+    line: "mnemonic = SeedMaterial(mnemonic),",
+  },
+  {
+    file: "apps/android/app/src/androidTest/java/com/bawa/wallet/ui/ImportedB4dSinglesTest.kt",
+    pattern: 2,
+    line: "mnemonic = SeedMaterial(mnemonic),",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/engine/KeyEngine.kt",
+    pattern: 2,
+    line: "mnemonic: SeedMaterial,",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/net/PrivacySplitting.kt",
+    pattern: 2,
+    line: "seed: Long,",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/nonevm/CosmosStaking.kt",
+    pattern: 2,
+    line: "mnemonic: SeedMaterial,",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/nonevm/CosmosStaking.kt",
+    pattern: 2,
+    line: "privateKey: ByteArray,",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/nonevm/NonEvmSigner.kt",
+    pattern: 2,
+    line: "mnemonic: SeedMaterial,",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/nonevm/NonEvmSigner.kt",
+    pattern: 2,
+    line: "mnemonic = mnemonic,",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/nonevm/TonJettonSend.kt",
+    pattern: 2,
+    line: "mnemonic: SeedMaterial,",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/send/Signer.kt",
+    pattern: 2,
+    line: "mnemonic: SeedMaterial,",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/ui/WalletViewModel.kt",
+    pattern: 2,
+    line: "passphrase = passphrase,",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/ui/screens/Onboarding.kt",
+    pattern: 2,
+    line: "mnemonic = \"\"",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/ui/screens/Onboarding.kt",
+    pattern: 2,
+    line: "mnemonic = created",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/ui/screens/Onboarding.kt",
+    pattern: 2,
+    line: "mnemonic = cleaned",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/ui/screens/Onboarding.kt",
+    pattern: 2,
+    line: "passphrase = if (createPath) \"\" else ext" +
+      "raWord,",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/vault/WalletSecrets.kt",
+    pattern: 2,
+    line: "mnemonic = phrase,",
+  },
+  {
+    file: "apps/android/app/src/main/java/com/bawa/wallet/vault/WalletSecrets.kt",
+    pattern: 2,
+    line: "passphrase = passphrase,",
+  },
+  {
+    file: "apps/android/app/src/test/java/com/bawa/wallet/ImportedB8bHardeningTest.kt",
+    pattern: 2,
+    line: "mnemonic = \"abandon abandon abandon art\"" +
+      ",",
+  },
+  {
+    file: "apps/android/app/src/test/java/com/bawa/wallet/data/RoomMigrationHarness.kt",
+    pattern: 2,
+    line: "seed: (SupportSQLiteDatabase) -> Unit,",
+  },
+  {
+    file: "apps/android/app/src/test/java/com/bawa/wallet/send/SafetyGatesB17Test.kt",
+    pattern: 5,
+    line: "val phrase = \"legal winner thank year wa" +
+      "ve sausage worth useful legal winner tha" +
+      "nk applle\"",
+  },
+  {
+    file: "apps/android/app/src/test/java/com/bawa/wallet/ui/BugfixB2Test.kt",
+    pattern: 2,
+    line: "\"\"\"{\"mnemonic\":\"$phrase\",\"apiKeys\":{},\"p" +
+      "assphrase\":123}\"\"\"",
+  },
 ];
 
 const displayPath = file => JSON.stringify(file).slice(1, -1);

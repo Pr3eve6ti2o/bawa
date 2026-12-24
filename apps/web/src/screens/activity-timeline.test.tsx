@@ -142,8 +142,22 @@ describe("development activity timeline screen", () => {
       expect(chart).not.toBeNull();
       const text = chart?.textContent ?? "";
       // Y-axis maxima (compact) and the day ticks are HTML now.
-      expect(text).toContain("528");
-      expect(text).toContain("77.7k");
+      // Derive the maxima from the generated data: a large merge
+      // legitimately moves them, and a hard-coded figure goes stale.
+      const maxCommits = Math.max(
+        ...ACTIVITY_TIMELINE.days.map((day) => day.commits),
+      );
+      const maxLines = Math.max(
+        ...ACTIVITY_TIMELINE.days.map(
+          (day) => day.insertions + day.deletions,
+        ),
+      );
+      const compact = (value: number) =>
+        value < 1000
+          ? String(value)
+          : `${value / 1000 >= 100 ? Math.round(value / 1000) : Math.round(value / 100) / 10}k`;
+      expect(text).toContain(compact(maxCommits));
+      expect(text).toContain(compact(maxLines));
       expect(text).toContain("5 Oct");
       expect(text).toContain("4 Dec");
       // Busiest-day + scale notes live in the chart aria-label now.
