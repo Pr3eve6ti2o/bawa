@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   isPassphraseUsed,
+  normalizeMnemonic,
   normalizePassphrase,
   PASSPHRASE_NFKD_MIGRATION_WARNING,
   setPassphraseUsed,
@@ -62,5 +63,28 @@ describe('normalizePassphrase (P1.4)', () => {
     expect(PASSPHRASE_NFKD_MIGRATION_WARNING).toContain('composed-form');
     expect(PASSPHRASE_NFKD_MIGRATION_WARNING).toContain('looks empty');
     expect(PASSPHRASE_NFKD_MIGRATION_WARNING).toContain('not lost');
+  });
+});
+
+describe('normalizeMnemonic', () => {
+  const canonical = `${'abandon '.repeat(11)}about`;
+  it('is a no-op on a canonical English phrase', () => {
+    expect(normalizeMnemonic(canonical)).toBe(canonical);
+  });
+  it('folds ideographic, non-breaking and repeated spaces to one space', () => {
+    expect(normalizeMnemonic(canonical.split(' ').join('\u3000'))).toBe(canonical);
+    expect(normalizeMnemonic(canonical.split(' ').join('\u00a0'))).toBe(canonical);
+    expect(normalizeMnemonic(`  ${canonical.split(' ').join('  ')} `)).toBe(canonical);
+  });
+  it('NFKD-folds fullwidth letters to ASCII', () => {
+    const fullwidth = canonical.replace(/[a-z]/g, (c) =>
+      String.fromCharCode(c.charCodeAt(0) + 0xfee0),
+    );
+    expect(normalizeMnemonic(fullwidth)).toBe(canonical);
+  });
+  it('is idempotent and does not fold case', () => {
+    const once = normalizeMnemonic(canonical.split(' ').join('\u3000'));
+    expect(normalizeMnemonic(once)).toBe(once);
+    expect(normalizeMnemonic('Abandon about')).toBe('Abandon about');
   });
 });

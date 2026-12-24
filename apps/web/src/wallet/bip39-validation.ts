@@ -23,7 +23,7 @@ import {
   validateMnemonic,
 } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
-import { normalizePassphrase } from './passphrase';
+import { normalizeMnemonic, normalizePassphrase } from './passphrase';
 
 // BIP-39 compatibility requires 2048 PBKDF2 rounds; this is not a setting.
 // @scure/bip39 applies this fixed iteration count internally.
@@ -31,7 +31,7 @@ export const BIP39_PBKDF2_ROUNDS = 2048;
 
 export function validateBip39Mnemonic(mnemonic: string): boolean {
   try {
-    return validateMnemonic(mnemonic, wordlist);
+    return validateMnemonic(normalizeMnemonic(mnemonic), wordlist);
   } catch {
     return false;
   }
@@ -42,7 +42,7 @@ export function bip39SeedHex(mnemonic: string, passphrase = ''): string {
     throw new Error('Invalid mnemonic.');
   }
 
-  const seed = mnemonicToSeedSync(mnemonic, normalizePassphrase(passphrase));
+  const seed = mnemonicToSeedSync(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
   return Array.from(seed, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
@@ -106,7 +106,9 @@ export function splitMnemonicAndPassphrase(input: string): SplitMnemonic {
   if (
     (MNEMONIC_WORD_COUNTS as readonly number[]).includes(words.length)
   ) {
-    const candidate = words.map((word) => word.toLowerCase()).join(' ');
+    const candidate = normalizeMnemonic(
+      words.map((word) => word.toLowerCase()).join(' '),
+    );
     if (validateBip39Mnemonic(candidate)) {
       return { mnemonic: candidate, passphrase: '' };
     }
@@ -129,10 +131,12 @@ export function splitMnemonicAndPassphrase(input: string): SplitMnemonic {
   const valid: { count: number; mnemonic: string }[] = [];
   for (const count of counts) {
     if (words.length < count) continue;
-    const candidate = words
-      .slice(0, count)
-      .map((word) => word.toLowerCase())
-      .join(' ');
+    const candidate = normalizeMnemonic(
+      words
+        .slice(0, count)
+        .map((word) => word.toLowerCase())
+        .join(' '),
+    );
     if (validateBip39Mnemonic(candidate)) {
       valid.push({ count, mnemonic: candidate });
     }
