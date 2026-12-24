@@ -2,7 +2,7 @@
 title: Building the Bawa Android wallet
 seoTitle: Build the Bawa Android wallet
 description: Historical Android guide (starter era). The current Bawa Android wallet is the full self-custodial app in apps/android merged 2026-12-24; canonical skill .agents/skills/perfect-android-wallet/SKILL.md, state/stack apps/android/README.md. Sections below describe the replaced watch-only starter and are history, not build instructions.
-last-updated: 2026-12-25
+last-updated: 2026-12-24
 ---
 
 > **Android — 2026-12-24 merge (canonical, supersedes starter text):**

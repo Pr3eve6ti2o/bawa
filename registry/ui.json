@@ -1,7 +1,7 @@
 {
   "registry": "ui",
   "version": 1,
-  "updated": "2026-12-25",
+  "updated": "2026-12-24",
   "entries": [
     {
       "id": "web-01-token-ui",
@@ -121,7 +121,7 @@
       "source": "apps/android (in-repo)",
       "revision": "0.11.0/versionCode 66 (2026-12-24 merge)",
       "licence": "MIT (repo-root LICENSE; third-party notices in THIRD-PARTY-NOTICES)",
-      "reviewed_at": "2026-12-25",
+      "reviewed_at": "2026-12-24",
       "chains": [
         "btc",
         "eth",
