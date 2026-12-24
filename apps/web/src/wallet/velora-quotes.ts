@@ -72,7 +72,9 @@ const VELORA_NATIVE_EVM_ADDRESS =
 export const VELORA_ROUTER_ADDRESS =
   '0x6a000f20005980200259b80c5102003040001068';
 
-/** True only for the pinned Velora router/spender address. */
+/** True only for the pinned Velora address — the router the swap
+ * calls and, separately checked, the approval spender allowed to
+ * spend the token; the fixtures show both roles at this address. */
 export function isPinnedVeloraRouter(address: unknown): address is string {
   return (
     typeof address === 'string' &&

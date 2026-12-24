@@ -2940,12 +2940,12 @@ export function SwapScreen() {
    * 1A-F21: the first quote's `to` is pinned, not provider-trusted.
    * Velora's built transaction must target the price route's own
    * AugustusSwapper (`tokenTransferProxy`) — a buildTx answer that
-   * points anywhere else is refused here. LI.FI has no such second
-   * source in the quote, and no single-address pin is possible: its
-   * docs publish per-chain diamond deployments (most chains
-   * 0x1231DEB6…, Flare and Telos differ), so a hard pin would refuse
-   * honest quotes on the exception chains. The review screen instead
-   * shows the router address (`Router` row) before anything is
+   * points anywhere else is refused here. LI.FI is pinned per chain
+   * (P2.5, wallet/lifi-diamond.ts): the quote parser refuses
+   * execution unless the transaction `to` (router) and the
+   * `approvalAddress` (approval spender), when named, both equal
+   * the published LiFiDiamond for the source chain. The review
+   * screen shows that address (`Router` row) before anything is
    * signed, and the execution-time re-quote pins `to` to the
    * reviewed value.
    */
@@ -4798,8 +4798,8 @@ export function SwapScreen() {
                     still not decoded; that disclosure stays. */}
                 <span className="block text-xs text-muted-foreground">
                   {execState.provider === 'velora'
-                    ? 'Pinned Velora router — Bawa refuses any other router or approval spender.'
-                    : 'Pinned LI.FI diamond for this network — Bawa refuses any other router or approval spender.'}
+                    ? 'Pinned Velora router — the contract the swap calls. The approval spender, the contract allowed to spend your token, is pinned to this same address. Bawa refuses any other router, and separately refuses any other approval spender.'
+                    : 'Pinned LI.FI diamond for this network — the contract the swap calls. The approval spender, the contract allowed to spend your token, is pinned to this same diamond. Bawa refuses any other router, and separately refuses any other approval spender.'}
                 </span>
               </QuoteRow>
               <QuoteRow label="Sends to">
@@ -4838,7 +4838,7 @@ export function SwapScreen() {
               )}
               {execState.allowance.kind === 'short' && (
                 <p>
-                  The router may spend{' '}
+                  The approval spender may spend{' '}
                   {formatDisplayAmount(
                     execState.allowance.allowanceBaseUnits,
                     fromToken.decimals,
@@ -4890,7 +4890,7 @@ export function SwapScreen() {
                   fromToken.decimals,
                   fromToken.symbol,
                 )}{' '}
-                for the router…
+                for the approval spender…
               </p>
               {execState.approvalTxHash !== null && (
                 <p className="break-all">
@@ -4918,7 +4918,7 @@ export function SwapScreen() {
           {execState.status === 'ready' && (
             <>
               <p>
-                Approved — the router may spend exactly{' '}
+                Approved — the approval spender may spend exactly{' '}
                 {formatDisplayAmount(
                   amountBaseUnits ?? '0',
                   fromToken.decimals,

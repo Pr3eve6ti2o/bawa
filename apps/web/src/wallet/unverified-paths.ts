@@ -13,10 +13,13 @@
 // not merely hidden in the UI — and a build opts in explicitly
 // with VITE_ENABLE_UNVERIFIED_PATHS=1 (or =true). Any other value,
 // including unset, blank, '0' and 'false', keeps them off. The
-// pinned Velora route (wallet/velora-quotes.ts) is not gated: its
-// router/spender is pinned in code and enforced on quote, buildTx
-// and approval. LI.FI router pinning is P2.5, a separate step;
-// Relay is quote-only and already needs its proxy env.
+// pinned Velora and LI.FI routes are not gated: Velora's router
+// and approval spender are pinned in code (wallet/velora-quotes.ts)
+// and enforced on quote, buildTx and approval; LI.FI's router and
+// approval spender are pinned to the published LiFiDiamond for the
+// source chain (P2.5, wallet/lifi-diamond.ts, enforced in the quote
+// parser). Calldata is still not decoded on either route. Relay is
+// quote-only and already needs its proxy env.
 //
 // Enforcement lives in the library entry points themselves
 // (fetchGasZipChains/fetchGasZipQuote/buildGasZipDepositTx,
