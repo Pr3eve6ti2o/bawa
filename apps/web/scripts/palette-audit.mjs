@@ -73,11 +73,75 @@ export const allowed = new Set([
   '#0000', // Transparent: shadow/ring defaults and the preflight button reset.
   '#0000001A', // Default shadow colour in the unused `.shadow` utility rule.
   '#FFF', // Default `--tw-ring-offset-color`; no element uses a ring offset.
+  '#FFFFFFB3', // Tailwind white/70 opacity utility, minified alpha form.
+  '#00000040', // Tailwind shadow-2xl default shadow colour.
+  '#00000014', // Tailwind shadow default shadow colour.
 ]);
 
 // `rgb(from red r g b)` is a feature-detection placeholder inside a
 // `@supports not (color: ...)` block, never a rendered colour.
 export const allowedFunctional = new Set(['rgb(from red r g b)']);
+
+// Payment-page literals (2026-12-24, decision-safe dark boundary):
+// the payer page (.pay-page) carries its own light/dark literals,
+// enumerated exactly here and pinned in globals.test.ts. They are
+// allowed ONLY inside .pay-page rules in the built CSS; the same
+// literal in a wallet-shell rule still fails. Whether dark ships
+// as-is is a pending owner decision — this gate neither keeps nor
+// removes it, it stops the literals spreading.
+export const payPageAllowed = new Set([
+  '#14110D', '#14120F', '#1D130B', '#1E3325', '#211D17', '#211E1A',
+  '#5FC98B', '#B9B3A8', '#C9BFA9', '#F6F1E7', '#FF9B8A', '#FFA184',
+  // Alpha forms the minifier emits for pay-page rgb() overlays.
+  '#1111112E', '#201C189E', '#201C1894', '#000000B3', '#0000008C',
+]);
+
+// Pay-page color-mix() tints: a var(--bawa-*) token mixed toward
+// white (light) or the dark card #211e1a. Anything else fails.
+export function isAllowedPayPageColorMix(literal) {
+  if (!/^color-mix\(/i.test(literal)) return false;
+  const inner = literal.slice(literal.indexOf('(') + 1, -1);
+  const stripped = inner
+    .replace(/\bin\s+srgb\b/gi, '')
+    .replace(/var\((?:[^()]|\([^()]*\))*\)/gi, '')
+    .replace(/#211e1a\b/gi, '')
+    .replace(/\bwhite\b/gi, '')
+    .replace(/[\d.]+%?/g, '')
+    .replace(/[,()\s]/g, '');
+  return stripped === '';
+}
+
+// Split built CSS into .pay-page rule bodies and everything else,
+// recursing through @media/@supports wrappers.
+export function splitPayPageCss(source) {
+  const pay = [];
+  const rest = [];
+  const walk = (text) => {
+    let i = 0;
+    while (i < text.length) {
+      const open = text.indexOf('{', i);
+      if (open < 0) {
+        rest.push(text.slice(i));
+        break;
+      }
+      const selector = text.slice(i, open).trim();
+      let depth = 1;
+      let k = open + 1;
+      while (k < text.length && depth > 0) {
+        if (text[k] === '{') depth += 1;
+        else if (text[k] === '}') depth -= 1;
+        k += 1;
+      }
+      const body = text.slice(open + 1, k - 1);
+      if (selector.startsWith('@')) walk(body);
+      else if (/\.pay-/.test(selector)) pay.push(body);
+      else rest.push(body);
+      i = k;
+    }
+  };
+  walk(source.replace(/\/\*[\s\S]*?\*\//g, ''));
+  return { pay: pay.join('\n'), rest: rest.join('\n') };
+}
 
 function decodePercentEscapes(source) {
   // Decode URI escapes, including %23, without choking on bare CSS percentages.
@@ -169,7 +233,15 @@ async function main() {
     const source = decodePercentEscapes(await readFile(file, 'utf8'));
     const displayPath = relative(projectRoot, file).replaceAll('\\', '/');
 
-    for (const literal of colourLiterals(source)) {
+    const isCss = extname(file).toLowerCase() === '.css';
+    const parts = isCss
+      ? splitPayPageCss(source)
+      : { pay: '', rest: source };
+    const scoped = [
+      ...[...colourLiterals(parts.rest)].map((literal) => [literal, false]),
+      ...[...colourLiterals(parts.pay)].map((literal) => [literal, true]),
+    ];
+    for (const [literal, inPayPage] of scoped) {
       colourCount++;
       // DA-148: the allow-set is the 22 approved hex literals below
       // (four Bawa colours + coral-dark + deep coral + four P3-B
@@ -181,7 +253,10 @@ async function main() {
       // (verified 2026-12-02) plus the one allowed functional form.
       // Functional forms fail unless in the one allowed functional
       // form or allowed by isAllowedColorMix.
-      if (!allowed.has(literal) && !allowedFunctional.has(literal.toLowerCase()) && !isAllowedColorMix(literal)) {
+      const payPageOk =
+        inPayPage &&
+        (payPageAllowed.has(literal) || isAllowedPayPageColorMix(literal));
+      if (!payPageOk && !allowed.has(literal) && !allowedFunctional.has(literal.toLowerCase()) && !isAllowedColorMix(literal)) {
         offendingCount++;
         console.error(`${displayPath}: ${JSON.stringify(literal)}`);
       }

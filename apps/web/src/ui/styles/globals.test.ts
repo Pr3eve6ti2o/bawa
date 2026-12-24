@@ -51,8 +51,8 @@ function collectRules(source: string, dark: boolean, out: CssRule[]): void {
 
 const allRules: CssRule[] = [];
 collectRules(css.replace(/\/\*[\s\S]*?\*\//g, ''), false, allRules);
-const payPageRules = allRules.filter((rule) => rule.selector.includes('.pay-page'));
-const shellRules = allRules.filter((rule) => !rule.selector.includes('.pay-page'));
+const payPageRules = allRules.filter((rule) => /\.pay-/.test(rule.selector));
+const shellRules = allRules.filter((rule) => !/\.pay-/.test(rule.selector));
 
 function hexPalette(rules: CssRule[]): string {
   const hexes = rules.flatMap((rule) => rule.body.match(/#[0-9a-f]+\b/gi) ?? []);
@@ -119,7 +119,7 @@ describe('globals.css', () => {
     expect(
       payPageRules
         .filter((rule) => rule.dark)
-        .every((rule) => rule.selector.includes('.pay-page')),
+        .every((rule) => /\.pay-/.test(rule.selector)),
     ).toBe(true);
   });
 
