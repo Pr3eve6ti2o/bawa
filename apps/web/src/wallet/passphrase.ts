@@ -23,3 +23,35 @@ export function setPassphraseUsed(used: boolean): void {
     // never on the unlock path — ignore the write.
   }
 }
+
+/**
+ * BIP-39 requires the passphrase to be NFKD-normalised before seed
+ * derivation (P1.4). Without this, the same passphrase typed in
+ * composed form (café with a single é) and decomposed form (e plus
+ * a combining accent) derives two different wallets in Wallet Core,
+ * while @scure/bip39 (the API-key path) normalises and derives the
+ * standard one — so addresses and the API key disagreed, and a
+ * compliant restore elsewhere showed a different, empty wallet.
+ * Every derivation site and the vault session boundary run the
+ * passphrase through here. Idempotent: normalising twice is a no-op.
+ * The mnemonic itself is not normalised here — that flaw (Japanese
+ * wordlists, ideographic spaces) stays open and is not claimed fixed.
+ */
+export function normalizePassphrase(passphrase: string): string {
+  return passphrase.normalize('NFKD');
+}
+
+/**
+ * Migration warning (owner decision D7), shown where a passphrase is
+ * entered. It must name the composed form: that is the form whose
+ * derived addresses change under NFKD normalisation.
+ */
+export const PASSPHRASE_NFKD_MIGRATION_WARNING =
+  'Passphrases are normalised (NFKD) before use, as BIP-39 requires. ' +
+  'If you created a wallet in an older Bawa with a composed-form ' +
+  'passphrase (for example café typed with a single é character) and ' +
+  'it now looks empty, stop and check before sending anything to the ' +
+  'addresses shown: the older version derived different addresses ' +
+  'from that composed form. Your phrase and passphrase are unchanged ' +
+  'and your funds are not lost — they sit on the addresses the older ' +
+  'version showed.';

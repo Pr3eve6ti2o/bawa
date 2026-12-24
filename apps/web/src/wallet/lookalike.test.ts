@@ -23,6 +23,7 @@ import {
   isDismissedLookalike,
   isDustAmount,
   isLookalike,
+  labelAfterYour,
   readDismissedLookalikes,
   looksLikeAddress,
   recogniseAddress,
@@ -227,6 +228,18 @@ describe('Kenning corpus (17 cases)', () => {
     expect(result.headline).toBe('This is not your Cold wallet');
     expect(result.detail).toBe('Matches 6 + 6 characters, 27 differ.');
   });
+
+  it('own-wallet label reads "your wallet", never "your My wallet"', () => {
+    const result = recogniseAddress(
+      '0x5aaeb6aaaaaaaaaaaaaaaaaaaaaaaaaaaa1beaed',
+      [{ address: COLD_WALLET, kind: 'mine', label: 'My wallet' }],
+      'evm',
+    );
+    expect(result.state).toBe('lookalike');
+    expect(result.headline).toBe('This is not your wallet');
+    expect(labelAfterYour('My wallet')).toBe('wallet');
+    expect(labelAfterYour('Cold wallet')).toBe('Cold wallet');
+  });
 });
 
 // Kenning lookalike.rs unit tests, ported.
@@ -347,6 +360,61 @@ describe('history as a reference (seen)', () => {
     expect(
       recogniseAddress('0x5aaeb6aaaaaaaaaaaaaaaaaaaaaaaaaaaa1beaed', known, 'evm').state,
     ).toBe('lookalike');
+  });
+
+  // P1.2: the poisoning attack plants the lookalike in history with a
+  // dust transfer. Being in history must not silence the warning.
+  it('a dust-planted lookalike in history still warns (P1.2)', () => {
+    const own = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed';
+    const poisoned = '0x5aaeb6aaaaaaaaaaaaaaaaaaaaaaaaaaaa1beaed';
+    const known = buildKnownAddresses([own], [], [poisoned], 'evm');
+    const result = recogniseAddress(poisoned, known, 'evm');
+    expect(result.state).toBe('lookalike');
+    expect(result.lookalike?.known.address).toBe(own);
+  });
+
+  it('a history address resembling another history address warns (D9)', () => {
+    const counterparty = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed';
+    const similar = '0x5aaeb6aaaaaaaaaaaaaaaaaaaaaaaaaaaa1beaed';
+    const known: KnownAddress[] = [
+      { address: counterparty, kind: 'history' },
+      { address: similar, kind: 'history' },
+    ];
+    expect(recogniseAddress(similar, known, 'evm').state).toBe('lookalike');
+  });
+
+  it('trusted exact matches still silence the warning', () => {
+    const own = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed';
+    const contact = '0x5aaeb6aaaaaaaaaaaaaaaaaaaaaaaaaaaa1beaed';
+    const known = buildKnownAddresses(
+      [own],
+      [{ address: contact, label: 'Similar contact' }],
+      [contact],
+      'evm',
+    );
+    expect(recogniseAddress(contact, known, 'evm').state).toBe('contact');
+    expect(recogniseAddress(own, known, 'evm').state).toBe('mine');
+  });
+
+  it('a dismissed lookalike already in history stays dismissed (P1.2)', () => {
+    const own = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed';
+    const poisoned = '0x5aaeb6aaaaaaaaaaaaaaaaaaaaaaaaaaaa1beaed';
+    const known = buildKnownAddresses(
+      [own],
+      [],
+      [poisoned],
+      'evm',
+      new Set([poisoned]),
+    );
+    expect(recogniseAddress(poisoned, known, 'evm').state).toBe('mine');
+  });
+
+  it('a public label already in history keeps its label (P1.2)', () => {
+    const usdt = '0xdAC17F958D2ee523a2206206994597C13D831ec7';
+    const known = buildKnownAddresses([], [], [usdt], 'evm');
+    const result = recogniseAddress(usdt, known, 'evm');
+    expect(result.state).toBe('public');
+    expect(result.label).toBe('USDT');
   });
 });
 

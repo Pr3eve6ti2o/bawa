@@ -222,6 +222,15 @@ import {
 import { lookupTransaction } from '../wallet/tracker';
 import { getAdapterForMode } from '../wallet/adapters';
 import { getSessionPassphrase, withMnemonicAsync } from '../wallet/vault';
+import { isUnknownBroadcastOutcome } from '../wallet/broadcast-outcome';
+import { readAddressBook } from '../wallet/address-book';
+import {
+  buildKnownAddresses,
+  lookalikeFamily,
+  readDismissedLookalikes,
+  recogniseAddress,
+} from '../wallet/lookalike';
+import { LookalikeWarning } from './lookalike-warning';
 import type { ChainId } from '../engine/boundary';
 import { draftStampMatches } from './draft-stamp';
 
@@ -841,18 +850,8 @@ type RefuelExecuteState =
     }
   | { status: 'error'; reason: string };
 
-/** A broadcast failure whose outcome is unknown (Send's rule, same
-    pattern): a timeout, a dropped connection or an aborted request
-    means the deposit may already be on the network — the
-    acknowledgement was lost, not the transaction refused. Those
-    errors never offer a retry: only an independent network check
-    resolves them. Any other rejection is a clear refusal before
-    landing, so the retry re-runs the whole refuel. */
-function isUnknownBroadcastOutcome(reason: string): boolean {
-  return /timed? ?out|took too long|network error|failed to fetch|fetch failed|abort|econnreset|socket hang up/i.test(
-    reason,
-  );
-}
+/* Broadcast-outcome classification: wallet/broadcast-outcome.ts
+   (shared with Send; unknown = check first, never blind retry). */
 
 // Launch-loop-again iter9: the typed amount survives in-app
 // navigation away and back (sessionStorage only, dies with the
@@ -886,7 +885,7 @@ function readSwapDraft(
 }
 
 export function SwapScreen() {
-  const { vaultState, vaultAddresses, addresses, vaultAccount, balances, tokenBalances, devnetEnabled, enabledChains, setChainEnabled, refreshBalances, refreshTokenBalances, receiveIndexForAddress: receiveIndexForAddressRaw } =
+  const { vaultState, vaultAddresses, addresses, vaultAccount, balances, tokenBalances, devnetEnabled, enabledChains, setChainEnabled, refreshBalances, refreshTokenBalances, history, receiveIndexForAddress: receiveIndexForAddressRaw } =
     useWallet();
   // W-03 follow-up: the HD receive index of the address a swap /
   // refuel signs from — 0 for the main address, the discovered index
@@ -1550,6 +1549,30 @@ export function SwapScreen() {
             ? 'Amount exceeds available balance.'
             : null;
   const recipientError = recipientShapeError(toChain, recipient);
+  // Row 2.18: the swap recipient gets the same lookalike check as
+  // Send. Known = own addresses on the destination chain, address
+  // book, history counterparties, dismissed, public labels. A
+  // lookalike recipient blocks quoting until the user uses the known
+  // address or acknowledges this exact recipient.
+  const [lookalikeAcknowledged, setLookalikeAcknowledged] = useState('');
+  const recipientRecognition = recogniseAddress(
+    recipient,
+    buildKnownAddresses(
+      vaultAddresses[toChain] ?? [],
+      readAddressBook()
+        .filter((entry) => entry.chain === toChain)
+        .map((entry) => ({ address: entry.address, label: entry.label })),
+      (history?.[toChain]?.txs ?? [])
+        .map((tx) => tx.counterparty)
+        .filter((address): address is string => address !== null),
+      lookalikeFamily(toChain),
+      readDismissedLookalikes(),
+    ),
+    lookalikeFamily(toChain),
+  );
+  const lookalikeBlocked =
+    recipientRecognition.state === 'lookalike' &&
+    lookalikeAcknowledged !== recipient.trim();
   // S3: the error under the field shows only once the field has
   // been touched — see recipientTouched. The button's reason line
   // still names a missing recipient before that.
@@ -1648,7 +1671,9 @@ export function SwapScreen() {
               ? 'Choose a different token or network'
               : recipientError !== null
                 ? recipientError
-                : null;
+                : lookalikeBlocked
+                  ? 'Check the recipient — lookalike address.'
+                  : null;
   const quoteBusy = quoteState.status === 'loading';
 
   async function handleGetQuote(silent = false): Promise<void> {
@@ -3484,7 +3509,6 @@ export function SwapScreen() {
     try {
       broadcast = await broadcastSigned(fromChain, signed.signedTxHex);
     } catch (error: unknown) {
-      toastHandle.failed();
       const reason =
         error instanceof Error ? error.message : 'Broadcast failed.';
       if (isUnknownBroadcastOutcome(reason)) {
@@ -3511,6 +3535,7 @@ export function SwapScreen() {
       // A clear refusal before landing: no transaction exists on the
       // network. The swap is rebuilt from a fresh quote when the user
       // starts over — nothing here re-sends the refused payload.
+      toastHandle.failed();
       setExecState({
         status: 'error',
         reason:
@@ -4263,6 +4288,12 @@ export function SwapScreen() {
           <Input id="swap-recipient" type="text" value={recipient} onChange={(event) => { setRecipientTouched(true); setRecipient(event.target.value); }} onBlur={() => setRecipientTouched(true)} placeholder={`${toConfig.displayName} address`} autoComplete="off" aria-invalid={showRecipientError} aria-describedby={showRecipientError ? 'swap-recipient-error' : undefined} />
         </div>
         {showRecipientError && (<p id="swap-recipient-error" role="alert" className="text-base text-error">{recipientError}</p>)}
+        <LookalikeWarning
+          recognition={recipientRecognition}
+          acknowledged={!lookalikeBlocked && recipientRecognition.state === 'lookalike'}
+          onUseKnown={(address) => { setRecipientTouched(true); setRecipient(address); }}
+          onAcknowledge={() => setLookalikeAcknowledged(recipient.trim())}
+        />
         {toAddressDefault === '' && (<p className="text-sm text-muted-foreground">{`This wallet has no ${toConfig.displayName} address yet.`}</p>)}
       </div>
 

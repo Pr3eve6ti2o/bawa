@@ -41,11 +41,13 @@ import {
   buildKnownAddresses,
   dismissLookalike,
   findPoisoningDust,
+  labelAfterYour,
   lookalikeFamily,
   looksLikeAddress,
   readDismissedLookalikes,
   recogniseAddress,
 } from '../wallet/lookalike';
+import { isUnknownBroadcastOutcome } from '../wallet/broadcast-outcome';
 import { SIGNING_CHAINS, isEvmTxChain } from '../engine/watch-only-families';
 import {
   DEVNET_BROADCAST_CHAINS,
@@ -461,8 +463,10 @@ export function SendScreen() {
   // history counterparties — plus Kenning's built-in public labels.
   // A lookalike (same start and end as a known address, different
   // middle) is flagged BEFORE the send, with the full-address diff
-  // and the poisoning-dust check from the loaded history. Exact
-  // matches win over lookalike detection, and an address the user
+  // and the poisoning-dust check from the loaded history. Trusted
+  // exact matches (own/book/public) win over lookalike detection; a
+  // history exact match does not (P1.2 — dust plants it there). An
+  // address the user
   // marked "This is mine" is remembered locally. `history` may be
   // absent in older mocked contexts (send.test.tsx) — the optional
   // chain below keeps those renders working with an empty history.
@@ -2427,21 +2431,8 @@ export function SendScreen() {
     }
   }
 
-  // Send-fix Lane D: whether a broadcast failure leaves the outcome
-  // unknown. A timeout, a dropped connection or an aborted request
-  // means the transaction may already be on the network — the
-  // acknowledgement was lost, not the transaction refused. Those
-  // errors never offer a retry: only an independent network check
-  // resolves them (see markBroadcastUnknown). Any other rejection —
-  // insufficient funds, a bad nonce, an invalid transaction — is a
-  // clear refusal before landing: nothing was sent, so the retry
-  // re-runs the whole send with live fees instead of replaying the
-  // refused payload, whose fee or amount was wrong.
-  function isUnknownBroadcastOutcome(reason: string): boolean {
-    return /timed? ?out|took too long|network error|failed to fetch|fetch failed|abort|econnreset|socket hang up/i.test(
-      reason,
-    );
-  }
+  // Broadcast-outcome classification: wallet/broadcast-outcome.ts
+  // (shared with Swap; unknown = check first, never blind retry).
 
   // Send-flow fix: the lifecycle toast's dismiss helper — used when
   // the broadcast ends without a submitted hash (an unsupported
@@ -3674,7 +3665,11 @@ export function SendScreen() {
                   </p>
                   <p className="break-all">
                     <span className="font-sans text-muted-foreground">
-                      Your {recognition.lookalike.known.label ?? 'known address'}:{' '}
+                      Your{' '}
+                      {labelAfterYour(
+                        recognition.lookalike.known.label ?? 'known address',
+                      )}
+                      :{' '}
                     </span>
                     {recognition.lookalike.knownSpans.map((span, index) => (
                       <span

@@ -324,7 +324,7 @@ export function SecuritySettingsScreen() {
       setDeleteArmed(false);
       setDeleteConfirmText("");
       setDeleteSuccess(
-        "Vault deleted. Your phrase can still restore it.",
+        "Vault deleted, with imported keys, payment pages and address book. Your phrase can still restore the phrase wallet.",
       );
     } catch {
       setDeleteArmed(false);
@@ -480,7 +480,9 @@ export function SecuritySettingsScreen() {
                   Delete wallet
                 </p>
                 <p className="text-sm leading-5 text-muted-foreground">
-                  Removes wallet from this device; phrase can restore it.
+                  Removes wallet from this device, including imported
+                  keys, saved payment pages and the address book. The
+                  phrase restores the phrase wallet only.
                   {vaultState === 'locked'
                     ? ' Works while locked — you need the recovery phrase to restore it.'
                     : ''}

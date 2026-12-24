@@ -9,7 +9,11 @@ import {
 import { Input } from "../ui/components/input";
 import { Label } from "../ui/components/label";
 import { BawaIcon } from "../ui/components/icons";
-import { useCapsLockWarning } from "../ui/components/patterns";
+import {
+  Disclosure,
+  useCapsLockWarning,
+} from "../ui/components/patterns";
+import { PASSPHRASE_NFKD_MIGRATION_WARNING } from "../wallet/passphrase";
 import { useHideOnLeave } from "../ui/components/use-hide-on-leave";
 import {
   humanReasonMessage,
@@ -142,6 +146,24 @@ function UnlockError({ message }: { message: string }) {
     >
       {message}
     </p>
+  );
+}
+
+// P1 residual (D7): the NFKD composed-form migration warning create
+// and import already show, in the same collapsed Advanced disclosure,
+// so unlock stays a single password option. Same wording verbatim
+// (PASSPHRASE_NFKD_MIGRATION_WARNING): a composed-form passphrase
+// wallet from an older Bawa can look empty after unlocking, and the
+// warning says the funds are not lost before anything is sent to the
+// addresses shown.
+function PassphraseMigrationNote() {
+  return (
+    <Disclosure title="Advanced">
+      <p className="text-sm leading-5 text-muted-foreground">
+        BIP-39 passphrase (25th word).{' '}
+        {PASSPHRASE_NFKD_MIGRATION_WARNING}
+      </p>
+    </Disclosure>
   );
 }
 
@@ -284,6 +306,8 @@ export function LockScreen() {
               >
                 {error !== null && <UnlockError message={error} />}
 
+                <PassphraseMigrationNote />
+
                 <Button
                   type="submit"
                   variant="primary"
@@ -385,6 +409,8 @@ export function LockScreen() {
                   </p>
                 )}
                 {error !== null && <UnlockError message={error} />}
+
+                <PassphraseMigrationNote />
 
                 <Button
                   type="submit"

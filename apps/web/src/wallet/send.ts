@@ -23,6 +23,7 @@ import {
   solSystemTransferInstruction,
   type SolInstruction,
 } from './solana-tx';
+import { normalizePassphrase } from './passphrase';
 import { bytesToHex, keccak256, parseTransaction, recoverAddress, serializeTransaction, sha256 } from 'viem';
 import { loadCore } from '../engine/boundary';
 import type { ChainId } from '../engine/boundary';
@@ -3158,7 +3159,7 @@ export async function signTonOffline(
   let wallet: ReturnType<typeof core.HDWallet.createWithMnemonic> | null =
     null;
   try {
-    wallet = core.HDWallet.createWithMnemonic(mnemonic, passphrase);
+    wallet = core.HDWallet.createWithMnemonic(mnemonic, normalizePassphrase(passphrase));
     if (!wallet) throw new Error('Unable to restore wallet.');
     const key = requireWalletCore(
       wallet.getKey(core.CoinType.ton, pathFor('ton', account, addressIndex)),
@@ -4762,7 +4763,7 @@ export async function signJettonOffline(
   let wallet: ReturnType<typeof core.HDWallet.createWithMnemonic> | null =
     null;
   try {
-    wallet = core.HDWallet.createWithMnemonic(mnemonic, passphrase);
+    wallet = core.HDWallet.createWithMnemonic(mnemonic, normalizePassphrase(passphrase));
     if (!wallet) throw new Error('Unable to restore wallet.');
     const key = requireWalletCore(
       wallet.getKey(core.CoinType.ton, pathFor('ton', account, addressIndex)),
