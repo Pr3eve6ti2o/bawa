@@ -2,7 +2,7 @@
 
 The deliverable APK is expected to be byte-identical across
 clean rebuilds of the same tree. This was first observed in
-DEEP-LEVEL Job 1/5; `scripts/reproduce-compare.sh` makes it
+DEEP-LEVEL Job 1/5; `apps/android/scripts/reproduce-compare.sh` makes it
 a check instead of a memory.
 
 ## The check
@@ -19,7 +19,7 @@ investigate before delivering.
 ## What makes it reproducible here
 
 - One pinned signing keystore (`keystore/bawa-debug.keystore`,
-  certificate SHA-256 `6a4801327f4d2a17a2fdf628da9b114621d786d7ec959cd298ad73b39fc70329…`, attested by `scripts/verify.sh`)
+  certificate SHA-256 `6a4801327f4d2a17a2fdf628da9b114621d786d7ec959cd298ad73b39fc70329…`, attested by `apps/android/scripts/verify.sh`)
   — no per-machine debug key.
 - AGP ABI splits produce the deliverable; the hand-slim
   recipe that recompressed `resources.arsc` was retired in

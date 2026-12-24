@@ -1,12 +1,12 @@
 # Accessibility review
 
-> **Scope note (2026-12-01, Phase 4 Lane 4E):** this review is a Phase 9 snapshot of the Phases 6–7 checkout and carries no date; the scope figures below are stale in places (see the corrections in place) — the tree now has 39 files under `apps/web/src/ui/` (33 under `ui/components/` + 6 support files), on-device derivation is bound (Step 6, CoreAddressDeriver, `f0a85aa`) and `QrCodeImage` is used (`PortfolioScreens.kt:833`).
+> **Scope note (2026-12-01, Phase 4 Lane 4E):** this review is a Phase 9 snapshot of the Phases 6–7 checkout and carries no date; the scope figures below are stale in places (see the corrections in place) — the tree now has 39 files under `apps/web/src/ui/` (33 under `ui/components/` + 6 support files), on-device derivation is bound (Step 6, CoreAddressDeriver, `f0a85aa`) and `QrCodeImage` is used (PortfolioScreens.kt:833 (starter-era, removed 2026-12-24)).
 
 ## Who this review is for
 
 This review is for a reader who needs the accessibility position of the two starters — what is strong, what is missing, what states are required, and what is recommended. After reading it you will be able to state the web findings and the Android findings (strengths and gaps for each), the required states, and the recommendations — and the evidence limit that bounds every claim.
 
-**Scope note (2026-12-01, Phase 4 Lane 4E).** This review is a Phase 9 snapshot of the Phases 6–7 checkout and carries no date; the scope figures below are stale in places (see the corrections in place) — the tree now has 39 files under `apps/web/src/ui/` (33 under `ui/components/` + 6 support files), on-device derivation is bound (Step 6, CoreAddressDeriver, `f0a85aa`) and `QrCodeImage` is used (`PortfolioScreens.kt:833`).
+**Scope note (2026-12-01, Phase 4 Lane 4E).** This review is a Phase 9 snapshot of the Phases 6–7 checkout and carries no date; the scope figures below are stale in places (see the corrections in place) — the tree now has 39 files under `apps/web/src/ui/` (33 under `ui/components/` + 6 support files), on-device derivation is bound (Step 6, CoreAddressDeriver, `f0a85aa`) and `QrCodeImage` is used (PortfolioScreens.kt:833 (starter-era, removed 2026-12-24)).
 
 **Evidence limit.** This document assesses the supplied descriptions of the code. The checkout was not inspected. Component-level observations can be recorded, but an independently verified screen-by-screen review and state mapping cannot be claimed. The following checks were not carried out: no screen-reader run on either platform; no keyboard-only run; no automated axe or Lighthouse run; no colour-contrast measurement. Neither starter has automated accessibility tests. This is a limited review, not a test report or a claim of WCAG 2.2 AA conformance.
 
@@ -73,7 +73,7 @@ In this section you will find the Android findings — strengths and gaps.
 
 - No TalkBack run was performed. Traversal order, accessible names, back navigation and changing-state announcements remain unchecked.
 - No `contentDescription` audit was performed. Several `Image`/`Icon` usages may lack useful descriptions. Each needs classification: an omitted description can be correct for decoration, but not for meaningful content without another accessible label.
-- The bare placeholder text `QR` gives no further explanation or useful alternative. (Correction 2026-12-01, Phase 4 Lane 4E: on-device derivation IS bound — Step 6, CoreAddressDeriver, `f0a85aa` — and `QrCodeImage` IS used: `PortfolioScreens.kt:833` renders `QrCodeImage(addressResult.address, size = 200)` from a derived address. The 'no address on-device, no generated QR' gap no longer describes the tree.)
+- The bare placeholder text `QR` gives no further explanation or useful alternative. (Correction 2026-12-01, Phase 4 Lane 4E: on-device derivation IS bound — Step 6, CoreAddressDeriver, `f0a85aa` — and `QrCodeImage` IS used: PortfolioScreens.kt:833 (starter-era, removed 2026-12-24) renders `QrCodeImage(addressResult.address, size = 200)` from a derived address. The 'no address on-device, no generated QR' gap no longer describes the tree.)
 - No large-text or font-scaling check was performed. Clipping, truncation, wrapping and access to actions at larger system text sizes remain unchecked.
 
 

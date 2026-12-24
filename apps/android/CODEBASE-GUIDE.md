@@ -30,7 +30,7 @@ only). Current proof as of 17 Dec: APK
 hash-verified local = the build machine (manifest 1,214 files,
 `continuation/batch10-manifest.sha256`); unit forced XML tally
 **2,982/2,982** (expected stated in `continuation/LEDGER.md`
-before the run, hit exactly); `scripts/verify.sh` GATE PASSED
+before the run, hit exactly); `apps/android/scripts/verify.sh` GATE PASSED
 (frozen four byte-identical, secret scan, SA-01 gate, lint);
 install upgrade 0.10.15/code37 → 0.10.16/code38 Success, pid
 alive, logcat FATAL 0; Maestro all-nav + More→NFTs→Back→More
@@ -207,7 +207,7 @@ No git repo — ledgers are the checkpoint trail. Every programme:
 plan before code, ledger updated item-by-item with timestamps,
 before/after captures, one consolidated report, APK archived by
 hash. Branch records in `branches/` indexed by `POINTERS.md`.
-Frozen four hash-pinned in `scripts/verify.sh` stage 0 — touching
+Frozen four hash-pinned in `apps/android/scripts/verify.sh` stage 0 — touching
 one is a STOP. Backup: complete hash-verified workspace snapshot on
 the VM after every major programme; local tree is source of truth.
 
@@ -229,7 +229,7 @@ stays reference-only. Ledger: `astra/LEDGER.md`.
 
 **WalletConnect: removed from the app** at Bawa's direction —
 29 files deleted (`wc/` package, WalletConnect screen,
-`WcSimulationPolicy`, their tests, `scripts/wc-dapp-peer.mjs`),
+`WcSimulationPolicy`, their tests, scripts/wc-dapp-peer.mjs (historical, not in tree)),
 98 files edited, deps (`com.walletconnect` 1.35.2 `android-core` +
 `web3wallet`) dropped from catalog + build. Browser = link-only
 directory (`discover/`); Scan refuses `wc:`/`WC:` by name; stored
@@ -2913,7 +2913,7 @@ alignment synthesis, people index. Files: `AGENTS.md`, `SPEC.md`,
 ledgers (deep-level, upstream-data, recheck, bugfix-ui, study,
 makeover2–6 heads), `makeover5/REPORT.md`, `makeover6/LEDGER.md`,
 `app/libs/PROVENANCE.md` + `ICON-PROVENANCE.md`,
-`gradle/libs.versions.toml`, `scripts/verify.sh`,
+`gradle/libs.versions.toml`, `apps/android/scripts/verify.sh`,
 `version.properties`, and a full walk of `app/src` package layout.
 Superseded decisions recorded in the skill: mascot-face logo →
 drawn owl (then cream-keyline/safe-zone/monochrome fix, flat-bottom

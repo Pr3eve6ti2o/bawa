@@ -73,7 +73,7 @@ hash-verified local = the build machine (manifest 1,214 files,
 `continuation/batch10-manifest.sha256`). Unit forced XML tally
 **2,982/2,982**, 0 failures/errors/skipped (expected stated in
 `continuation/LEDGER.md` before the run, hit exactly);
-`scripts/verify.sh` GATE PASSED (frozen four byte-identical,
+`apps/android/scripts/verify.sh` GATE PASSED (frozen four byte-identical,
 secret scan, SA-01 gate, lint); install upgrade
 0.10.15/code37 → 0.10.16/code38 Success, pid alive, logcat
 FATAL 0; Maestro all-nav + More→NFTs→Back→More PASS
@@ -787,7 +787,7 @@ setup banner, connect handoff copy); Scan `wc:` handling routing
 the URI to pairing instead of refusing it. Proof requirement
 before claiming it works: a **live relay round-trip** against a
 real dapp peer using the owner's own projectId (scripted peer was
-`scripts/wc-dapp-peer.mjs`, deleted with the feature — recreate
+scripts/wc-dapp-peer.mjs (historical, not in tree), deleted with the feature — recreate
 it); unit/instrumented fixtures alone never proved the relay.
 
 **Safety gates that must never weaken:** first-time warnings,
@@ -1016,7 +1016,7 @@ tolerated it. Per-machine debug certs cause
 Release signing is the owner's alone; never handle it. Builds are
 reproducible (two clean builds byte-identical) — keep them so.
 
-**Verify gate (`scripts/verify.sh`, fail-fast, no delivery without
+**Verify gate (`apps/android/scripts/verify.sh`, fail-fast, no delivery without
 it):** stage 0 source guards (frozen-four hashes, no-Upstream-endpoint
 grep, registry pin) → 1 secret scan (self-test first: a scanner that
 hasn't caught a planted secret isn't trusted) → 2 unit tests →
@@ -1926,7 +1926,7 @@ Unit 3,079 → 3,201 by batch 11; batch 12 fault/monkey/skill deepen.
   holdings highest-first; Send/Receive/Swap act on the tapped
   chain. Incomplete member reads label the total partial, never
   silently sum a subset. Registry digest is pinned in
-  `scripts/verify.sh` stage 0 — re-pin in the same batch as any
+  `apps/android/scripts/verify.sh` stage 0 — re-pin in the same batch as any
   registry edit or the gate stops every later delivery.
 - **NFT parallel legs / slug discovery / Solana:** indexer legs
   (Blockscout/OpenSea/Routescan; Solana DAS + Magic Eden) race
