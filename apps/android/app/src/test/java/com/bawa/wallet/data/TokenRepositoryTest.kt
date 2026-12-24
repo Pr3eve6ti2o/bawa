@@ -23,8 +23,8 @@ class TokenRepositoryTest {
     fun exportCountsMatchStep1() {
         val repo = tokens()
         assertEquals(1, repo.version)
-        assertEquals(22, repo.allTokens.size)
-        assertEquals(10, repo.allTokens.map { it.chain }.toSet().size)
+        assertEquals(23, repo.allTokens.size)
+        assertEquals(11, repo.allTokens.map { it.chain }.toSet().size)
         assertEquals(false, repo.sourceDirty)
     }
 

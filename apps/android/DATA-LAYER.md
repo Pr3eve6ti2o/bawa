@@ -4,19 +4,15 @@ Step 3 of the Android programme (PROGRAMME.md in the sandbox workspace):
 chain registry, RPCs, token lists, prices, icons, balances, history —
 wired from the Step 1 JSON export. Hands-on, 0 Sol calls.
 
-> **The bundled registry copy is stale (checked 2026-12-24).** The app
-> reads `app/src/main/assets/registry/`, generated 2026-12-03
-> (sourceCommit `c4302cc1`): 87 chains, 4 testnets, 174 RPC endpoints,
-> 22 tokens. The canonical export at `registry/` was regenerated
-> 2026-12-17 (sourceCommit `19dbdd77`): 95 chains, 56 testnets, 191 RPC
-> endpoints, 23 tokens. So the Android starter does not list the 8
-> chains added 2026-12-09, 52 of the testnets, or the newest token,
-> and 8 chain logos are missing with them. Every 87-chain count in
-> this file describes the bundled copy the app actually ships, not
-> the current web registry. Refreshing the copy is the procedure
-> under "Regenerating the bundled copies" below; it changes bundled
-> data and needs the Android unit tests re-run, so it is not done by
-> a docs change.
+> **The bundled registry copy was synced on 2026-12-24.** The app
+> reads `app/src/main/assets/registry/`, a verbatim copy of the
+> canonical export at `registry/` (sourceCommit `e6636140`): 95
+> chains, 56 testnets, 191 RPC endpoints, 23 tokens, with 95 chain
+> logos. Before that sync the bundled copy was the 2026-12-03 export
+> (87 chains, 4 testnets, 174 RPC endpoints, 22 tokens); dated
+> records below that still say 87 describe that older bundle.
+> Refreshing the copy is the procedure under "Regenerating the
+> bundled copies" below.
 
 ## What was built
 
@@ -24,11 +20,11 @@ wired from the Step 1 JSON export. Hands-on, 0 Sol calls.
   - `RegistryModels.kt` — `@Serializable` models mirroring the export
     schema (`registry/schemas/*.schema.json`). Nullability was measured
     from the export, not guessed.
-  - `ChainRegistry.kt` — loads `chains.json`: 87 mainnet chains, 4
-    testnets, 174 live-verified RPC endpoints. Lookups by chain id,
+  - `ChainRegistry.kt` — loads `chains.json`: 95 mainnet chains, 56
+    testnets, 191 RPC endpoints. Lookups by chain id,
     explorer transaction URLs from the recorded patterns.
-  - `TokenRepository.kt` — loads `tokens.json`: 22 curated tokens on
-    10 chains, keyed by contract address.
+  - `TokenRepository.kt` — loads `tokens.json`: 23 curated tokens on
+    11 chains, keyed by contract address.
   - `BalanceRepository.kt` / `HistoryRepository.kt` — the contracts
     Step 5 implemented (`LiveBalanceRepository.kt`,
     `LiveHistoryRepository.kt`, Lane B `66f1708`), plus the honest
@@ -40,9 +36,9 @@ wired from the Step 1 JSON export. Hands-on, 0 Sol calls.
     `CHAIN_LOGOS` / `TOKEN_LOGOS` (`apps/web/src/screens/token-logo.tsx`).
     Unmapped ids return null so the UI falls back to the letter disc.
 - `app/src/main/assets/registry/` — verbatim copies of
-  `registry/chains.json` + `tokens.json` (sourceCommit c4302cc1,
-  sourceDirty false). The app reads these at runtime.
-- `app/src/main/assets/icons/chains/` (87 .webp) +
+  `registry/chains.json` + `tokens.json` (sourceCommit e6636140,
+  sourceDirty false; synced 2026-12-24). The app reads these at runtime.
+- `app/src/main/assets/icons/chains/` (95 .webp) +
   `icons/tokens/` (8 .webp) — verbatim copies of the web's canonical
   logos (`apps/web/src/assets/chains|tokens/*.webp`). Provenance is
   mixed, not all Trust Wallet Assets MIT: 28 of the web chain logos
@@ -56,7 +52,7 @@ wired from the Step 1 JSON export. Hands-on, 0 Sol calls.
   tests still construct it with no arguments) and exposes the chains
   and testnets as state. `MainActivity` builds them from the app
   assets; a failed load falls back to an empty registry, never a crash.
-- `NetworkSelectionScreen` lists all 87 mainnet chains + 4 testnets
+- `NetworkSelectionScreen` lists all 95 mainnet chains + 56 testnets
   from the registry (logo, name, symbol, RPC count). The hardcoded
   3-testnet list and the "mainnet out of scope" cards are gone —
   mainnet is the programme default (owner-approved "all", 2026-11-27).
@@ -98,4 +94,5 @@ cd apps/android && ./gradlew testDebugUnitTest   # drift test fails if a copy dr
 
 - New Kotlin files: 7 (`data/`) + 1 composable addition
 - New unit-test files: 5
-- Bundled assets: 2 JSON + 95 .webp
+- Bundled assets: 2 JSON + 103 .webp (95 chain + 8 token logos;
+  was 95 .webp in the Step 3 bundle)

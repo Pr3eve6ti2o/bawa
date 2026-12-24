@@ -42,10 +42,10 @@ class RegistryParsingTest {
     fun exportCountsMatchStep1() {
         val registry = registry()
         assertEquals(1, registry.version)
-        assertEquals(87, registry.allChains.size)
-        assertEquals(4, registry.testnets.size)
-        assertEquals(174, registry.allChains.sumOf { it.rpcEndpoints.size })
-        assertEquals(87, registry.allChains.map { it.id }.toSet().size)
+        assertEquals(95, registry.allChains.size)
+        assertEquals(56, registry.testnets.size)
+        assertEquals(191, registry.allChains.sumOf { it.rpcEndpoints.size })
+        assertEquals(95, registry.allChains.map { it.id }.toSet().size)
     }
 
     // 1D-F21: a duplicate chain id used to be silently dropped by

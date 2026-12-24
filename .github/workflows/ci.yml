@@ -601,8 +601,7 @@ jobs:
         # dies after license acceptance. v4 dropped it.
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # setup-android@v4.0.4
         with:
-          api-level: 35
-          build-tools: 35.0.0
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Run quality gates
         run: node scripts/quality-gates.mjs --skip-android
@@ -629,8 +628,7 @@ jobs:
         # `tools` package no longer exists.
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # setup-android@v4.0.4
         with:
-          api-level: 35
-          build-tools: 35.0.0
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Android unit tests
         working-directory: apps/android

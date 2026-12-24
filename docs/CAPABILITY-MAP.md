@@ -1,9 +1,12 @@
 # Bawa capability map
 
-> **Current state (2026-12-16):** 95 chains supported, 94 balance-verified,
-> 34 history-verified, 33 payable, 69 offline-signing chains, EVM Send
-> broadcast plus STON.fi TON swap broadcast, 56 devnet chains, registry
-> export 95 chains / 191 RPC endpoints / 56 testnets / 23 tokens,
+> **Current state (2026-12-24):** 95 chains supported, 94 balance-verified,
+> 34 history-verified, 33 payable, 69 offline-signing chains, Send
+> broadcast on the 65 EVM chains plus STON.fi TON swap broadcast, 56
+> devnet chains, registry export 95 chains / 191 RPC endpoints / 56
+> testnets / 23 tokens, and the Android bundled copy synced to the same
+> export on 2026-12-24. Of the 33 payable chains, 23 also sign and
+> broadcast; that 23 is a payable subset, not the Send total,
 > pre-send simulation verified 17/22. Counts are as declared in the
 > registry/code, not live-verified per chain. The root README states the
 > same counts; the tables below are the per-chain, per-operation record
