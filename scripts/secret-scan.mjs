@@ -267,14 +267,23 @@ export const secretPatterns = [
   // colon is a ternary, e.g. wallet.mnemonic : "", not an
   // assignment).
   // The separator cannot be part of == (lookahead), so comparisons
-  // do not flag. Deliberately NOT covered: generic credential words
+  // do not flag. Branch B splits on the separator: with ':' the value
+  // may be a type annotation (mnemonic: string, seed: Uint8Array,
+  // mnemonicWords: List<String>, passphrase: String?, a union with
+  // undefined/null, an array/generic form, or such a type with a
+  // trivial default = false/true/null/undefined/0/''), which carries
+  // no secret and must not flag in any file; a curated type-name list
+  // keeps constants such as mnemonic: FIFTEEN flagged, and a type
+  // followed by a non-trivial literal (mnemonic: string = '...')
+  // still flags. With '=' every value flags as before.
+  // Type-annotation lines therefore need no allowlist entries. Deliberately NOT covered: generic credential words
   // (password, api_key, token, bare secret) — the gate's contract is
   // wallet seed material, and those words appear legitimately in
   // tests and docs. Multiline values (key on one line, value on the
   // next) and indirect references (const mnemonic = getMnemonic())
   // are not detected: the gate is line-based and literal-based.
   new RegExp(
-    String.raw`^\s*(?:(?:export|const|let|var)\s+){1,2}(${seedKeyAlternatives})\s*[:=](?!=)\s*["'\x60\[]|^\s*(${seedKeyAlternatives})\s*[:=](?!=)\s*\S+|\.(${seedKeyAlternatives})\s*=(?!=)\s*["'\x60\[]|(?:^|\{|,)\s*["']?(${seedKeyAlternatives})["']?\s*:\s*["'\x60\[]`,
+    String.raw`^\s*(?:(?:export|const|let|var)\s+){1,2}(${seedKeyAlternatives})\s*[:=](?!=)\s*["'\x60\[]|^\s*(${seedKeyAlternatives})\s*:(?!=)\s*(?!(?:readonly\s+)?(?:string|String|number|Number|boolean|Boolean|bigint|Uint8Array|Uint16Array|Uint32Array|Int8Array|Int16Array|Int32Array|ArrayBuffer|Buffer|ByteString|List|Array|ReadonlyArray|Set|Map)(?:\s*<[^<>]*(?:<[^<>]*>[^<>]*)*>)?(?:\s*\[\])*(?:\s*\|\s*(?:undefined|null|(?:string|String|number|Number|boolean|Boolean|bigint|Uint8Array|Uint16Array|Uint32Array|Int8Array|Int16Array|Int32Array|ArrayBuffer|Buffer|ByteString|List|Array|ReadonlyArray|Set|Map)(?:\s*\[\])*))*\??\s*(?:[,;)\]}]|$|=(?!=)\s*(?:false|true|null|undefined|0|''|\"\")\s*(?:[,;)\]}]|$)))\S+|^\s*(${seedKeyAlternatives})\s*=(?!=)\s*\S+|\.(${seedKeyAlternatives})\s*=(?!=)\s*["'\x60\[]|(?:^|\{|,)\s*["']?(${seedKeyAlternatives})["']?\s*:\s*["'\x60\[]`,
     "i",
   ),
   // T43 c3b §2 / r2a Fix 5: PEM private-key blocks. The header alone
@@ -761,11 +770,6 @@ export const secretAllowlist = [
     line: 'privateKey: draft,',
   },
   {
-    file: 'apps/web/src/wallet/private-key-import.ts',
-    pattern: 2,
-    line: 'privateKey: string;',
-  },
-  {
     file: 'apps/web/src/wallet/private-key-import.test.ts',
     pattern: 2,
     line: 'privateKey: TEST_KEY,',
@@ -845,19 +849,6 @@ export const secretAllowlist = [
   // Lane 1D (2026-12-01): the gate failed at 843f0948 on three false
   // positives, all pattern 2 branch B/D. Each line is reviewed below;
   // any other line text in these files still fails the gate.
-  // CoreWalletEngine.kt — Kotlin parameter declarations, not
-  // assignments: the parameter names spell seed material, the values
-  // are types (List<String>, String).
-  {
-    file: 'apps/android/core/src/main/java/com/bawa/wallet/core/CoreWalletEngine.kt',
-    pattern: 2,
-    line: 'mnemonicWords: List<String>,',
-  },
-  {
-    file: 'apps/android/core/src/main/java/com/bawa/wallet/core/CoreWalletEngine.kt',
-    pattern: 2,
-    line: 'passphrase: String,',
-  },
   // apps/web/package-lock.json — an npm dependency name and version,
   // not a secret. Matched by package name (linePrefix), not the exact
   // versioned line: the exact-line entry re-broke the gate on every
@@ -914,27 +905,6 @@ export const secretAllowlist = [
     file: 'apps/web/src/engine/starknet-derive.ts',
     pattern: 2,
     line: 'privateKey: bigIntToBytes(childPrivate, 32),',
-  },
-  {
-    file: 'apps/web/src/engine/starknet-derive.ts',
-    pattern: 2,
-    line: 'seed: Uint8Array,',
-  },
-  // S5 (UI/UX next-phase, 2026-12-02): TypeScript type annotation — a
-  // function parameter whose name spells seed material; the value is
-  // the type Uint8Array, not a secret. Same false-positive class as
-  // starknet-derive.ts above.
-  // apps/web/src/wallet/api-key.ts (pattern 2)
-  {
-    file: 'apps/web/src/wallet/api-key.ts',
-    pattern: 2,
-    line: 'seed: Uint8Array,',
-  },
-  // apps/web/src/screens/send.tsx (pattern 2)
-  {
-    file: 'apps/web/src/screens/send.tsx',
-    pattern: 2,
-    line: 'mnemonic: string,',
   },
   // apps/web/src/wallet/address-detection.test.ts (pattern 2)
   {
@@ -1129,16 +1099,6 @@ export const secretAllowlist = [
   {
     file: 'apps/web/src/wallet/bip39-validation.ts',
     pattern: 2,
-    line: 'mnemonic: string;',
-  },
-  {
-    file: 'apps/web/src/wallet/bip39-validation.ts',
-    pattern: 2,
-    line: 'passphrase: string;',
-  },
-  {
-    file: 'apps/web/src/wallet/bip39-validation.ts',
-    pattern: 2,
     line: 'passphrase: words.slice(count).join(\' \'),',
   },
   {
@@ -1208,11 +1168,6 @@ export const secretAllowlist = [
     pattern: 2,
     line: 'mnemonic: \'zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo vote\',',
   },
-  {
-    file: 'apps/web/src/wallet/bip39-vectors.test.ts',
-    pattern: 2,
-    line: 'mnemonic: string;',
-  },
   // apps/web/src/wallet/bip39-vectors.test.ts (pattern 4)
   {
     file: 'apps/web/src/wallet/bip39-vectors.test.ts',
@@ -1274,17 +1229,7 @@ export const secretAllowlist = [
   {
     file: 'apps/web/src/wallet/core.ts',
     pattern: 2,
-    line: 'mnemonic: string,',
-  },
-  {
-    file: 'apps/web/src/wallet/core.ts',
-    pattern: 2,
     line: 'passphrase = \'\',',
-  },
-  {
-    file: 'apps/web/src/wallet/core.ts',
-    pattern: 2,
-    line: 'passphrase: string,',
   },
   // apps/web/src/wallet/send.test.ts (pattern 2)
   {
@@ -1298,16 +1243,6 @@ export const secretAllowlist = [
     line: 'const passphrase = \'TREZOR\';',
   },
   // apps/web/src/wallet/send.ts (pattern 2)
-  {
-    file: 'apps/web/src/wallet/send.ts',
-    pattern: 2,
-    line: 'mnemonic: string,',
-  },
-  {
-    file: 'apps/web/src/wallet/send.ts',
-    pattern: 2,
-    line: 'passphrase: string,',
-  },
   {
     file: 'apps/web/src/wallet/send.ts',
     pattern: 2,
@@ -1338,24 +1273,9 @@ export const secretAllowlist = [
   {
     file: 'apps/web/src/wallet/stonfi-signing.ts',
     pattern: 2,
-    line: 'mnemonic: string,',
-  },
-  {
-    file: 'apps/web/src/wallet/stonfi-signing.ts',
-    pattern: 2,
-    line: 'passphrase: string,',
-  },
-  {
-    file: 'apps/web/src/wallet/stonfi-signing.ts',
-    pattern: 2,
     line: 'privateKey: seed,',
   },
   // apps/web/src/wallet/vault.ts (pattern 2)
-  {
-    file: 'apps/web/src/wallet/vault.ts',
-    pattern: 2,
-    line: 'mnemonic: string,',
-  },
   {
     file: 'apps/web/src/wallet/vault.ts',
     pattern: 2,
@@ -1377,39 +1297,6 @@ export const secretAllowlist = [
     file: 'tests/mainnet-derivation-vectors.test.mjs',
     pattern: 2,
     line: 'privateKey = wallet.getKey(core.CoinType.bitcoin, "m/44\'/0\'/0\'/0/0");',
-  },
-  // Fix-audit-3 merge (2026-12-03): PayloadBinding signing-input
-  // projection parameter (pattern 2 branch B flags any privateKey:
-  // line). A type declaration, never a literal secret; a different
-  // line text in these files still fails the gate.
-  {
-    file: 'apps/android/core/src/main/java/com/bawa/wallet/core/PayloadBinding.kt',
-    pattern: 2,
-    line: 'privateKey: ByteString,',
-  },
-  {
-    file: 'apps/android/core/src/test/java/com/bawa/wallet/core/PayloadBindingTest.kt',
-    pattern: 2,
-    line: 'privateKey: Boolean = false,',
-  },
-  // Lane A (2026-12-24): TypeScript parameter type annotations
-  // (pattern 2 branch B flags any seed:/mnemonic:/passphrase:
-  // line). The values are types, never literal secrets; a
-  // different line text in these files still fails the gate.
-  {
-    file: 'apps/web/src/wallet/payment-link-signing.ts',
-    pattern: 2,
-    line: 'seed: Uint8Array,',
-  },
-  {
-    file: 'apps/web/src/wallet/stonfi-signing.test.ts',
-    pattern: 2,
-    line: 'mnemonic: string,',
-  },
-  {
-    file: 'apps/web/src/wallet/stonfi-signing.test.ts',
-    pattern: 2,
-    line: 'passphrase: string,',
   },
   // Fix-audit-3 merge (2026-12-03): the four archived lane-D diagrams
   // embed the Recursive Variable woff2 font as a single-line (~90 KB)
