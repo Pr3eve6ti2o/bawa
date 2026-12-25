@@ -12,6 +12,16 @@
 > current claim (unit 3,858 `@Test`, androidTest 1,358 `@Test`,
 > 29 EVM built-ins). Historical folders named below
 > (`continuation/`, programme ledgers) are not in this repo.
+>
+> **Stale-map banner (2026-12-25 reverification):** the body below is
+> programme history; package/file counts in it are stale. Current
+> Kotlin file counts: `ui` 153 (incl. 49 files in `ui/screens/`),
+> `swap` 24, `market` 19, `nonevm` 39, `nft` 7, `net` 6, `history` 18,
+> `data` 16, `dapp` 8. No `values-es` (English-only resources).
+> Licence audit: 40 declared dependencies mapped (not transitive
+> closure). NFT readable 18/29 built-ins. Browser: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge.
+> Keyless: no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Certificate pins captured once
+> (2026-12-11), not populated or enforced.
 
 Final state 20 Dec 2026: **0.10.37 / versionCode 59**,
 mega 18h programme delivered post-floor (06:27 IST);
@@ -146,6 +156,16 @@ the checkpoint trail; tree is not a git repo):
 | `app/src/main/assets/licences/` | Bundled licence texts shown in-app. |
 
 ## 4. Package map (`app/src/main/java/com/bawa/wallet/`)
+
+> **Stale-map banner (2026-12-25 reverification):** the body below is
+> programme history; package/file counts in it are stale. Current
+> Kotlin file counts: `ui` 153 (incl. 49 files in `ui/screens/`),
+> `swap` 24, `market` 19, `nonevm` 39, `nft` 7, `net` 6, `history` 18,
+> `data` 16, `dapp` 8. No `values-es` (English-only resources).
+> Licence audit: 40 declared dependencies mapped (not transitive
+> closure). NFT readable 18/29 built-ins. Browser: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge.
+> Keyless: no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Certificate pins captured once
+> (2026-12-11), not populated or enforced.
 
 Root files: `MainActivity.kt` (entry), `WalletApplication.kt`,
 `SettingsPrefs.kt`, `SafePrefs.kt`, `ShortcutTargetPolicy.kt`.

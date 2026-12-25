@@ -156,7 +156,7 @@ records below this section in older revisions are history).
 - Counts (its own, never web counts): 29 EVM built-ins plus custom
   networks, non-EVM set in `apps/android/README.md`, 376 main Kotlin,
   3,858 unit `@Test` (463 files), 1,358 androidTest `@Test` (398
-  files), 49 screens.
+  files), 49 files in `ui/screens/`.
 - **Recorded verification (merge):** unit 3,858 completed / 0 failed
   / 13 skipped, lint and assembleDebug green on the build machine and
   in CI (android job); full gate `apps/android/scripts/verify.sh`.

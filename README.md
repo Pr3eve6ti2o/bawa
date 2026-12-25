@@ -10,7 +10,7 @@
 > 95-chain registry copy, 381 tests) are history. Android counts are
 > its own: 29 EVM built-ins + custom networks, the non-EVM set in
 > `apps/android/README.md`, 376 main Kotlin, 3,858 unit `@Test`,
-> 1,358 androidTest `@Test`, 49 screens. Limits: ZEC receive-only,
+> 1,358 androidTest `@Test`, 49 files in `ui/screens/`. Limits: ZEC receive-only,
 > BTC broadcast unproven, no funded mainnet proof claimed for the
 > merge. Build: JDK 17 + SDK 36, `cd apps/android && ./gradlew
 > :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` or
@@ -55,7 +55,7 @@ What the web wallet does today, in short:
 - Balances, prices and history from public endpoints. A loading balance never shows a false $0.00.
 - Receive with a QR card. Send with offline signing on 69 chains; sending to the network (broadcast) works on the 65 EVM chains only. The other 4 signing chains (BTC, TRX, TON, SOL) are sign-only.
 - Swap quotes from LI.FI, Velora and STON.fi, with offline signing. A funded swap is not verified yet.
-- Payment pages on 33 payable chains, with a fresh address per page. Of those 33, 23 also sign and broadcast; that 23 is a payable subset, not the Send total (69 sign, 65 EVM broadcast). The payer needs no wallet. There is no Bawa server, no server API and no webhooks: nothing calls your system back. The API key identifies your phrase for your records and a future server API; it gates nothing server-side today, is never inside a payment link, and regenerating it does not revoke links already shared. Payment links are not signed, so anyone with a link can open it and the merchant name on a page proves nothing.
+- Payment pages on 33 payable chains, with a fresh address per page. Of those 33, 23 also sign and broadcast; that 23 is a payable subset, not the Send total (69 sign, 65 EVM broadcast). The payer needs no wallet. There is no Bawa server, no server API and no webhooks: nothing calls your system back. The API key identifies your phrase for your records and a future server API; it gates nothing server-side today, is never inside a payment link, and regenerating it does not revoke links already shared. New payment links are Ed25519-signed: the signature proves link integrity and key consistency, not merchant identity, so anyone with a link can still open it and the merchant name on a page proves nothing. Legacy unsigned links still work.
 - 56 devnet chains for testing.
 
 Details, limits and what is not checked are in the [capability map](docs/CAPABILITY-MAP.md).
@@ -139,7 +139,7 @@ Key names are in [apps/web/.env.example](apps/web/.env.example). Any `VITE_*` va
 - Watch-only wallets cannot sign.
 - Signing works on 69 chains. Send broadcast works only on the 65 EVM chains (Ethereum and compatible chains), and only when you press Send. Do not quote 23 as the Send total: 23 is only the sign-and-broadcast subset within the 33 payable payment chains. Swap execution can also broadcast a TON order through STON.fi.
 - One live mainnet send is recorded, on OP Mainnet on 2026-11-29. Funded swaps and card purchases are not verified.
-- Recovery has never been rehearsed.
+- A recovery-rehearsal test landed 2026-12-24 (`apps/web/src/wallet/recovery-rehearsal.test.ts`); a real-funds or physical-device recovery rehearsal has not been done.
 
 Report security problems [privately](https://github.com/Pr3eve6ti2o/bawa/security/advisories/new). Never share a recovery phrase or private key.
 
@@ -166,4 +166,4 @@ Taken on 2026-12-12 with an unfunded test wallet. The live demo may be newer. Mo
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and report bugs in [Issues](https://github.com/Pr3eve6ti2o/bawa/issues).
 
-MIT, see [LICENSE](LICENSE). The `captcha/` folder holds third-party code under GPL-3.0 and AGPL-3.0 and field guides under CC0 1.0; the MIT licence does not cover that folder. See [third-party notices](THIRD-PARTY-NOTICES), [captcha credits](captcha/README.md) and [credits](docs/CREDITS.md). The wallet engine is [Trust Wallet Core](https://github.com/trustwallet/wallet-core).
+MIT, see [LICENSE](LICENSE). Licence completeness caveat: the Android dependency audit (`apps/android/DEPENDENCY-LICENCES.md`) maps the 40 declared dependencies; it is not a transitive-closure or bundled-asset audit, so do not read it as proof every shipped byte is licence-mapped. The `captcha/` folder holds third-party code under GPL-3.0 and AGPL-3.0 and field guides under CC0 1.0; the MIT licence does not cover that folder. See [third-party notices](THIRD-PARTY-NOTICES), [captcha credits](captcha/README.md) and [credits](docs/CREDITS.md). The wallet engine is [Trust Wallet Core](https://github.com/trustwallet/wallet-core).

@@ -408,7 +408,7 @@ class DappSession(
         return when (method) {
             "eth_chainId" -> JsonPrimitive(Hex.toQuantity(BigInteger.valueOf(current.chainId)))
             "net_version" -> JsonPrimitive(current.chainId.toString())
-            "web3_clientVersion" -> JsonPrimitive("BawaWallet/0.10.37")
+            "web3_clientVersion" -> JsonPrimitive("BawaWallet/0.11.0")
             "eth_accounts", "eth_coinbase" -> {
                 val address = connectedAddressOrNull(origin)
                 if (method == "eth_coinbase") {

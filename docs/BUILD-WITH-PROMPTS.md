@@ -10,7 +10,7 @@
 > 95-chain registry copy, 381 tests) are history. Android counts are
 > its own: 29 EVM built-ins + custom networks, the non-EVM set in
 > `apps/android/README.md`, 376 main Kotlin, 3,858 unit `@Test`,
-> 1,358 androidTest `@Test`, 49 screens. Limits: ZEC receive-only,
+> 1,358 androidTest `@Test`, 49 files in `ui/screens/`. Limits: ZEC receive-only,
 > BTC broadcast unproven, no funded mainnet proof claimed for the
 > merge. Build: JDK 17 + SDK 36, `cd apps/android && ./gradlew
 > :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` or
@@ -151,14 +151,14 @@ The Android wallet already exists in this repo: `apps/android` is the
 full Bawa Android wallet merged 2026-12-24 (`com.bawa.wallet`, Bawa
 wallet, 0.11.0/versionCode 66, native Kotlin/Compose, self-custodial
 create/import/restore, vault, send, swap, history, prices, NFTs,
-approvals, watch-only; no backend, no embedded keys). A fresh agent
+approvals, watch-only; no backend, no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly). A fresh agent
 does not scaffold it from a starter: read the canonical skill
 `.agents/skills/perfect-android-wallet/SKILL.md`, then
 `apps/android/README.md` (state/stack/build) and
 `apps/android/CODEBASE-GUIDE.md` (full map), and build the tree that
 is here. Android counts are its own — 29 EVM built-ins plus custom
 networks, the non-EVM set in `apps/android/README.md`, 376 main
-Kotlin, 3,858 unit `@Test`, 1,358 androidTest `@Test`, 49 screens —
+Kotlin, 3,858 unit `@Test`, 1,358 androidTest `@Test`, 49 files in `ui/screens/` —
 never the web registry's 95 chains.
 
 ### Prompt A1 — Read the canonical skill and state
@@ -209,7 +209,7 @@ Republish after every merged wallet fix; docs-only merges need no republish. Thi
    . "$HOME/.bawa-payment-keys"   # outside the repo; defines the VITE_ keys
    set +a
    # Confirm each required key is set, by name only — never echo a value:
-   # The 15 VITE_ keys listed in apps/web/.env.example. The code also reads gated flags and keys (VITE_BAWA_*, VITE_ETHERSCAN_API_KEY, VITE_HELIUS_API_KEY, VITE_SOLANA_DAS_ENDPOINT, VITE_SUI_GRAPHQL_ENDPOINT, VITE_D2_HISTORY_PROXY); leave them unset unless ordered.
+   # The 23 VITE_ keys listed in apps/web/.env.example (gated flags/keys included in that 23; leave gated ones unset unless ordered). No WalletConnect env var exists.
    # checked by name only. The first three power live data paths and
    # must be set; the rest are provider and price-feed settings whose
    # absence is the unconfigured/default state, recorded, not
@@ -220,12 +220,16 @@ Republish after every merged wallet fix; docs-only merges need no republish. Thi
             VITE_COINBASE_ONRAMP_APP_ID VITE_RELAY_PROXY_URL \
             VITE_PRICE_FEED_STREAM VITE_PRICE_FEED_PUBLIC_RPC \
             VITE_SOLANA_RPC_WS_URL VITE_EVM_RPC_WS_URL \
-            VITE_WALLETCONNECT_PROJECT_ID; do
+            VITE_BAWA_D2_HISTORY VITE_ETHERSCAN_API_KEY \
+            VITE_SUI_GRAPHQL_ENDPOINT VITE_D2_HISTORY_PROXY \
+            VITE_BAWA_SOLANA_NFT VITE_HELIUS_API_KEY \
+            VITE_SOLANA_DAS_ENDPOINT VITE_BAWA_PRIVATE_KEY_IMPORT \
+            VITE_ENABLE_UNVERIFIED_PATHS; do
      eval "test -n \"\$$k\"" && echo "$k set" || echo "$k MISSING"
    done
    ```
 
-   If the file is missing, or any of `VITE_ANKR_API_KEY` (Base history), `VITE_NODEREAL_API_KEY` (BNB Smart Chain history) or `VITE_COINGECKO_DEMO_KEY` (prices) is missing, stop. A build without them silently drops the keyed history and price paths — that exact failure has happened in this repo (the BSC key once dropped from every republish because the key file stored the name without the `VITE_` prefix the app reads), and a check that names only two keys can drop the Ankr key the same way. The remaining twelve are Buy-provider, Relay-proxy, price-feed and WalletConnect settings: missing is their current state (Buy shows its not-set-up panel; price-feed streaming defaults to cex when `VITE_PRICE_FEED_STREAM` is unset, and the public-RPC and WebSocket pool-leg variables stay off), so record which are set and which are missing in the republish report — never print a value. Dropping a price-feed variable in a republish silently changes streaming behaviour, which is why all 15 are checked.
+   If the file is missing, or any of `VITE_ANKR_API_KEY` (Base history), `VITE_NODEREAL_API_KEY` (BNB Smart Chain history) or `VITE_COINGECKO_DEMO_KEY` (prices) is missing, stop. A build without them silently drops the keyed history and price paths — that exact failure has happened in this repo (the BSC key once dropped from every republish because the key file stored the name without the `VITE_` prefix the app reads), and a check that names only two keys can drop the Ankr key the same way. The remaining twenty are Buy-provider, Relay-proxy, price-feed and gated-shell/flag settings: missing is their current state (Buy shows its not-set-up panel; price-feed streaming defaults to cex when `VITE_PRICE_FEED_STREAM` is unset, and the public-RPC and WebSocket pool-leg variables stay off), so record which are set and which are missing in the republish report — never print a value. Dropping a price-feed variable in a republish silently changes streaming behaviour, which is why all 23 are checked.
 4. Build in `apps/web` with the payer-key guard in strict mode (`BAWA_REQUIRE_PAYER_KEYS=1 npm run build`). The build runs `apps/web/scripts/check-payer-keys.mjs` first: strict mode fails the build when `VITE_ANKR_API_KEY` or `VITE_NODEREAL_API_KEY` is missing, and always reports Buy/Relay and price-feed configuration presence by name only. Keyless development and CI builds leave `BAWA_REQUIRE_PAYER_KEYS` unset and only warn. The explicit copy-wasm step runs inside the same build script.
 5. Verify the keys are baked into the bundle by count only: grep the built assets for each key's presence and record the count of files containing it. Never print a key value, in a log, a report or a commit. Keep the value out of command arguments, for example: `grep -rlF -f <(printf '%s\n' "$VITE_ANKR_API_KEY") apps/web/dist | wc -l`.
 6. Create the `gh-pages` worktree if it does not exist (`git worktree add <gh-pages-worktree> gh-pages`, fetching first; then run `git -C <gh-pages-worktree> pull --ff-only` so an existing local branch is current), then rsync the built `dist/` into it, in this form:

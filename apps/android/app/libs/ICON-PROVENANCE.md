@@ -1,5 +1,9 @@
 # Icon provenance (MK-3, 5 Dec 2026)
 
+Stale note (2026-12-25): this record covers the original 20-icon
+set; `AppIcons.kt` has since grown well beyond 20 vectors and the
+added icons are not provenance-recorded here.
+
 The app's own icon set lives in
 `ui/icons/AppIcons.kt` as Compose `ImageVector`s on the
 24-unit grid. Two sources, one family:

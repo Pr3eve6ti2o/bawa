@@ -62,7 +62,7 @@ JDK 17; Android SDK platform 36 + build-tools 36.0.0 via
 - This tree is part of the Bawa git repo; branch, commit and push by
   the repo rules in the root `AGENTS.md`. Ledgers in docs are history,
   not a substitute for git.
-- Large monoliths (`WalletViewModel.kt`, `ui/Portfolio.kt`,
+- Large monoliths (`ui/WalletViewModel.kt`, `ui/screens/Portfolio.kt`,
   `nonevm/NonEvm.kt`, `swap/Swap.kt`): scripted edits + compile, never
   hand rewrites. Rename sweeps must reach grep 0 for the old name.
 - Version lives in `version.properties` only; bump code+name together,

@@ -9,7 +9,7 @@ description: Build, rebuild, fix, verify and deliver a perfect non-custodial And
 > `com.bawa.wallet`, app name **Bawa wallet**, 0.11.0 / versionCode 66,
 > Kotlin 2.0.21, AGP 8.9.3, Gradle 8.11.1, compile/target SDK 36,
 > minSdk 26, JDK 17. Counts: 376 main Kotlin, 463 unit-test files
-> (3,858 `@Test`), 398 androidTest files (1,358 `@Test`), 49 screens,
+> (3,858 `@Test`), 398 androidTest files (1,358 `@Test`), 49 files in `ui/screens/`,
 > 29 EVM built-ins + custom networks and the non-EVM set in
 > `apps/android/README.md` (Android counts are its own; never quote the
 > web wallet's 95 chains for Android). Build/verify from
@@ -32,6 +32,16 @@ description: Build, rebuild, fix, verify and deliver a perfect non-custodial And
 > survive every rename: the MIT attribution for imported upstream
 > chain data (in-app Licences screen, `assets/licences/`, repo-root
 > `THIRD-PARTY-NOTICES`) and the zero-GPL / no-upstream-endpoint rules.
+>
+> **Stale-map banner (2026-12-25 reverification):** the body below is
+> programme history; package/file counts in it are stale. Current
+> Kotlin file counts: `ui` 153 (incl. 49 files in `ui/screens/`),
+> `swap` 24, `market` 19, `nonevm` 39, `nft` 7, `net` 6, `history` 18,
+> `data` 16, `dapp` 8. No `values-es` (English-only resources).
+> Licence audit: 40 declared dependencies mapped (not transitive
+> closure). NFT readable 18/29 built-ins. Browser: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge.
+> Keyless: no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Certificate pins captured once
+> (2026-12-11), not populated or enforced.
 
 # Perfect Android Wallet
 
@@ -503,7 +513,7 @@ real password factor.
   net-of-gas ranking), tolerance fully visible at rest, blocker CTA
   naming missing step, multi-route quotes, worse-pick routed through
   a diff card, exact-amount approvals default (unlimited approval is
-  the Upstream/WalletBeat failure — never default to it).
+  the upstream/comparison-review failure — never default to it).
 - **Activity:** "Settling" for pending, partial-load ≠ empty, spam/
   zero lines honest, history readers per chain with bounded ranges
   labelled (never claim full history you didn't fetch).
@@ -677,6 +687,16 @@ verification and remains separately."):
 ---
 
 ## 3. Architecture blueprint
+
+> **Stale-map banner (2026-12-25 reverification):** the body below is
+> programme history; package/file counts in it are stale. Current
+> Kotlin file counts: `ui` 153 (incl. 49 files in `ui/screens/`),
+> `swap` 24, `market` 19, `nonevm` 39, `nft` 7, `net` 6, `history` 18,
+> `data` 16, `dapp` 8. No `values-es` (English-only resources).
+> Licence audit: 40 declared dependencies mapped (not transitive
+> closure). NFT readable 18/29 built-ins. Browser: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge.
+> Keyless: no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Certificate pins captured once
+> (2026-12-11), not populated or enforced.
 
 Native Android, single app module, Kotlin + Jetpack Compose.
 `com.bawa.wallet`, minSdk 26, compile/targetSdk 36, Kotlin
@@ -1290,7 +1310,7 @@ curl-to-bash unread.
   styled-QR types online before designing; decode-proof always.
 - **Heroicons** (MIT) — the one icon set, converted mechanically.
 - **Upstream wallet** (MIT core data source, pinned `cc33f7cd…`) — licence
-  gate §3; comparison/WalletBeat method: harvest register with
+  gate §3; comparison-review method: harvest register with
   TAKE/ADAPT/REIMPLEMENT/ALREADY-HAVE/REJECT dispositions and
   percentages summing to 100%; honest harvested % (strictly verified
   buildable was 18/31 = 58.1% — never quote partials as harvested).

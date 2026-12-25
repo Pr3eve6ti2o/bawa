@@ -4,9 +4,9 @@ This is the canonical Paid/Free guide. If another Bawa document disagrees
 with this one about what is free, what needs a key, or what is paid, this
 guide wins and the other document needs correcting.
 
-- **Checked:** 2026-12-23, against the code and registry in this repository
+- **Checked:** 2026-12-25, against the code and registry in this repository
   (95 chains, 94 balance-verified, 34 history-verified, 33 payable;
-  registry generated 2026-12-17).
+  registry generated 2026-12-24).
 - **Provider figures are snapshots.** Each figure names where it was
   recorded and when. Most tier figures come from
   [FREE-INFRASTRUCTURE.md](FREE-INFRASTRUCTURE.md) (checked 2026-12-07);
@@ -52,7 +52,7 @@ before paying.
 
 | # | Capability | Free route (as shipped) | Key needed? | Paid / gated route (optional) | Evidence and date |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Bawa code and starters | MIT, $0. Android UI foundation is Apache-2.0 upstream (§8); no licence file exists under `apps/android/` or `apps/web/`, so the root MIT file is the only licence text in the tree | No | — | `LICENSE`; `apps/web/package.json`; `apps/android/README.md` |
+| 1 | Bawa code (web + integrated Android wallet) | MIT, $0 under the root `LICENSE`; the Android app is the integrated full wallet, not a starter. One non-OSS runtime dependency: ML Kit barcode scanning (proprietary SDK terms, on-device; §8) | No | — | `LICENSE`; `apps/web/package.json`; `apps/android/README.md`; `apps/android/DEPENDENCY-LICENCES.md` |
 | 2 | Balances (94 balance-verified of 95 chains) | Free–keyless public RPCs (PublicNode, chain-operated endpoints, dataseeds) | No | Paid RPC (Alchemy, Infura, Chainstack and GetBlock free tiers exist; paid tiers recorded in FREE-INFRASTRUCTURE §2) or a self-hosted node — licence-free, you pay for the server | `README.md`; FREE-INFRASTRUCTURE §2, checked 2026-12-07 |
 | 3 | History — 31 of 33 payable chains | Free–keyless indexers (Blockscout instances, Routescan, Etherscan V2 keyless on Linea, Aptos indexer, Starkscan, mempool.space, TronGrid and TonCenter keyless-throttled, Solana RPC, and others; per-chain detail in the appendix) | No. A free key raises TronGrid, TonCenter, Routescan and SoChain limits | Explorer paid tiers in §5.1. Warning: per-instance Blockscout APIs were retired 2026-07-01, so keyless Blockscout history runs on borrowed time; the keyed Pro fallback is priced in §5.1 | Appendix; FREE-INFRASTRUCTURE §4, checked 2026-12-07 |
 | 4 | History — BSC | NodeReal MegaNode free tier: 10M CU/month at 250 CU/call, about 20,000 history reads/month | **Yes — free key** `VITE_NODEREAL_API_KEY`. Without it BSC history is "not set up yet" and BSC is not payable | NodeReal Growth $39/month recorded. Blockscout PRO is not the BSC route in the shipped wallet | `apps/web/src/wallet/adapters/nodereal.ts`; FREE-INFRASTRUCTURE, checked 2026-12-07 |
@@ -71,7 +71,7 @@ before paying.
 | 17 | NFTs — remaining 55 chains | No source wired. The chains are named unchecked in code (95 − 15 − 19 − 1 − 5 = 55), never shown as "none held" | — | A per-chain indexer is code work plus possibly a key or a paid plan. **Unpriced** — no figure is recorded | `apps/web/src/wallet/nfts/index.ts` (`NFT_UNCHECKED_CHAINS`) |
 | 18 | Token list, verification, logos, gas estimation | Free, no key. Logos are vendored Trust Wallet Assets files (MIT, pinned commit), never fetched at runtime. Gas estimation uses `eth_estimateGas` and `eth_feeHistory` on the chain RPC; gas itself is a chain cost, not a service | No | Nothing to buy. A better RPC (row 2) is the only paid lever | `apps/web/src/wallet/tokens.ts`; §5.2 |
 | 19 | Payment pages and the `bwk_` API key | Self-contained payer link with polling through the history routes above. No server required, links do not expire, the API key has no expiry and gates nothing server-side | No — but the row 4 and row 5 history keys still gate BSC and Base payment checks. A republish built with zero keys silently breaks those checks; the build guard is `BAWA_REQUIRE_PAYER_KEYS=1` | Optional self-hosted watch-only server and webhooks are your hosting cost (§6), decision-gated and not built | `README.md`; CREATE-THIS-SPEC §32–§33 |
-| 20 | WalletConnect / dapp connection | Removed. Restoring it needs a free Reown Cloud project ID; `VITE_WALLETCONNECT_PROJECT_ID` is currently unused | Free account plus project ID | Licence trap: SDK 2.22.0 and later is under Reown's custom licence, with a commercial licence recorded above 500 MAU or 2.5M RPC/month; 2.21.0 is the last Apache-2.0 release. Either route needs an owner decision | `README.md`; CREATE-THIS-SPEC §33.3 |
+| 20 | WalletConnect / dapp connection | Removed. Restoring it needs a free Reown Cloud project ID; no WalletConnect env var exists in `apps/web/.env.example` | Free account plus project ID | Licence trap: SDK 2.22.0 and later is under Reown's custom licence, with a commercial licence recorded above 500 MAU or 2.5M RPC/month; 2.21.0 is the last Apache-2.0 release. Either route needs an owner decision | `README.md`; CREATE-THIS-SPEC §33.3 |
 | 21 | Hosting the static site and a domain | The wallet is static files. Any static host works, including a free tier. **No hosting or domain price is recorded in this repository — unverified; check your host and registrar** | No | Paid static hosting, a custom domain, and their renewals are your provider's prices. Nothing in Bawa requires a paid host | `README.md` (live site); §6 |
 | 22 | Backend and proxy hosting | Not required for the free wallet. A backend becomes necessary only for Relay quotes (row 12), Transak or signing-based Buy pre-fill (row 13), or payment webhooks (row 19) | Secret keys live server-side only | **Your hosting cost; no figure is recorded in this repository — unverified.** Budget from your host's pricing page, not from this guide | CREATE-THIS-SPEC §20; §6 |
 | 23 | Self-hosted node or indexer | Licence-free routes exist: Esplora (AGPL-3.0), ElectrumX (open source). Blockscout is source-available since 2026-04-22 — paid hosting or bundling needs a commercial licence | No | You pay for servers, archive storage, bandwidth and engineering time. **No figure is recorded — unverified** | §6; `docs/06-tracking/README.md` |
@@ -301,7 +301,7 @@ providers' pages.
   2026-04-22).
 - **Android distribution.** Store accounts, signing, and review are
   outside this repository's records — **unverified, no figure recorded**.
-  The Android starter's licence position is in §8.
+  The integrated Android wallet's licence position is in §8.
 - **Monitoring and uptime checks.** Optional, unpriced here. Free tiers
   exist on most monitors; nothing in Bawa requires one.
 - **Chain costs are not service costs.** Gas and network fees are paid
@@ -310,8 +310,8 @@ providers' pages.
 
 ## 7. Configuration: what you can set, and what you cannot
 
-The shipped build reads **15** `VITE_*` variables, all optional, all
-defaulting to unset (see `apps/web/.env.example` and the README
+The shipped build reads **23** `VITE_*` variables, all optional, all
+defaulting to unset (see `apps/web/.env.example`; the README has no
 configuration table). An empty value means unset, and the affected
 feature says "not set up yet" instead of failing. Never commit a filled
 `.env`, and never log or print a key value.
@@ -344,16 +344,27 @@ VITE_PRICE_FEED_PUBLIC_RPC=
 VITE_SOLANA_RPC_WS_URL=
 VITE_EVM_RPC_WS_URL=
 
-# Unused restore path for WalletConnect (row 20).
-VITE_WALLETCONNECT_PROJECT_ID=
+# Gated shells / flags (see below). Leave unset unless ordered.
+VITE_BAWA_D2_HISTORY=
+VITE_ETHERSCAN_API_KEY=
+VITE_SUI_GRAPHQL_ENDPOINT=
+VITE_D2_HISTORY_PROXY=
+VITE_BAWA_SOLANA_NFT=
+VITE_HELIUS_API_KEY=
+VITE_SOLANA_DAS_ENDPOINT=
+VITE_BAWA_PRIVATE_KEY_IMPORT=
+VITE_ENABLE_UNVERIFIED_PATHS=
 ```
 
-Seven further names exist **only inside gated shells** and are not shipped
-configuration: `VITE_BAWA_D2_HISTORY`, `VITE_ETHERSCAN_API_KEY`,
+Nine of the 23 names sit **only inside gated shells/flags** and are not
+live shipped configuration, even though they are listed in
+`apps/web/.env.example`: `VITE_BAWA_D2_HISTORY`, `VITE_ETHERSCAN_API_KEY`,
 `VITE_SUI_GRAPHQL_ENDPOINT` (stale — Sui graduated through a separate
 adapter) and `VITE_D2_HISTORY_PROXY` in the unimported D2 history module;
 `VITE_BAWA_SOLANA_NFT`, `VITE_HELIUS_API_KEY` and
-`VITE_SOLANA_DAS_ENDPOINT` in the flag-gated Solana NFT module. Do not
+`VITE_SOLANA_DAS_ENDPOINT` in the flag-gated Solana NFT module;
+`VITE_BAWA_PRIVATE_KEY_IMPORT` and `VITE_ENABLE_UNVERIFIED_PATHS` as
+gated flags. Do not
 present these as settings a builder can use today, and do not invent
 slots that do not exist — there is no env var for STON.fi integrator
 addresses, none for Transak, and none for the five blocked chains in
@@ -361,12 +372,13 @@ row 6. Each of those is code work behind an owner decision.
 
 ## 8. Licences that affect cost
 
-- **Bawa:** root `LICENSE` is MIT. The Android UI is built on the Tether
-  WDK Starter Kotlin foundation (Apache-2.0, pinned at `a4fa2172`; see
-  the [upstream notes](../templates/android/UPSTREAM.md)). No licence
-  file exists under `apps/android/` or `apps/web/`, so a builder copying
-  only the Android starter receives no licence text — that gap still
-  needs fixing.
+- **Bawa:** root `LICENSE` is MIT and covers the integrated Android
+  full wallet in `apps/android` (not a starter; no separate Android
+  licence file). The one non-OSS runtime dependency is ML Kit barcode
+  scanning (`com.google.mlkit:barcode-scanning`, ML Kit Terms of
+  Service, proprietary on-device SDK) — see
+  `apps/android/DEPENDENCY-LICENCES.md` (40 declared dependencies
+  mapped; not a transitive-closure audit).
 - **Engine:** Trust Wallet Core's repository licence is Apache-2.0; its
   npm metadata says MIT, and the repository licence governs. Web pins
   wallet-core 4.11.1 and Android uses AAR 4.8.4. `docs/CREDITS.md` does
@@ -473,7 +485,7 @@ wallet links to the history host instead.
   `apps/web/.env.example`.
 - Registry: `registry/chains.json` (95 chains, 191 RPC endpoints),
   `registry/capabilities.json` (94 balance-verified, 34
-  history-verified), generated 2026-12-17.
+  history-verified), generated 2026-12-24.
 - Documents: [FREE-INFRASTRUCTURE.md](FREE-INFRASTRUCTURE.md) (tier
   detail, checked 2026-12-07), [PRICE-FEED.md](PRICE-FEED.md),
   [DEFILLAMA.md](DEFILLAMA.md), [CREATE-THIS-SPEC.md](CREATE-THIS-SPEC.md)
@@ -485,4 +497,4 @@ wallet links to the history host instead.
   2026-12-04; FREE-INFRASTRUCTURE check 2026-12-07; Sui, Velas and
   Provenance probes 2026-12-13; GeckoTerminal and Jupiter wiring
   2026-12-15; D2 and Solana DAS re-probes 2026-12-15; this edition
-  checked 2026-12-23.
+  checked 2026-12-25.

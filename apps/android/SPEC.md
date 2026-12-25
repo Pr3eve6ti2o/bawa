@@ -14,10 +14,10 @@ Self-custodial native Android wallet (Kotlin/Compose). Create/import
 on device, vault (Argon2id + Keystore AES-GCM envelope, StrongBox if
 available, biometric unlock, auto-lock), send, swap, history, prices,
 NFTs, approvals, positions, discover, accounting, watch-only, mini
-features. No backend, no analytics, no embedded API keys; keyless
-public endpoints only. In-app browser https-only: Discover
-catalogue DApps get a token-bound EIP-1193 provider bridge with
-native approval; other pages view-only, no bridge. No WalletConnect.
+features. No backend, no analytics, no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly.
+In-app browser https-only: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge.
+No WalletConnect. Certificate pins captured once, not populated or
+enforced.
 
 ## Chains (this app's own counts)
 

@@ -1,6 +1,8 @@
 # Bundled font provenance
 
-Every font shipped in `app/src/main/res/font/` is recorded here:
+Stale note (2026-12-25): only `jetbrains_mono_regular.ttf` of the
+three JetBrains Mono files below is bundled; medium/semibold are
+listed but not shipped. Every font shipped in `app/src/main/res/font/` is recorded here:
 family, upstream source, licence, and the SHA-256 of each file
 as bundled. Licence texts live in
 `app/src/main/assets/licences/`.

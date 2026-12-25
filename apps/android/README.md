@@ -1,7 +1,7 @@
 # Bawa wallet — Android
 
 Native Android wallet for Bawa: Kotlin + Jetpack Compose, self-custodial,
-no backend, no embedded API keys, no analytics. Package
+no backend, no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly, no analytics. Package
 `com.bawa.wallet`, app name **Bawa wallet**, version 0.11.0 (code 66).
 
 This app replaced the earlier watch-only Android starter on 2026-12-24
@@ -43,12 +43,12 @@ strings). Spotless/ktlint is configured only and is not in the gate.
 
 Single module `:app`, root project `bawa-android`. 1,414 files:
 376 main Kotlin, 463 unit-test Kotlin (3,858 `@Test`), 398 androidTest
-Kotlin (1,358 `@Test`), 49 screens. Packages under
+Kotlin (1,358 `@Test`), 49 files in `ui/screens/`. Packages under
 `app/src/main/java/com/bawa/wallet/`: `ui` (screens, HouseKit/Theme),
 `send`, `swap`, `history`, `market`, `prices`, `positions`, `approvals`,
 `discover`, `accounting`, `nft`, `dapp`, `chains`, `nonevm`,
 `engine` (WalletCore bridge), `vault`, `data` (Room), `net`, `qr`,
-`tokens`, `fx`. `WalletViewModel.kt` and `ui/Portfolio.kt` are large
+`tokens`, `fx`. `ui/WalletViewModel.kt` and `ui/screens/Portfolio.kt` are large
 monoliths — change them by scripted, compile-checked edits, not by hand
 rewrites. Architecture detail: `ARCHITECTURE.md`. Full map:
 `CODEBASE-GUIDE.md`. Design rules: `DESIGN.md`. Licence audit:
@@ -82,16 +82,14 @@ compiler stability configuration (AssetRow + FiatDisplay stable types).
 
 Vault: Argon2id KDF, Keystore AES-GCM envelope, StrongBox when
 available, biometric CryptoObject unlock, auto-lock. Seed never leaves
-the device; no backend; keyless public endpoints only (RPCs, swap
+the device; no backend; no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly (RPCs, swap
 aggregators, explorers/indexers, price legs). The in-app browser is
-https-only: Discover catalogue DApp links get a token-bound EIP-1193
-provider bridge (native approval for every connect/sign/transaction);
-arbitrary addresses, Learn and explorer pages are view-only with no
-bridge. WalletConnect is absent and refused. Permissions: INTERNET,
+https-only: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge. WalletConnect is absent and refused. Permissions: INTERNET,
 VIBRATE, CAMERA, POST_NOTIFICATIONS, DETECT_SCREEN_CAPTURE.
 `allowBackup=false`, cleartext off, network security config;
-certificate-pinning wiring is present but no pins are captured or
-enforced yet (`net/CertPins.kt`, `CERT-PINNING.md`).
+certificate pins were captured once (single capture, 2026-12-11) but
+are not populated into `CertPins.PINS` or enforced yet
+(`net/CertPins.kt`, `net/CERT-PINNING.md`).
 
 ## Skill and guide
 
@@ -104,3 +102,10 @@ is `WALLET_BUILDER.md`.
 Licence: MIT (repo-root `LICENSE`, attribution to Bawa). Third-party
 notices, including the MIT attribution for imported upstream chain
 data, are in `THIRD-PARTY-NOTICES` and the in-app Licences screen.
+Completeness caveat: `DEPENDENCY-LICENCES.md` maps the 40 declared
+dependencies only — not the transitive closure or every bundled
+asset. Font/icon provenance records are partly stale:
+`app/libs/FONT-PROVENANCE.md` lists JetBrains Mono medium/semibold
+files that are not bundled (only regular ships), and
+`app/libs/ICON-PROVENANCE.md` covers the original 20-icon set, not
+the larger current `AppIcons` set.

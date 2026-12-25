@@ -88,7 +88,7 @@ a pin. On a matching second capture, add both hosts with
 leaf + intermediate pins and `reviewByMillis` =
 second-capture date + 90 days. Client wiring is complete:
 every house client (RpcClient, NonEvmHttp, LifiClient,
-KyberClient, GoPlusScreen, NftService, AlertPriceFetcher,
+KyberClient, GoPlusScreen, NftService,
 HistoryService, PriceService, MarketService,
 TokenSecurityService, FxRateService) builds through
 `HouseHttp`, so populating `PINS` is then a data change.

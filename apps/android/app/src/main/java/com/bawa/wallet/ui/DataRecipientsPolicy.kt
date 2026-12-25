@@ -7,7 +7,7 @@ package com.bawa.wallet.ui
  * nothing is sent to the developer. But a keyless wallet
  * still talks to public infrastructure, and every such
  * operator can see the requester's IP address and the
- * addresses/tokens being queried. WalletBeat's #24 asks
+ * addresses/tokens being queried. Comparison-review item #24 asks
  * for that to be stated where the user can read it; this
  * is the factual list, rendered in Settings → Security &
  * privacy → Privacy. It names categories and the actual

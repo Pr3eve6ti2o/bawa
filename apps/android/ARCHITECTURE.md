@@ -8,7 +8,7 @@ canonical skill is `.agents/skills/perfect-android-wallet/SKILL.md`.
 ## Shape
 
 ```text
-Compose UI (49 screens, HouseKit + Theme tokens, pure *Policy logic)
+Compose UI (49 files in `ui/screens/`, HouseKit + Theme tokens, pure *Policy logic)
   -> WalletViewModel / AppRoot (single-screen state machine)
   -> services: send, swap, history, prices, market, nft, positions,
      approvals, discover, accounting
@@ -20,18 +20,16 @@ Compose UI (49 screens, HouseKit + Theme tokens, pure *Policy logic)
      available, biometric CryptoObject, auto-lock
   -> data: Room 2.6.1 (schema v9 exported), prefs
   -> net: HouseHttp (OkHttp), certificate-pinning wiring (no pins
-     captured/enforced yet), keyless endpoints
+     captured once, not populated/enforced), public endpoints
 ```
 
-No backend, no analytics, no embedded API keys. Network surface is
-keyless public endpoints only: chain RPCs, swap aggregators
+No backend, no analytics, no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Network surface is
+public endpoints: chain RPCs, swap aggregators
 (LI.FI/Kyber/Jupiter class), explorers/indexers (Blockscout class),
 market/price legs (DexScreener/GeckoTerminal class). The in-app
-browser is https-only: Discover catalogue DApp links get a
-token-bound EIP-1193 provider bridge with native approval for every
-connect/sign/transaction; arbitrary addresses, Learn and explorer
-pages are view-only with no bridge. WalletConnect is absent and
-refused.
+browser is https-only: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge. WalletConnect is absent and
+refused. Certificate pins were captured once (2026-12-11) but are
+not populated or enforced.
 
 ## Stack
 

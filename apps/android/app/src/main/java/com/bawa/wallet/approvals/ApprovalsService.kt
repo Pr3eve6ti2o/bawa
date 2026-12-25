@@ -341,7 +341,7 @@ class ApprovalsService(
 
         /**
          * JOB5-WAVE1A (F-04): per-element guarded parsing (the
-         * AUD-048 discipline AlertPriceFetcher already had).
+         * AUD-048 discipline).
          * An element that is not a JSON object, whose topics
          * are not an array, or whose spender topic is not valid
          * hex is skipped and counted in
