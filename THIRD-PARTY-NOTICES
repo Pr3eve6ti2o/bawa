@@ -60,16 +60,16 @@ licence at the root is not read as covering it:
   provenance in apps/web/src/ui/NOTICE.md, licence text in
   apps/web/src/ui/LICENSE-token-ui.
 - Trust Wallet Core — web wallet-core 4.11.1 (npm package) and the
-  Android wallet-core 4.8.4 AAR/proto in apps/android/core/libs/;
+  Android wallet-core 4.8.4 AAR/proto in apps/android/app/libs/;
   upstream repository licence Apache-2.0, npm package licence MIT.
-  The upstream Apache-2.0 text and a NOTICE sit beside the Android
-  AAR (apps/android/core/libs/LICENSE-trust-wallet-core and
-  apps/android/core/libs/NOTICE.md).
-- Tether WDK starter UI components vendored under apps/android —
-  Apache-2.0 material; the pinned upstream licence text and a NOTICE
-  crediting Tether sit beside the vendored UI code
-  (apps/android/app/src/main/java/com/bawa/wallet/ui/LICENSE-wdk-starter-kotlin
-  and .../ui/NOTICE.md; see templates/android/UPSTREAM.md).
+  The Apache-2.0 text ships in the Android app at
+  apps/android/app/src/main/assets/licences/WalletCore-Apache-2.0.txt
+  (in-app Licences screen); AAR provenance is in
+  apps/android/app/libs/PROVENANCE.md and apps/android/TWC-AAR.md.
+- Tether WDK starter material is not vendored in apps/android (the
+  watch-only starter it belonged to was replaced 2026-12-24); the
+  template record and its licence obligations are in
+  templates/android/UPSTREAM.md.
 - Fontsource fonts bundled into the web build (@fontsource/inter,
   @fontsource/jetbrains-mono, @fontsource/noto-sans-sc,
   @fontsource-variable/baloo-2, @fontsource-variable/noto-sans) —
@@ -80,10 +80,9 @@ licence at the root is not read as covering it:
   presence implies no endorsement. Provenance per source is in
   docs/CREDITS.md.
 
-Attribution completion landed 2026-12-24 for the licence files
-beside the Android AAR and WDK material and the font notices in the
-published tree. The logo provenance audit is still open; until it
-lands, do not describe licensing as fully handled.
+Font notices ship in the published tree. The logo provenance audit
+is still open; until it lands, do not describe licensing as fully
+handled.
 
 Android wallet (apps/android) — added 2026-12-24
 -------------------------------------------------

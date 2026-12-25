@@ -30,6 +30,14 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+# apksigner (stage 5) execs `java` from PATH; a JDK supplied only
+# via JAVA_HOME (the documented setup) must still reach it, or the
+# attestation false-FAILs with an empty certificate hash.
+if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then
+    PATH="$JAVA_HOME/bin:$PATH"
+    export PATH
+fi
+
 PINNED_CERT_SHA256="6a4801327f4d2a17a2fdf628da9b114621d786d7ec959cd298ad73b39fc70329"
 APK="app/build/outputs/apk/debug/app-arm64-v8a-debug.apk"
 UNIVERSAL_APK="app/build/outputs/apk/debug/app-universal-debug.apk"

@@ -11,6 +11,19 @@ How to read this file: entries are dated but not strictly ordered within [Unrele
 
 ## [Unreleased]
 
+- Android wallet merge (2026-12-24, main `7e6a99a`, CI run
+  51664379240 all green): `apps/android` is the full Bawa Android
+  wallet (`com.bawa.wallet`, Bawa wallet, 0.11.0/versionCode 66,
+  Kotlin/Compose, create/import/restore, vault, send, swap, history,
+  prices, NFTs, approvals, watch-only; 29 EVM built-ins plus custom
+  networks and its non-EVM set; 3,858 unit `@Test`, 1,358 androidTest
+  `@Test`), replacing the watch-only starter. It bundles no registry
+  export; the 2026-12-16 summary below describing a bundled
+  87-chain Android registry is superseded. Limits: ZEC receive-only,
+  BTC broadcast unproven, androidTest and funded mainnet proof
+  NOT-RUN for the merge. Canonical skill:
+  `.agents/skills/perfect-android-wallet/SKILL.md`.
+
 - Current state (2026-12-16): 95 chains supported (22 enabled by default), 94 balance-verified, 34 history-verified, 33 payable, 69 offline-signing chains with EVM Send broadcast plus STON.fi TON swap broadcast, 56 devnet chains, registry export 95 chains / 191 RPC endpoints / 56 testnets / 23 tokens, pre-send simulation verified 17/22. The web wallet carries one combined alphabetical chain list everywhere, automatic payment pages with invoice and per-phrase API key, NFT lookup wired on 40 chains with a marketplace-style detail dialog, one-page Swap, optional auto-lock in Security (off by default), price-feed streaming default-on with keyless legs, and wallet-core 4.11.1 on web (Android AAR 4.8.4, bundled Android registry still at 87 chains). Buy stays hidden until a provider is configured; funded swap/Send/Buy verification still needs funds or provider keys. Entries below are the dated record before this summary and are preserved as written.
 
 - Wallet-core 4.11.1 (2026-12-16, launch-loop iteration 32): web and tools pins bumped together after the iteration 31 scratch qualification; WASM hash and tarball integrity from the published npm tarball, ADR-0001 amended, pin sweep across 44 files (DECISIONS §182). Cardano balance rechecked, still blocked; 94 of 95 balance-verified.

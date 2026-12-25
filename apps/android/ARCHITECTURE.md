@@ -11,7 +11,7 @@ canonical skill is `.agents/skills/perfect-android-wallet/SKILL.md`.
 Compose UI (49 screens, HouseKit + Theme tokens, pure *Policy logic)
   -> WalletViewModel / AppRoot (single-screen state machine)
   -> services: send, swap, history, prices, market, nft, positions,
-     approvals, discover, accounting, alerts
+     approvals, discover, accounting
   -> chains (29 EVM built-ins + custom networks) + nonevm RPC clients
      (BTC/SOL/UTXO/Cosmos/TON/Tron/Sui/Aptos/XRP/NEAR/Stellar/
       Algorand/Polkadot/Cardano from one mnemonic)
@@ -19,14 +19,19 @@ Compose UI (49 screens, HouseKit + Theme tokens, pure *Policy logic)
   -> vault: Argon2id, Keystore AES-GCM envelope, StrongBox if
      available, biometric CryptoObject, auto-lock
   -> data: Room 2.6.1 (schema v9 exported), prefs
-  -> net: HouseHttp (OkHttp), certificate pins, keyless endpoints
+  -> net: HouseHttp (OkHttp), certificate-pinning wiring (no pins
+     captured/enforced yet), keyless endpoints
 ```
 
 No backend, no analytics, no embedded API keys. Network surface is
 keyless public endpoints only: chain RPCs, swap aggregators
 (LI.FI/Kyber/Jupiter class), explorers/indexers (Blockscout class),
-market/price legs (DexScreener/GeckoTerminal class). WebView is
-view-only with no JS bridge; WalletConnect is absent and refused.
+market/price legs (DexScreener/GeckoTerminal class). The in-app
+browser is https-only: Discover catalogue DApp links get a
+token-bound EIP-1193 provider bridge with native approval for every
+connect/sign/transaction; arbitrary addresses, Learn and explorer
+pages are view-only with no bridge. WalletConnect is absent and
+refused.
 
 ## Stack
 

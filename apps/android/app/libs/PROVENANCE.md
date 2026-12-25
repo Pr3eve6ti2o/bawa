@@ -3,8 +3,9 @@
 Trust Wallet Core does not publish its Android AAR to Maven Central
 (verified 1 Dec 2026: no `com.trustwallet` group exists there). The binaries
 in this folder are the built-from-source 4.8.4 artefacts committed in the
-audited bawa repository at `apps/android/core/libs/` (see
-`~/workspace/bawa-audit/` — the tree Muse deep-audited file-by-file).
+audited Bawa repository (starter-era path `apps/android/core/libs/`,
+removed in the 2026-12-24 merge; the binaries now live here in
+`apps/android/app/libs/`).
 
 SHA-256 (verify before release builds; B12 gate):
 - `wallet-core-4.8.4.aar` — 0a231bfe938c63d79cefe9e65e82819f5f04e785c7ecec7c9044d2f307ee055b

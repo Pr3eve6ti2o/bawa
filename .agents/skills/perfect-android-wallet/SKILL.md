@@ -1968,8 +1968,11 @@ Unit 3,079 → 3,201 by batch 11; batch 12 fault/monkey/skill deepen.
   numeric-TLD tails, userinfo string-slice tricks URI-parsed),
   redirect-to-LAN blocked per hop on metadata fetch + Coil
   loader (`publicHostsOnly`; RPC/custom endpoints untouched),
-  WebView multi-window/JS-window-open/geolocation/file-URL off,
-  no JS bridge. DNS-rebinding is not URL-decidable — say so.
+  WebView multi-window/JS-window-open/geolocation/file-URL off;
+  JS bridge only as the token-bound EIP-1193 provider on Discover
+  catalogue DApp links (native approval per connect/sign/tx),
+  never on arbitrary/Learn/explorer pages. DNS-rebinding is not
+  URL-decidable — say so.
 - **smallClick merged-row rule:** a merged clickable row/tile
   (Home token row, NFT tile) is ONE semantics node ≥48dp with
   descendants merged and Role.Button + named long-press; child

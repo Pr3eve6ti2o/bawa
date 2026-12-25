@@ -15,8 +15,9 @@ on device, vault (Argon2id + Keystore AES-GCM envelope, StrongBox if
 available, biometric unlock, auto-lock), send, swap, history, prices,
 NFTs, approvals, positions, discover, accounting, watch-only, mini
 features. No backend, no analytics, no embedded API keys; keyless
-public endpoints only. WebView view-only, no JS bridge; no
-WalletConnect.
+public endpoints only. In-app browser https-only: Discover
+catalogue DApps get a token-bound EIP-1193 provider bridge with
+native approval; other pages view-only, no bridge. No WalletConnect.
 
 ## Chains (this app's own counts)
 

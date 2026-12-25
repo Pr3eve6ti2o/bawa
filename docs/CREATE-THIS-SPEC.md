@@ -20,9 +20,11 @@ everywhere, automatic payment pages with invoice and per-phrase
 API key, one-page Swap, optional auto-lock in Security (off by
 default), private-key import with send wired, price-feed streaming
 default-on with keyless legs, and wallet-core 4.11.1 on web. The
-Android starter is watch-only with wallet-core AAR 4.8.4 and a
-bundled registry copy still at 87 chains; the registry export is
-the current source. Buy stays hidden until a provider is
+Android wallet merged 2026-12-24 is the full Bawa Android wallet
+(`apps/android`, `com.bawa.wallet`, 0.11.0/versionCode 66,
+wallet-core AAR 4.8.4) with its own chain set — 29 EVM built-ins
+plus custom networks and its non-EVM set — and does not bundle the
+registry export; the export above is the web wallet's source. Buy stays hidden until a provider is
 configured; funded swap/Send/Buy verification still needs funds or
 provider keys. Dated records below are preserved as written and
 are superseded by this paragraph where they disagree.
@@ -2659,8 +2661,11 @@ The survey's verified facts, which Lane F implemented from:
  moments, plus a tiny bounded paper/comic fraction; §0.3). The
  "Bawa Balanced" default is superseded. Web foundation: **token-ui**
  (`consenlabs/token-ui`), **MIT**, vendored in `apps/web/src/ui/`.
- Android foundation: **Tether WDK Starter Kotlin**, **UI layer only**,
- **Apache-2.0**, in `apps/android`. The Android starter is a watch-only
+ Android foundation (starter-era, superseded 2026-12-24 by the full
+ Bawa Android wallet in `apps/android` — see the current-state
+ paragraph at the top): **Tether WDK Starter Kotlin**, **UI layer
+ only**, **Apache-2.0**, in `apps/android`. The Android starter was a
+ watch-only
  UI starter, not a wallet: 4 derivation-path templates + a
  confirmation-policy evaluator for BTC/ETH only as metadata, the
  Step 1 JSON export loaded in-app (95 chains, 191 RPCs, 56 testnets, 23 tokens — counts corrected 2026-12-11),

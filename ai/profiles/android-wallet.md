@@ -28,7 +28,7 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 - proven BTC broadcast
 - funded mainnet proof for the 2026-12-24 merge
 - androidTest device/emulator run for the merge (1,358 `@Test` NOT-RUN)
-- WalletConnect (absent by design; view-only WebView, no JS bridge)
+- WalletConnect (absent by design; in-app browser https-only, EIP-1193 provider bridge for Discover catalogue DApps only, other pages view-only)
 - release signing in-tree (owner-held keystore; unsigned release by design)
 
 ## Security boundaries

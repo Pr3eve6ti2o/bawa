@@ -434,7 +434,7 @@
       "notes": [
         "Merged 2026-12-24: apps/android is the full Bawa Android wallet (com.bawa.wallet, Bawa wallet, 0.11.0/versionCode 66, Kotlin 2.0.21, AGP 8.9.3, Gradle 8.11.1, compile/target SDK 36, minSdk 26), replacing the watch-only starter. Starter-era records (13/14 screens, 381 tests, :core module, wdk-starter UI, create NOT_SUPPORTED) are history and must not be quoted as current capability.",
         "Trust Wallet Core 4.8.4 AAR + proto JAR live in apps/android/app/libs/ (SHA-256 pinned in app/libs/PROVENANCE.md; build record apps/android/TWC-AAR.md). The Android 4.8.4 / web 4.11.1 split is the recorded owner decision (register M-04 gated), enforced by scripts/check-pinned-dependencies.js and scripts/validate-registry.mjs. No 4.11.x Android AAR is claimed.",
-        "On-device create/import/restore with vault (Argon2id KDF, Keystore AES-GCM envelope, StrongBox when available, biometric CryptoObject unlock, auto-lock), watch-only, send, swap, history, prices, NFTs and approvals. No backend, no analytics, no embedded API keys; keyless public endpoints only. WebView is view-only with no JS bridge; WalletConnect is absent.",
+        "On-device create/import/restore with vault (Argon2id KDF, Keystore AES-GCM envelope, StrongBox when available, biometric CryptoObject unlock, auto-lock), watch-only, send, swap, history, prices, NFTs and approvals. No backend, no analytics, no embedded API keys; keyless public endpoints only. In-app browser is https-only: Discover catalogue DApp links get a token-bound EIP-1193 provider bridge with native approval for every connect/sign/transaction; arbitrary addresses, Learn and explorer pages are view-only with no bridge. WalletConnect is absent and refused.",
         "Chain counts are this app's own: 29 EVM built-ins (Chain.BUILT_INS, pinned by unit tests) plus custom networks; non-EVM from one mnemonic: BTC, SOL, UTXO family, Cosmos, TON, Tron, Sui, Aptos, XRP, NEAR, Stellar, Algorand, Polkadot, Cardano. The chains list above is the planner core set (btc/eth/trx/ton), matching the web-wallet convention; it is not the app chain count and must not be conflated with the web registry's 95 chains.",
         "Limits stand: ZEC receive-only; BTC broadcast unproven; some swap/history legs depend on keyless public endpoints that can rate-limit or disappear; androidTest (398 files, 1,358 @Test) needs a device/emulator and is NOT-RUN for the merge; no funded mainnet proof is claimed for the merge.",
         "Evidence for the merge: unit 3,858 @Test / 0 failed / 13 skipped, lint and assembleDebug green on the build machine and in CI (android job); full gate apps/android/scripts/verify.sh (frozen four, secret scan, unit, lint, assemble, cert attestation). Debug signing is the pinned public debug identity; release signing is owner-held and release builds are unsigned by design.",
@@ -476,7 +476,7 @@
       "proven BTC broadcast",
       "funded mainnet proof for the 2026-12-24 merge",
       "androidTest device/emulator run for the merge (1,358 @Test NOT-RUN)",
-      "WalletConnect (absent by design; view-only WebView, no JS bridge)",
+      "WalletConnect (absent by design; in-app browser https-only, EIP-1193 provider bridge for Discover catalogue DApps only, other pages view-only)",
       "release signing in-tree (owner-held keystore; unsigned release by design)"
     ],
     "operations": {

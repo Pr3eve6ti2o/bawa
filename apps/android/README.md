@@ -46,7 +46,7 @@ Single module `:app`, root project `bawa-android`. 1,414 files:
 Kotlin (1,358 `@Test`), 49 screens. Packages under
 `app/src/main/java/com/bawa/wallet/`: `ui` (screens, HouseKit/Theme),
 `send`, `swap`, `history`, `market`, `prices`, `positions`, `approvals`,
-`discover`, `accounting`, `alerts`, `nft`, `dapp`, `chains`, `nonevm`,
+`discover`, `accounting`, `nft`, `dapp`, `chains`, `nonevm`,
 `engine` (WalletCore bridge), `vault`, `data` (Room), `net`, `qr`,
 `tokens`, `fx`. `WalletViewModel.kt` and `ui/Portfolio.kt` are large
 monoliths — change them by scripted, compile-checked edits, not by hand
@@ -83,10 +83,15 @@ compiler stability configuration (AssetRow + FiatDisplay stable types).
 Vault: Argon2id KDF, Keystore AES-GCM envelope, StrongBox when
 available, biometric CryptoObject unlock, auto-lock. Seed never leaves
 the device; no backend; keyless public endpoints only (RPCs, swap
-aggregators, explorers/indexers, price legs). WebView is view-only with
-no JS bridge; WalletConnect is absent. Permissions: INTERNET, VIBRATE,
-CAMERA, POST_NOTIFICATIONS, DETECT_SCREEN_CAPTURE. `allowBackup=false`,
-cleartext off, network security config with certificate pins.
+aggregators, explorers/indexers, price legs). The in-app browser is
+https-only: Discover catalogue DApp links get a token-bound EIP-1193
+provider bridge (native approval for every connect/sign/transaction);
+arbitrary addresses, Learn and explorer pages are view-only with no
+bridge. WalletConnect is absent and refused. Permissions: INTERNET,
+VIBRATE, CAMERA, POST_NOTIFICATIONS, DETECT_SCREEN_CAPTURE.
+`allowBackup=false`, cleartext off, network security config;
+certificate-pinning wiring is present but no pins are captured or
+enforced yet (`net/CertPins.kt`, `CERT-PINNING.md`).
 
 ## Skill and guide
 
