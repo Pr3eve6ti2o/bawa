@@ -24,6 +24,6 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@trustwallet/wallet-core": "4.11.1"
+    "@trustwallet/wallet-core": "4.11.2"
   }
 }
