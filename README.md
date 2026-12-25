@@ -55,7 +55,7 @@ What the web wallet does today, in short:
 - Balances, prices and history from public endpoints. A loading balance never shows a false $0.00.
 - Receive with a QR card. Send with offline signing on 69 chains; sending to the network (broadcast) works on the 65 EVM chains only. The other 4 signing chains (BTC, TRX, TON, SOL) are sign-only.
 - Swap quotes from LI.FI, Velora and STON.fi, with offline signing. A funded swap is not verified yet.
-- Payment pages on 33 payable chains, with a fresh address per page. Of those 33, 23 also sign and broadcast; that 23 is a payable subset, not the Send total (69 sign, 65 EVM broadcast). The payer needs no wallet. There is no Bawa server, no server API and no webhooks: nothing calls your system back. The API key identifies your phrase for your records and a future server API; it gates nothing server-side today, is never inside a payment link, and regenerating it does not revoke links already shared. New payment links are Ed25519-signed: the signature proves link integrity and key consistency, not merchant identity, so anyone with a link can still open it and the merchant name on a page proves nothing. Legacy unsigned links still work.
+- Payment pages on 33 payable chains, with a fresh address per page. Of those 33, 23 also sign and broadcast; that 23 is a payable subset, not the Send total (69 sign, 65 EVM broadcast). The payer needs no wallet. There is no Bawa server, no server API and no webhooks: nothing calls your system back. The API key identifies your phrase for your records and a future server API; it gates nothing server-side today, is never inside a payment link, and regenerating it does not revoke links already shared. New payment links are Ed25519-signed: the signature proves link integrity and key consistency, not merchant identity, so anyone with a link can still open it and the merchant name on a page proves nothing. Legacy unsigned links still work; no sunset date is set. A merchant can publish an identity record (name and recipient addresses bound to their signing key) where payers already trust them, and a payer device that pins it refuses unsigned or differently-signed claims to that identity.
 - 56 devnet chains for testing.
 
 Details, limits and what is not checked are in the [capability map](docs/CAPABILITY-MAP.md).
@@ -95,11 +95,12 @@ Bawa is free under the MIT licence. Some features need a key from another compan
 | Feature | What you need |
 | --- | --- |
 | Balances, prices and most history | No key. Public services limit how often you can ask |
-| LI.FI, Velora and STON.fi swap quotes | No key. Network gas and swap fees still apply |
+| LI.FI and Velora swap quotes | No key. Network gas and swap fees still apply |
+| STON.fi swap quotes | No key, but switched off by default: its counterparty cannot be verified here. A build must set `VITE_ENABLE_UNVERIFIED_PATHS=1` |
 | BNB Smart Chain payment history | Free NodeReal key |
 | Base payment history and some NFT lookups | Free Ankr key |
 | Solana NFTs | Helius key and a feature flag. Off by default |
-| Relay swap quotes | Secret key held by a proxy server that you run |
+| Relay swap quotes | Secret Relay API key held by a proxy server that you run, named in `VITE_RELAY_PROXY_URL`. Neither is set up in the public build, so Relay quotes do not run there |
 | Buy with a card | A provider account. Hidden until you set one up |
 | Hosting | Static hosting. It can be free or paid |
 
@@ -134,11 +135,11 @@ Key names are in [apps/web/.env.example](apps/web/.env.example). Any `VITE_*` va
 ## Security and limits
 
 - Bawa is not a hosted wallet, custody service or exchange.
-- The recovery phrase is encrypted in your browser. **A password is optional. Without one, the encryption gives no real protection.**
+- The recovery phrase is encrypted in your browser. **A password is optional. Without one, the encryption gives no real protection.** Creating or importing without one now needs an explicit acknowledgement that anyone with the device, or a copy of its browser storage, can open the wallet and spend from it.
 - **Passphrase policy:** BIP-39, 24 words, empty BIP-39 passphrase. The same phrase with a different passphrase is a different wallet — record the recorded BIP-39 passphrase policy with the phrase. If a restored wallet looks empty, re-derive your recorded first address with the recorded path and policy; do not conclude the funds were never sent to that address, and never re-fund a guess.
 - Watch-only wallets cannot sign.
 - Signing works on 69 chains. Send broadcast works only on the 65 EVM chains (Ethereum and compatible chains), and only when you press Send. Do not quote 23 as the Send total: 23 is only the sign-and-broadcast subset within the 33 payable payment chains. Swap execution can also broadcast a TON order through STON.fi.
-- One live mainnet send is recorded, on OP Mainnet on 2026-11-29. Funded swaps and card purchases are not verified.
+- One live mainnet send is recorded, on OP Mainnet on 2026-11-29. Funded swaps and card purchases are not verified. Disposable testnet signing (Sepolia, Bitcoin testnet4 with a synthetic UTXO, TRON Nile shape) is proven offline in tests; funded broadcast and mainnet funded proof are NOT-RUN.
 - A recovery-rehearsal test landed 2026-12-24 (`apps/web/src/wallet/recovery-rehearsal.test.ts`); a real-funds or physical-device recovery rehearsal has not been done.
 
 Report security problems [privately](https://github.com/Pr3eve6ti2o/bawa/security/advisories/new). Never share a recovery phrase or private key.

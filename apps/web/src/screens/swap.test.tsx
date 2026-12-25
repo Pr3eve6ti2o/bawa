@@ -1781,8 +1781,13 @@ describe('SwapScreen', () => {
       await click(mounted.div, 'Get quote');
       await waitForText(mounted.div, 'You receive');
       await waitForText(mounted.div, 'Compare providers');
+      // Gating truth: no proxy configured = not covered, naming
+      // the absent env and the server-side secret key.
       expect(mounted.div.textContent).toContain(
-        'Relay quotes need a proxy or access-token endpoint — not set up yet',
+        'Relay is not set up in this build: no proxy is configured (VITE_RELAY_PROXY_URL is unset)',
+      );
+      expect(mounted.div.textContent).toContain(
+        'secret Relay API key must be held by that proxy server-side',
       );
       // The default pair is native ETH -> native POL: STON.fi covers
       // stablecoins only, so the corridor row says so.

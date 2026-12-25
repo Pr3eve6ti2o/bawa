@@ -92,6 +92,53 @@ describe('validateWatchRecord', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('refuses xprv, embedded bwk_ and PEM material', () => {
+    expect(
+      validateWatchRecord({ ...watch, address: `xprv${'A'.repeat(60)}` })
+        .length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateWatchRecord({ ...watch, merchantRef: 'ref-bwk_abc123' })
+        .length,
+    ).toBeGreaterThan(0);
+    // Header assembled in parts: the literal PEM header in source
+    // trips scripts/secret-scan.mjs, which flags any committed PEM
+    // block. The runtime value under test is unchanged.
+    expect(
+      validateWatchRecord({
+        ...watch,
+        merchantRef: '-----BEGIN ' + 'PRIVATE KEY-----',
+      }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('refuses credential, fragment and private-host webhook URLs (SSRF)', () => {
+    for (const webhookUrl of [
+      'https://user:pass@merchant.example/hooks',
+      'https://merchant.example/hooks#frag',
+      'https://localhost/hooks',
+      'https://127.0.0.1/hooks',
+      'https://10.0.0.5/hooks',
+      'https://172.16.0.5/hooks',
+      'https://192.168.1.5/hooks',
+      'https://169.254.169.254/latest/meta-data',
+      'https://[::1]/hooks',
+      'https://hooks.local/bawa',
+    ]) {
+      expect(
+        validateWatchRecord({ ...watch, webhookUrl }).length,
+        webhookUrl,
+      ).toBeGreaterThan(0);
+    }
+    expect(validateWatchRecord(watch)).toEqual([]);
+  });
+
+  it('refuses a zero expected amount', () => {
+    expect(
+      validateWatchRecord({ ...watch, expectedBaseUnits: '0' }).length,
+    ).toBeGreaterThan(0);
+  });
+
   it('refuses non-https webhooks and float amounts', () => {
     expect(
       validateWatchRecord({ ...watch, webhookUrl: 'http://x.example/h' })
@@ -201,6 +248,34 @@ describe('signing', () => {
     expect(canonicalEventBody(reversed)).toBe(
       canonicalEventBody(event as never),
     );
+  });
+});
+
+describe('signing guards + event-id framing', () => {
+  it('empty secret and bad timestamps never sign or verify', () => {
+    expect(() => signWebhook('', 1_700_000_000, '{}')).toThrow();
+    expect(() => signWebhook('s', 1.5, '{}')).toThrow();
+    expect(() => signWebhook('s', -1, '{}')).toThrow();
+    const header = signWebhook('s', 1_700_000_000, '{}');
+    expect(verifyWebhook('', header, '{}', 1_700_000_000)).toBe(false);
+    expect(verifyWebhook('s', header, '{}', 1_700_000_000, -1)).toBe(false);
+    expect(verifyWebhook('s', header, '{}', 1_700_000_000, Number.NaN)).toBe(
+      false,
+    );
+  });
+
+  it('a pipe inside an ID cannot collide two event tuples', () => {
+    const done = result('completed', '1000000');
+    const a = eventIdFor('m|pay_123', { ...watch, paymentId: 'x' }, 'payment.completed', done);
+    const b = eventIdFor('m', { ...watch, paymentId: 'pay_123|x' }, 'payment.completed', done);
+    expect(a).not.toBe(b);
+  });
+
+  it('malformed received totals never throw in transition derivation', () => {
+    const bad = { ...result('partial', '400000'), receivedBaseUnits: 'NaN' };
+    expect(() =>
+      deriveWebhookEvents('m1', watch, result('completed', '1000000'), bad),
+    ).not.toThrow();
   });
 });
 

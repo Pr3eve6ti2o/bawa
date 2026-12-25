@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 576350bf82ee19e990f06e3a586a4215d0c57076 (through 2026-12-24). Days are calendar days (author date);
+// Source: git history at f49e67c90f13d6bb001369424886f152368ad90a (through 2026-12-25). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,8 +12,8 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "576350bf82ee19e990f06e3a586a4215d0c57076",
-  "generatedAt": "2026-12-24",
+  "generatedFrom": "f49e67c90f13d6bb001369424886f152368ad90a",
+  "generatedAt": "2026-12-25",
   "days": [
     {
       "date": "2026-10-05",
@@ -1020,11 +1020,15 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-24",
-      "commits": 51,
-      "filesChanged": 158,
-      "insertions": 20258,
-      "deletions": 3465,
+      "commits": 65,
+      "filesChanged": 1754,
+      "insertions": 350296,
+      "deletions": 28925,
       "labels": [
+        {
+          "label": "Android app",
+          "commits": 15
+        },
         {
           "label": "Documentation",
           "commits": 10
@@ -1034,12 +1038,21 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
           "commits": 4
         },
         {
-          "label": "Android app",
-          "commits": 3
-        },
-        {
           "label": "Tests",
           "commits": 3
+        }
+      ]
+    },
+    {
+      "date": "2026-12-25",
+      "commits": 2,
+      "filesChanged": 28,
+      "insertions": 215,
+      "deletions": 105,
+      "labels": [
+        {
+          "label": "Android app",
+          "commits": 2
         }
       ]
     }

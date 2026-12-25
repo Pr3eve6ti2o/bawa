@@ -153,7 +153,44 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  The Add Token flow is a two-step add with a pre-add preview (name, icon,
  ticker, verification state, chain, full contract, live price, real
  on-chain balance). Relay quotes-first stays behind a configurable proxy
- and is "Not set up yet" until the owner supplies a key.
+ and is "Not set up yet" until the owner supplies a key. Pair
+ coverage now says the same thing: with no `VITE_RELAY_PROXY_URL`
+ configured, Relay reads not-covered and names the absent proxy
+ and its server-side secret Relay API key (never in the app);
+ STON.fi needs no key but stays off unless the build sets
+ `VITE_ENABLE_UNVERIFIED_PATHS=1`. Mocked Relay/STON.fi quote
+ fixtures are in their test files; no live Relay quote exists
+ without the owner's proxy/key, and no funded swap is claimed.
+- **Vault password choice (2026-12-25):** still optional, but no
+ longer a silent default. Create and phrase-import require an
+ explicit acknowledgement to proceed with both password fields
+ empty, naming that anyone with the device or a copy of its
+ browser storage can open the wallet and spend from it
+ (`src/ui/vault-password-choice.ts`). Existing vaults are
+ untouched — the check runs only while a new vault is created.
+- **Signing proof (2026-12-25):** `src/wallet/signing-testnet-proof.test.ts`
+ signs Sepolia (chain 11155111, sender verified, mainnet verify
+ refused), Bitcoin testnet4 against a synthetic UTXO, and a
+ TRON Nile-shaped transfer from a disposable phrase, offline
+ with fetch stubbed to throw; TON devnet refuses by default and
+ Solana devnet signing is refused by design. Live read-only:
+ Sepolia RPC answered chain 11155111 at block 12409583 on
+ 2026-12-25. Funded broadcast on any network, and mainnet
+ funded proof, are NOT-RUN — no real funds.
+- **Payment identity, sunset, webhook core (2026-12-25):** a
+ publishable merchant identity record (name + recipients bound
+ to the signing kid, kid must recompute from the public key)
+ can be pinned on a payer device, so a first-seen unsigned
+ claim or impostor key hard-stops; where a merchant publishes
+ it is their choice — no hosting or directory is built. Legacy
+ unsigned sunset is a pure evaluator defaulting to accept;
+ warn / reject-issued-after / reject-all dates are the owner's
+ to set, and any payer-page warning is a UI change needing the
+ payment preview verdict first. The unreachable webhook core
+ now also refuses credential/fragment/private-host webhook
+ URLs (SSRF), xprv/PEM material, zero amounts and empty
+ signing secrets. No server, hosting or webhook delivery is
+ built or claimed.
 - **Wallet creation in the browser:** available. The create-wallet screen
  generates a mnemonic, and the mnemonic-backup screen shows it for
  write-down. The repository tools

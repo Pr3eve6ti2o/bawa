@@ -33,6 +33,11 @@ import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { passwordStrengthHint } from '../ui/password-strength';
 import {
+  NO_PASSWORD_ACKNOWLEDGEMENT,
+  isNoPasswordChoice,
+  vaultPasswordChoice,
+} from '../ui/vault-password-choice';
+import {
   Disclosure,
   PageHeader,
   PasswordField,
@@ -61,7 +66,6 @@ function yieldFrame(): Promise<void> {
   });
 }
 
-const MIN_PASSWORD_LENGTH = 8;
 const RISK_CHECKS: readonly string[] = [
   'Only this phrase restores my wallet. Bawa cannot reset it.',
   'I\'ll write it on paper, in order.',
@@ -102,6 +106,10 @@ export function CreateWalletScreen() {
   const [vaultExists, setVaultExists] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  // Empty password is a deliberate, acknowledged choice — never a
+  // silent default (see ui/vault-password-choice.ts).
+  const [noPasswordAcknowledged, setNoPasswordAcknowledged] =
+    useState(false);
   // Whether the just-created vault was created without a password, so the
   // "Your wallet is ready" card can say so plainly.
   const [createdWithoutPassword, setCreatedWithoutPassword] = useState(false);
@@ -162,16 +170,21 @@ export function CreateWalletScreen() {
       setVaultExists(true);
       return;
     }
-    // The password is optional (owner order 2026-11-28): both fields
-    // empty means no password — the wallet is then unprotected and
-    // anyone with this device can open it. A password that IS set must
-    // be at least 8 characters and match its repeat.
-    if (password.length > 0 && password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+    // The password is optional (owner order 2026-11-28), but both
+    // fields empty now needs the explicit acknowledgement below:
+    // a no-password vault can be opened (and spent from) by anyone
+    // with this device or a copy of its browser storage. A password
+    // that IS set must be at least 8 characters and match its repeat.
+    const choice = vaultPasswordChoice(
+      password,
+      confirmPassword,
+      noPasswordAcknowledged,
+    );
+    if (
+      choice.state !== 'password-set' &&
+      choice.state !== 'no-password-acknowledged'
+    ) {
+      setError(choice.error);
       return;
     }
     setIsBusy(true);
@@ -305,7 +318,9 @@ export function CreateWalletScreen() {
             <CardHeader>
               <CardTitle>Password (optional)</CardTitle>
               <CardDescription>
-                Without one, anyone with this device can open it.
+                Recommended. Without one, anyone with this device or a
+                copy of its browser storage can open this wallet and
+                spend from it.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -317,7 +332,7 @@ export function CreateWalletScreen() {
                     autoComplete="new-password"
                     value={password}
                     onChange={(event) => { setPassword(event.target.value); setError(null); }}
-                    hint={passwordStrengthHint(password) ?? 'Empty = no password. Min. 8 characters.'}
+                    hint={passwordStrengthHint(password) ?? 'Empty = no password (tick below). Min. 8 characters.'}
                   />
                   <PasswordField
                     id="vault-password-confirm"
@@ -326,6 +341,21 @@ export function CreateWalletScreen() {
                     value={confirmPassword}
                     onChange={(event) => { setConfirmPassword(event.target.value); setError(null); }}
                   />
+                  {isNoPasswordChoice(password, confirmPassword) && (
+                    <label className="flex min-h-11 items-start gap-3 text-sm">
+                      <input
+                        id="no-password-acknowledgement"
+                        type="checkbox"
+                        className="mt-1 h-5 w-5 shrink-0"
+                        checked={noPasswordAcknowledged}
+                        onChange={(event) => {
+                          setNoPasswordAcknowledged(event.target.checked);
+                          setError(null);
+                        }}
+                      />
+                      <span>{NO_PASSWORD_ACKNOWLEDGEMENT}</span>
+                    </label>
+                  )}
                   <Disclosure title="Advanced">
                     <PasswordField
                       id="vault-passphrase"
@@ -569,7 +599,7 @@ export function CreateWalletScreen() {
             <CardContent className="space-y-4">
               <p className="text-base leading-6 text-ink">
                 {createdWithoutPassword
-                  ? 'No password set: anyone with this device can open it. Your paper phrase is the only way back.'
+                  ? 'No password set: anyone with this device or a copy of its browser storage can open this wallet and spend from it. Your paper phrase is the only way back.'
                   : 'Your paper phrase is the only way back.'}
               </p>
               <div className="flex flex-col gap-3">
