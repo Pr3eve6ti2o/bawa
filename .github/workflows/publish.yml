@@ -1,0 +1,110 @@
+name: Publish
+
+# Structural publish gate: publishing is only reachable after CI for
+# the exact commit has completed successfully. workflow_run fires on
+# CI completion (success or failure); the gate job refuses red,
+# in-progress, cancelled or missing CI via scripts/publish-gate.mjs,
+# and the publish job cannot start without the gate. Manual dispatch
+# goes through the same gate. The publish job also requires the
+# `production` environment (configure required reviewers in repo
+# settings) and fails closed without payer-key secrets: the strict
+# build refuses a keyless bundle.
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit SHA to publish (must have green CI)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - name: Resolve publish SHA
+        id: sha
+        run: |
+          sha="${{ inputs.sha || github.event.workflow_run.head_sha }}"
+          test -n "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout publish SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # checkout@v7.0.1
+        with:
+          ref: ${{ steps.sha.outputs.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # setup-node@v7.2.0
+        with:
+          node-version: '22.23.4'
+
+      - name: Refuse unless CI succeeded for this exact SHA
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CI_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          CI_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: node scripts/publish-gate.mjs --sha "${{ steps.sha.outputs.sha }}"
+
+  publish:
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout publish SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # checkout@v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # setup-node@v7.2.0
+        with:
+          node-version: '22.23.4'
+
+      - name: Re-check gate immediately before building
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/publish-gate.mjs --sha "${{ needs.gate.outputs.sha }}"
+
+      - name: Install and build (strict payer keys, fail-closed)
+        working-directory: apps/web
+        env:
+          BAWA_REQUIRE_PAYER_KEYS: "1"
+          VITE_ANKR_API_KEY: ${{ secrets.VITE_ANKR_API_KEY }}
+          VITE_NODEREAL_API_KEY: ${{ secrets.VITE_NODEREAL_API_KEY }}
+          VITE_COINGECKO_DEMO_KEY: ${{ secrets.VITE_COINGECKO_DEMO_KEY }}
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+
+      - name: Publish dist to gh-pages
+        run: |
+          git fetch origin gh-pages
+          git worktree add /tmp/gh-pages origin/gh-pages
+          rsync -a --delete --exclude=.git --exclude=.nojekyll apps/web/dist/ /tmp/gh-pages/
+          cp /tmp/gh-pages/index.html /tmp/gh-pages/404.html
+          cd /tmp/gh-pages
+          git config user.name "Orion"
+          git config user.email "orion@bawa.local"
+          git add -A
+          git diff --cached --quiet && echo "no change to publish" && exit 0
+          git commit -m "publish ${{ needs.gate.outputs.sha }}"
+          git push origin HEAD:refs/heads/gh-pages

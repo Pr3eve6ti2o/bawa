@@ -611,7 +611,7 @@ This layer has no runnable procedure in this guide yet.
 
 Retain the following limits:
 
-> V1 (live run on 8 November 2026, pushed head 082f7915) demonstrated wallet generation under a real pty and a byte-identical decrypt round trip; the differential test returned PASS. V1 did not verify full recovery. See docs/08 §3 for the unexecuted clean-install recovery rehearsal with independent derivation and address comparison; its unexecuted gates are marked FAIL. Devnet TON test sends have since run (panel-rebuild/devnet-temp); the first live mainnet send has since succeeded (2026-11-29, OP Mainnet, DECISIONS.md §73).
+> V1 (live run on 8 November 2026, pushed head 082f7915) demonstrated wallet generation under a real pty and a byte-identical decrypt round trip; the differential test returned PASS. V1 did not verify full recovery. See docs/08 §3 for the clean-install recovery rehearsal executed 2026-12-25 with address comparison (docs/RECOVERY-REHEARSAL-RECORD.md); its testnet signing gate remains unexecuted and marked FAIL. Devnet TON test sends have since run (panel-rebuild/devnet-temp); the first live mainnet send has since succeeded (2026-11-29, OP Mainnet, DECISIONS.md §73).
 >
 > TESTNET-only does not mean testnet-tested.
 

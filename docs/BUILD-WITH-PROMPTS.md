@@ -200,7 +200,7 @@ never the web registry's 95 chains.
 
 Republish after every merged wallet fix; docs-only merges need no republish. This is the form the landed republish of 2026-12-11 actually used, recorded so an agent can ship from the guide.
 
-1. Fetch first; merge to main only from a fresh base. Verify the merge with a fresh `ls-remote`. Delete the branch (local and remote) only after the live verification in step 8 passes — never before it — and verify the branch ref is gone with a fresh `ls-remote`.
+1. **Publish gate first:** `node scripts/publish-gate.mjs --sha <main-sha>` must print OK. It refuses red, in-progress, queued, cancelled or missing CI for that exact commit; never publish around it. The `Publish` workflow (`.github/workflows/publish.yml`, `workflow_run` on CI) enforces the same gate structurally. Then fetch; merge to main only from a fresh base. Verify the merge with a fresh `ls-remote`. Delete the branch (local and remote) only after the live verification in step 8 passes — never before it — and verify the branch ref is gone with a fresh `ls-remote`.
 2. Node 22 first (put a Node 22 toolchain on `PATH`; the web suite has pre-existing failures on Node 24). Run `npm ci` at the repo root and in `apps/web`.
 3. Load the build keys from the payer-keys file held outside the repo. The loader pattern, with no key values ever printed or committed:
 
