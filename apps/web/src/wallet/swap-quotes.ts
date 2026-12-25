@@ -49,6 +49,16 @@ const LIFI_QUOTE_BASE_URL = 'https://li.quest/v1';
 const LIFI_QUOTE_URL = `${LIFI_QUOTE_BASE_URL}/quote`;
 /** Slippage tolerance sent with every quote, as a decimal (0.01 = 1%). */
 export const LIFI_SLIPPAGE = 0.01;
+/**
+ * Library-level slippage bound (error-fix 2026-12-25): valid
+ * tolerance is a finite decimal 0–0.5 (0–50%); a negative or
+ * >1 value would invert or erase the minimum-received meaning.
+ */
+export const LIFI_MAX_SLIPPAGE = 0.5;
+
+export function isValidLifiSlippage(value: number): boolean {
+  return Number.isFinite(value) && value >= 0 && value <= LIFI_MAX_SLIPPAGE;
+}
 /** A LI.FI quote is stale 60 s after it was fetched — same bar as gas.zip. */
 export const SWAP_QUOTE_STALE_MS = 60_000;
 /** LI.FI chain id for Solana (its non-EVM chain ids are not EVM ids). */
@@ -431,6 +441,9 @@ export async function fetchSwapQuote(
   const fromChainId = lifiChainIdFor(input.fromChain);
   const toChainId = lifiChainIdFor(input.toChain);
   if (fromChainId === null || toChainId === null) return { status: 'no-route' };
+  if (!isValidLifiSlippage(input.slippage ?? LIFI_SLIPPAGE)) {
+    return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
+  }
   const fetchFn = deps.fetchFn ?? (typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   const params = new URLSearchParams({
     fromChain: String(fromChainId),

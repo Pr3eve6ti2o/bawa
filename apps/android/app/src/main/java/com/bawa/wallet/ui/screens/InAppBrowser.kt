@@ -879,6 +879,18 @@ fun InAppBrowserScreen(
                             request: WebResourceRequest?,
                         ): Boolean {
                             val target = request?.url?.toString() ?: return true
+                            // Error-fix 2026-12-25: subframe
+                            // navigations reach this callback too.
+                            // A hostile iframe must not raise the
+                            // connect dialog, the phishing warning
+                            // or the link error over the main page:
+                            // subframes are allowed/blocked
+                            // silently by the same scheme +
+                            // phishing rules, with no UI state.
+                            if (request?.isForMainFrame != true) {
+                                return !InAppBrowserPolicy.allowed(target) ||
+                                    InAppBrowserPolicy.phishingWarning(target) != null
+                            }
                             // DEEPTEST fix A3: a Connect tap's
                             // wc:/wallet-connect link gets the
                             // honest connect dialog, never a

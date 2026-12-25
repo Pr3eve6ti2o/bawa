@@ -26,6 +26,15 @@ const GH = `https://github.com/Pr3eve6ti2o/bawa/blob/${BRANCH}`;
 
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
+// Error-fix 2026-12-25: the Decisions range is derived from
+// DECISIONS.md itself — the hardcoded §1–§140 went stale as
+// sections were added (§176 by 2026-12-25).
+const decisionsMaxSection = Math.max(
+  ...[...read("docs/DECISIONS.md").matchAll(/^## §(\d+)/gm)].map((m) =>
+    Number(m[1]),
+  ),
+);
+
 const llmsTxt = `# Bawa
 
 > Bawa is the AI Wallet Builder's wallet-engine and canonical-guide repository: one plain request should produce a real, buildable crypto wallet project. It is not a demonstrated full transaction wallet. Offline signing exists for 69 chains (65 EVM-transaction chains plus BTC, TRX, TON and SOL); mainnet Send broadcast is implemented for EVM chains behind the user's explicit Send tap, and Swap execution broadcasts signed STON.fi orders to TON mainnet. Watch-only is mainnet-only. Never describe documentation as implemented or untested features as working.
@@ -42,7 +51,7 @@ const llmsTxt = `# Bawa
 
 - [WALLET_BUILDER.md](${GH}/WALLET_BUILDER.md): Route a request through the builder.
 - [CONSTRAINTS.md](${GH}/CONSTRAINTS.md): The written quality bar. Do not weaken it to make a change pass.
-- [Decisions](${GH}/docs/DECISIONS.md): Dated decision log (§1–§140 and later dated notes).
+- [Decisions](${GH}/docs/DECISIONS.md): Dated decision log (§1–§${decisionsMaxSection} and later dated notes).
 - [Capability map](${GH}/docs/CAPABILITY-MAP.md): What the wallet can and cannot do, by capability.
 - [Free or Paid guide](${GH}/docs/FREE-PAID-GUIDE.md): Free and Paid paths side by side for every chain and service — per-chain decision table for the 33 payable chains, copy-pasteable setup, and the BSC/Base lesson.
 - [Testing guide](${GH}/docs/TESTING.md): Test commands, scope and dated verification records.

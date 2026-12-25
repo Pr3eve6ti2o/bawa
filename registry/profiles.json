@@ -443,7 +443,7 @@
     },
     "verification": {
       "requirements": [
-        "unit tally stated before the run and hit exactly (3,858 @Test, 463 files)",
+        "unit tally stated before the run and hit exactly (3,863 @Test, 464 files)",
         "lintDebug green with the checked-in baseline and abortOnError",
         "assembleDebug green (arm64 split + universal APK) with the pinned debug certificate attested",
         "scripts/verify.sh full gate green, including frozen-four hashes and the secret scan self-test",

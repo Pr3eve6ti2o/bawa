@@ -130,6 +130,24 @@ describe('fetchVeloraQuote', () => {
     expect(result.quote.toAmountMinBaseUnits).toBe('165295975');
   });
 
+  it('refuses out-of-range slippage at the library level without calling the network', async () => {
+    // Error-fix 2026-12-25: >10000 bps made the minimum negative,
+    // negative bps put the minimum above the quote.
+    for (const slippageBps of [-1, 5_001, 10_001, 50.5, Number.NaN]) {
+      let called = false;
+      const spy = (async () => {
+        called = true;
+        return RATE_FIXTURE;
+      }) as unknown as QuoteFetcher;
+      const result = await fetchVeloraQuote(
+        { ...input, slippageBps },
+        { fetcher: spy },
+      );
+      expect(result.status).toBe('unavailable');
+      expect(called).toBe(false);
+    }
+  });
+
   it('returns no-route for a cross-chain pair without calling the network', async () => {
     let called = false;
     const spy = (async () => {

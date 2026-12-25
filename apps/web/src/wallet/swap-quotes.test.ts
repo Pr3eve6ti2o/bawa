@@ -159,6 +159,22 @@ describe('fetchSwapQuote', () => {
     expect(seen[1]).toContain('slippage=0.01');
   });
 
+  it('refuses out-of-range slippage at the library level without calling the network', async () => {
+    for (const slippage of [-0.01, 0.51, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      let called = false;
+      const spy = (async () => {
+        called = true;
+        return new Response('{}', { status: 200 });
+      }) as unknown as typeof fetch;
+      const result = await fetchSwapQuote(
+        { ...INPUT, slippage },
+        { fetchFn: spy },
+      );
+      expect(result.status).toBe('unavailable');
+      expect(called).toBe(false);
+    }
+  });
+
   it('surfaces the executable transactionRequest (swap-execution lane)', async () => {
     const result = await fetchSwapQuote(INPUT, {
       fetchFn: fetchJson({

@@ -191,6 +191,15 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  URLs (SSRF), xprv/PEM material, zero amounts and empty
  signing secrets. No server, hosting or webhook delivery is
  built or claimed.
+- **Error-fix (2026-12-25):** a null `eth_getTransactionReceipt`
+  from one RPC endpoint no longer reads as mempool-only — the
+  client sweeps every endpoint before concluding that (public
+  RPCs prune old receipts; payments stuck at Detected). Signed
+  payment links now sign v2 canonical bytes (length-prefixed
+  keys; v1 links still verify, control-character keys read
+  altered). Velora/LI.FI slippage is bounds-checked at the
+  library level (0–5000 bps / 0–0.5). No payment-page UI change;
+  the legacy no-iat residual stays decision-gated.
 - **Wallet creation in the browser:** available. The create-wallet screen
  generates a mnemonic, and the mnemonic-backup screen shows it for
  write-down. The repository tools

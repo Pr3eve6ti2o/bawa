@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { ed25519 } from '@noble/curves/ed25519';
+import { utf8ToBytes } from '@noble/hashes/utils';
 import {
+  canonicalPaymentLinkBytes,
   checkPaymentLinkSignature,
   derivePaymentSigningSeed,
   paymentKeyId,
   paymentSigningPublicKey,
   signPaymentLink,
 } from './payment-link-signing';
+import { bytesToBase64Url } from './api-key';
 import { deriveApiKey } from './api-key';
 
 // Disposable test seed only — never a real phrase.
@@ -26,6 +30,58 @@ describe('signed payment links', () => {
     const key = derivePaymentSigningSeed(SEED);
     expect(check(signPaymentLink(SINGLE, key)).state).toBe('signed');
     expect(check(signPaymentLink(MULTI, key)).state).toBe('signed');
+  });
+
+  it('v2 canonical bytes are injective over the v1 collision shape', () => {
+    // Error-fix 2026-12-25: under v1, [(amount,1),(to,0xABC)]
+    // and the single entry [(amount\0 1\0 1\0to, 0xABC)] produced
+    // identical bytes. Length-prefixed keys must separate them.
+    const a = new URLSearchParams([
+      ['amount', '1'],
+      ['to', '0xABC'],
+    ]);
+    const b = new URLSearchParams([['amount\0 1\0 1\0to', '0xABC']]);
+    expect(canonicalPaymentLinkBytes(a)).not.toEqual(
+      canonicalPaymentLinkBytes(b),
+    );
+  });
+
+  it('a pre-v2 (v1-signed) link still verifies; a control-char key is altered', () => {
+    const key = derivePaymentSigningSeed(SEED);
+    const url = new URL(SINGLE);
+    const publicKey = paymentSigningPublicKey(key);
+    url.searchParams.set('pk', bytesToBase64Url(publicKey));
+    url.searchParams.set('kid', paymentKeyId(publicKey));
+    // Rebuild the v1 canonical bytes exactly as the old signer did.
+    const entries: Array<[string, string]> = [];
+    url.searchParams.forEach((value, k) => entries.push([k, value]));
+    entries.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+    const chunks: Uint8Array[] = [utf8ToBytes('bawa/payment-link/v1\nsingle\n')];
+    for (const [k, value] of entries) {
+      const valueBytes = utf8ToBytes(value);
+      chunks.push(
+        utf8ToBytes(`${k}\0${valueBytes.length}\0`),
+        valueBytes,
+        new Uint8Array([0]),
+      );
+    }
+    const v1Bytes = new Uint8Array(
+      chunks.reduce((sum, c) => sum + c.length, 0),
+    );
+    let offset = 0;
+    for (const chunk of chunks) {
+      v1Bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
+    url.searchParams.set(
+      'sig',
+      bytesToBase64Url(ed25519.sign(v1Bytes, key)),
+    );
+    expect(check(url.toString()).state).toBe('signed');
+    // The collision shape itself never verifies, even v2-signed.
+    const evil = new URL(signPaymentLink(SINGLE, key));
+    evil.searchParams.set('amount\0 1\0 1\0to', '0xABC');
+    expect(check(evil.toString()).state).toBe('altered');
   });
 
   it('legacy unsigned links stay unsigned', () => {

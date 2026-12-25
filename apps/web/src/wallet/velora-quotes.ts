@@ -58,6 +58,20 @@ import type { SwapTokenChoice } from './swap-quotes';
 export const VELORA_API_URL = 'https://api.velora.xyz';
 /** Slippage sent with every Velora quote/build, in basis points (100 = 1%). */
 export const VELORA_SLIPPAGE_BPS = 100;
+/**
+ * Library-level slippage bound (error-fix 2026-12-25): the screen
+ * already limits custom slippage, but a library caller could pass
+ * >10000 bps (negative minimum received) or a negative value
+ * (minimum above the quote). Valid tolerance is an integer
+ * 0–5000 bps (0–50%); anything else is refused before the network.
+ */
+export const VELORA_MAX_SLIPPAGE_BPS = 5_000;
+
+export function isValidSlippageBps(value: number): boolean {
+  return (
+    Number.isInteger(value) && value >= 0 && value <= VELORA_MAX_SLIPPAGE_BPS
+  );
+}
 /** One quote/build attempt gets 15 s; a hung provider must not hang the form. */
 const VELORA_TIMEOUT_MS = 15_000;
 /** Native-token placeholder Velora expects on EVM chains. */
@@ -212,6 +226,7 @@ function parseVeloraQuote(
   raw: unknown,
   slippageBps: number,
 ): VeloraQuote | null {
+  if (!isValidSlippageBps(slippageBps)) return null;
   if (!isRecord(raw)) return null;
   const destAmount = asBaseUnits(ownValue(raw, 'destAmount'));
   const proxy = ownValue(raw, 'tokenTransferProxy');
@@ -316,6 +331,9 @@ export async function fetchVeloraQuote(
     return { status: 'no-route' };
   }
   const slippageBps = input.slippageBps ?? VELORA_SLIPPAGE_BPS;
+  if (!isValidSlippageBps(slippageBps)) {
+    return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
+  }
   const timeoutMs = deps.timeoutMs ?? VELORA_TIMEOUT_MS;
   const fetcher = deps.fetcher ?? constructFetchFetcher(typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   const { getRate } = constructGetRate({
@@ -504,6 +522,9 @@ export async function buildVeloraSwapTx(
   // fetchVeloraQuote parsed) must name the pinned router before the
   // network is touched — library-level gating, not screen trust.
   if (!isPinnedVeloraRouter(input.quote.tokenTransferProxy)) {
+    return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
+  }
+  if (!isValidSlippageBps(input.slippageBps ?? VELORA_SLIPPAGE_BPS)) {
     return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
   }
   const timeoutMs = deps.timeoutMs ?? VELORA_TIMEOUT_MS;

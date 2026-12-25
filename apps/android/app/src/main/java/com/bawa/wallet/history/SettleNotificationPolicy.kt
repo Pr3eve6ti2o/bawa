@@ -39,6 +39,41 @@ object SettleNotificationPolicy {
     fun key(chainId: Long, hash: String): String = "$chainId:${hash.lowercase()}"
 
     /**
+     * Error-fix 2026-12-25: the prefs key the pending record
+     * actually lives under. WalletViewModel.notePendingHash
+     * writes `pending_hashes_<chainId>_<account>` (BUG-028
+     * account scoping); the observer read the unscoped
+     * `pending_hashes_<chainId>`, which is never written, so
+     * no settlement was ever observed. One definition, used
+     * by both sides.
+     */
+    fun pendingHashesKey(chainId: Long, account: String): String =
+        "pending_hashes_${chainId}_${account.lowercase()}"
+
+    /** The notified set is account-scoped for the same reason. */
+    fun notifiedKey(account: String): String =
+        "settle_notified_keys_${account.lowercase()}"
+
+    /** Prefs flag: the notification permission was asked once. */
+    const val PERMISSION_ASKED_KEY = "settle_notification_permission_asked"
+
+    /**
+     * Error-fix 2026-12-25: when the app may ask for
+     * POST_NOTIFICATIONS. The permission was declared and
+     * checked but never requested anywhere, so on API 33+ it
+     * could never be granted in-app and no settlement could
+     * ever post. Ask once, only on API 33+, only when not
+     * already granted and never asked before — the caller
+     * adds the context gate (wallet unlocked, a transaction
+     * actually pending) so the prompt is never cold.
+     */
+    fun shouldRequestPermission(
+        sdkInt: Int,
+        granted: Boolean,
+        alreadyAsked: Boolean,
+    ): Boolean = sdkInt >= 33 && !granted && !alreadyAsked
+
+    /**
      * DEEP-FIX (DL-125): the notification id for one
      * settlement. This was `key(...).hashCode()` — Java's
      * String hash is a 31-multiply polynomial, and tx hashes

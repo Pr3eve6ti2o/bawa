@@ -44,7 +44,7 @@ JDK 17; Android SDK platform 36 + build-tools 36.0.0 via
 `ANDROID_HOME` (or uncommitted `local.properties`). AGP 8.9.3, Kotlin
 2.0.21, Gradle wrapper 8.11.1, compile/target SDK 36, minSdk 26.
 
-- `./gradlew :app:testDebugUnitTest` — 3,858 `@Test` (state the tally
+- `./gradlew :app:testDebugUnitTest` — 3,863 `@Test` (state the tally
   before the run, hit it exactly).
 - `./gradlew :app:lintDebug` — baseline checked in, `abortOnError`.
 - `./gradlew :app:assembleDebug` — arm64 split + universal APK, signed

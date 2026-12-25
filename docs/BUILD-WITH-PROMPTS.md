@@ -9,7 +9,7 @@
 > claims below (watch-only, no on-device creation, SDK 35, bundled
 > 95-chain registry copy, 381 tests) are history. Android counts are
 > its own: 29 EVM built-ins + custom networks, the non-EVM set in
-> `apps/android/README.md`, 376 main Kotlin, 3,858 unit `@Test`,
+> `apps/android/README.md`, 377 main Kotlin, 3,863 unit `@Test`,
 > 1,358 androidTest `@Test`, 49 files in `ui/screens/`. Limits: ZEC receive-only,
 > BTC broadcast unproven, no funded mainnet proof claimed for the
 > merge. Build: JDK 17 + SDK 36, `cd apps/android && ./gradlew
@@ -157,8 +157,8 @@ does not scaffold it from a starter: read the canonical skill
 `apps/android/README.md` (state/stack/build) and
 `apps/android/CODEBASE-GUIDE.md` (full map), and build the tree that
 is here. Android counts are its own — 29 EVM built-ins plus custom
-networks, the non-EVM set in `apps/android/README.md`, 376 main
-Kotlin, 3,858 unit `@Test`, 1,358 androidTest `@Test`, 49 files in `ui/screens/` —
+networks, the non-EVM set in `apps/android/README.md`, 377 main
+Kotlin, 3,863 unit `@Test`, 1,358 androidTest `@Test`, 49 files in `ui/screens/` —
 never the web registry's 95 chains.
 
 ### Prompt A1 — Read the canonical skill and state
@@ -185,7 +185,7 @@ never the web registry's 95 chains.
 ### Prompt A4 — Verify
 
 - **Input:** `apps/android/scripts/verify.sh`; CI android job.
-- **Prompt:** "Run the full gate: cd apps/android && bash scripts/verify.sh (frozen four, secret scan with self-test, unit 3,858 @Test, lint, assemble, cert attestation). State the unit tally before the run and hit it exactly. Name androidTest (1,358 @Test, needs device/emulator) and funded mainnet proof as NOT-RUN until they run."
+- **Prompt:** "Run the full gate: cd apps/android && bash scripts/verify.sh (frozen four, secret scan with self-test, unit 3,863 @Test, lint, assemble, cert attestation). State the unit tally before the run and hit it exactly. Name androidTest (1,358 @Test, needs device/emulator) and funded mainnet proof as NOT-RUN until they run."
 - **Expected output:** gate output with counts, plus the NOT-RUN list.
 - **Gate:** no delivery without the gate; a unit pass is not device or funded proof.
 

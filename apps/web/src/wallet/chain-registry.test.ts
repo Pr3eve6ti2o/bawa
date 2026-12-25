@@ -199,12 +199,22 @@ describe('chain registry — token discovery', () => {
     }
   });
 
-  it('keeps fee-quote and send blocked for the 9 new chains, and history blocked except sol, ltc, doge, op, avax, matic, arb, bsc and base', () => {
+  it('keeps fee-quote blocked for the 9 new chains (send signing verified except ltc/doge), and history blocked except sol, ltc, doge, op, avax, matic, arb, bsc and base', () => {
     for (const chain of ['sol', 'bsc', 'matic', 'arb', 'op', 'base', 'avax', 'ltc', 'doge'] as const) {
       const caps = capabilitiesFor(chain);
-      for (const capability of ['fee-quote', 'unsigned-plan', 'local-sign', 'post-sign-verify'] as const) {
+      for (const capability of ['fee-quote', 'post-sign-verify'] as const) {
         expect(caps[capability].status).toBe('blocked');
         expect(caps[capability].evidence).toContain('never faked');
+      }
+      // Error-fix 2026-12-25: unsigned-plan/local-sign follow
+      // SIGNING_CHAINS (ltc/doge stay blocked).
+      for (const capability of ['unsigned-plan', 'local-sign'] as const) {
+        if (chain === 'ltc' || chain === 'doge') {
+          expect(caps[capability].status).toBe('blocked');
+          expect(caps[capability].evidence).toContain('never faked');
+        } else {
+          expect(caps[capability].status).toBe('verified');
+        }
       }
       // Lane C, item 16 (2026-11-23): history is verified for sol/ltc/
       // doge (adapters + live mainnet cross-check 2026-11-23, second

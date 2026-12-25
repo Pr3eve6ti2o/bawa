@@ -14,7 +14,7 @@
 
 - [WALLET_BUILDER.md](https://github.com/Pr3eve6ti2o/bawa/blob/main/WALLET_BUILDER.md): Route a request through the builder.
 - [CONSTRAINTS.md](https://github.com/Pr3eve6ti2o/bawa/blob/main/CONSTRAINTS.md): The written quality bar. Do not weaken it to make a change pass.
-- [Decisions](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/DECISIONS.md): Dated decision log (§1–§140 and later dated notes).
+- [Decisions](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/DECISIONS.md): Dated decision log (§1–§176 and later dated notes).
 - [Capability map](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/CAPABILITY-MAP.md): What the wallet can and cannot do, by capability.
 - [Free or Paid guide](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/FREE-PAID-GUIDE.md): Free and Paid paths side by side for every chain and service — per-chain decision table for the 33 payable chains, copy-pasteable setup, and the BSC/Base lesson.
 - [Testing guide](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/TESTING.md): Test commands, scope and dated verification records.
