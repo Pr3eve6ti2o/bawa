@@ -168,8 +168,10 @@ function canonicalPaymentLinkBytesV1(
 function hasControlCharKey(params: URLSearchParams): boolean {
   let found = false;
   params.forEach((_value, key) => {
-    // eslint-disable-next-line no-control-regex
-    if (/[\u0000-\u001f\u007f]/.test(key)) found = true;
+    for (const ch of key) {
+      const code = ch.codePointAt(0) ?? 0;
+      if (code <= 0x1f || code === 0x7f) found = true;
+    }
   });
   return found;
 }

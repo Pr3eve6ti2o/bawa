@@ -162,13 +162,17 @@ The workflow's limits are stated in its own last paragraph on purpose: the build
 ## Capability section (generated from `chains.ts`)
 
 <!-- BEGIN GENERATED: capabilities from apps/web/src/wallet/chains.ts.
-     Generated from chains.ts at e9de349c35f8bf4c488a0c7e591b6297d6a2e49a — this short line is the
+     Generated from chains.ts at 18a134ea503202924797292c66285e8b6caa7864 — this short line is the
      drift-check marker (CI greps the first line containing the word
      for generated output and extracts the hash after "from chains.ts
      at"); keep it the only such line, and put re-verification history
      below it, never on it, so the extraction stays unambiguous.
      Regenerate when chains.ts changes; the CI drift check fails otherwise.
      Re-verification history:
+     Re-checked 2026-12-25 (error-fix programme): unsigned-plan
+     and local-sign now record the 69 SIGNING_CHAINS — the SOL
+     and EVM rows below flip blocked -> verified for both;
+     LTC/DOGE stay blocked. Marker moved to that commit.
      Re-checked 2026-12-17 (iteration 47): the chains.ts
      change since the previous marker bounded the stored
      RPC override read (raw size, walk, duplicates) — no
@@ -213,26 +217,26 @@ The workflow's limits are stated in its own last paragraph on purpose: the build
 | Ethereum (ETH) | verified | verified | verified | verified | verified | verified | verified | verified | verified | verified |
 | TRON (TRX) | verified | verified | verified | verified | verified | verified | verified | verified | verified | candidate |
 | TON | verified | verified | verified | verified | verified | blocked | verified | verified | blocked | candidate |
-| Solana (SOL) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | verified |
-| BNB Smart Chain (BNB) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | verified |
-| Polygon (POL) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | verified |
-| Arbitrum One (ETH) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | verified |
-| OP Mainnet (ETH) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | verified |
-| Base (ETH) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | verified |
-| Avalanche C-Chain (AVAX) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | verified |
+| Solana (SOL) | verified | verified | verified | verified | verified | blocked | verified | verified | blocked | verified |
+| BNB Smart Chain (BNB) | verified | verified | verified | verified | verified | blocked | verified | verified | blocked | verified |
+| Polygon (POL) | verified | verified | verified | verified | verified | blocked | verified | verified | blocked | verified |
+| Arbitrum One (ETH) | verified | verified | verified | verified | verified | blocked | verified | verified | blocked | verified |
+| OP Mainnet (ETH) | verified | verified | verified | verified | verified | blocked | verified | verified | blocked | verified |
+| Base (ETH) | verified | verified | verified | verified | verified | blocked | verified | verified | blocked | verified |
+| Avalanche C-Chain (AVAX) | verified | verified | verified | verified | verified | blocked | verified | verified | blocked | verified |
 | Litecoin (LTC) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | candidate |
 | Dogecoin (DOGE) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | candidate |
-| Gnosis (XDAI) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | verified |
-| Celo (CELO) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | verified |
-| Linea (ETH) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | verified |
-| Mantle (MNT) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | verified |
-| Scroll (ETH) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | verified |
-| opBNB (BNB) | verified | verified | verified | verified | blocked | blocked | blocked | blocked | blocked | verified |
-| Metis (METIS) | verified | verified | verified | verified | blocked | blocked | blocked | blocked | blocked | verified |
-| Aurora (ETH) | verified | verified | verified | verified | verified | blocked | blocked | blocked | blocked | verified |
-| Fantom (FTM) | verified | verified | verified | verified | blocked | blocked | blocked | blocked | blocked | verified |
+| Gnosis (XDAI) | verified | verified | verified | verified | verified | blocked | verified | verified | blocked | verified |
+| Celo (CELO) | verified | verified | verified | verified | verified | blocked | verified | verified | blocked | verified |
+| Linea (ETH) | verified | verified | verified | verified | verified | blocked | verified | verified | blocked | verified |
+| Mantle (MNT) | verified | verified | verified | verified | verified | blocked | verified | verified | blocked | verified |
+| Scroll (ETH) | verified | verified | verified | verified | verified | blocked | verified | verified | blocked | verified |
+| opBNB (BNB) | verified | verified | verified | verified | blocked | blocked | verified | verified | blocked | verified |
+| Metis (METIS) | verified | verified | verified | verified | blocked | blocked | verified | verified | blocked | verified |
+| Aurora (ETH) | verified | verified | verified | verified | verified | blocked | verified | verified | blocked | verified |
+| Fantom (FTM) | verified | verified | verified | verified | blocked | blocked | verified | verified | blocked | verified |
 
-TON `fee-quote` is blocked: a TON fee depends on the unsigned message, which is Phase 4 work — no fee number is ever invented. TON `post-sign-verify` is blocked: the signed BOC is not re-parsed (no BOC parser vendored); verification is no-error + 32-byte hash + BOC magic only. `simulate` is verified on seventeen of the twenty-two chains (1A-F35, corrected Lane B R3 2026-12-10: `runSendSimulation` covers the EVM-tx chains + Solana only — those chains run a live preview + freshness check, and the send screen runs one before every signing; BTC, TRX, TON and LTC stay candidate — no simulation leg in V1, `runSendSimulation` returns null (DECISIONS §83), and LTC's working fee preview is not simulation; Dogecoin stays candidate — its preview refuses because its inputs are honestly unavailable). Simulation is a pre-check, never confirmation. The eighteen additional chains are live listed chains with create, derive, restore, receive and balance verified. History is verified for fifteen of the eighteen — Solana, Litecoin, Dogecoin, Polygon, Arbitrum One, OP Mainnet, Avalanche, Celo, Linea, Mantle, Scroll, Aurora, Gnosis, BNB Smart Chain and Base (Gnosis wired 2026-11-28 via keyless gnosisscan.io, `chains.ts:832`; Linea wired 2026-11-24 via Etherscan V2, `chains.ts:868`; BNB Smart Chain wired 2026-12-04 via NodeReal `nr_getAssetTransfers`, `chains.ts:855`; Base wired 2026-12-04 via Ankr Advanced API multichain, `chains.ts:975`); history is blocked for the other three (opBNB, Metis, Fantom — no working keyless indexer). (Corrected 2026-12-04, payment-chain allowlist BSC + Base: was "thirteen … incl. Base blocked".) Fee-quote, unsigned-plan, local-sign and post-sign-verify are blocked for all eighteen in the capability record — the generalised offline signer covers the EVM chains and SOL signs offline (`docs/CREATE-THIS-SPEC.md` §5), but the record verifies local-sign for the four adapter chains only — and no capability is ever faked. Listing a chain never implies it can do an operation; a chain is available for an operation only when `availableFor(capability)` in `apps/web/src/wallet/chains.ts` returns it.
+TON `fee-quote` is blocked: a TON fee depends on the unsigned message, which is Phase 4 work — no fee number is ever invented. TON `post-sign-verify` is blocked: the signed BOC is not re-parsed (no BOC parser vendored); verification is no-error + 32-byte hash + BOC magic only. `simulate` is verified on seventeen of the twenty-two chains (1A-F35, corrected Lane B R3 2026-12-10: `runSendSimulation` covers the EVM-tx chains + Solana only — those chains run a live preview + freshness check, and the send screen runs one before every signing; BTC, TRX, TON and LTC stay candidate — no simulation leg in V1, `runSendSimulation` returns null (DECISIONS §83), and LTC's working fee preview is not simulation; Dogecoin stays candidate — its preview refuses because its inputs are honestly unavailable). Simulation is a pre-check, never confirmation. The eighteen additional chains are live listed chains with create, derive, restore, receive and balance verified. History is verified for fifteen of the eighteen — Solana, Litecoin, Dogecoin, Polygon, Arbitrum One, OP Mainnet, Avalanche, Celo, Linea, Mantle, Scroll, Aurora, Gnosis, BNB Smart Chain and Base (Gnosis wired 2026-11-28 via keyless gnosisscan.io, `chains.ts:832`; Linea wired 2026-11-24 via Etherscan V2, `chains.ts:868`; BNB Smart Chain wired 2026-12-04 via NodeReal `nr_getAssetTransfers`, `chains.ts:855`; Base wired 2026-12-04 via Ankr Advanced API multichain, `chains.ts:975`); history is blocked for the other three (opBNB, Metis, Fantom — no working keyless indexer). (Corrected 2026-12-04, payment-chain allowlist BSC + Base: was "thirteen … incl. Base blocked".) Fee-quote and post-sign-verify are blocked for all eighteen; unsigned-plan and local-sign are verified for the sixteen signing chains among them (SOL + the EVM chains; LTC/DOGE stay blocked) — the record now matches the generalised offline signer (69 SIGNING_CHAINS, error-fix 2026-12-25) — and no capability is ever faked. Listing a chain never implies it can do an operation; a chain is available for an operation only when `availableFor(capability)` in `apps/web/src/wallet/chains.ts` returns it.
 
 <!-- END GENERATED: capabilities from apps/web/src/wallet/chains.ts. -->
 
