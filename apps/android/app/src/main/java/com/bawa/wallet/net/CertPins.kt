@@ -7,15 +7,17 @@ import okhttp3.CertificatePinner
  * backup pins and a rotation plan — implemented so it can
  * never brick the app.
  *
- * Honest state: [PINS] is EMPTY. A pin is a SHA-256 of a
+ * Honest state: [PINS] holds two hosts whose leaf +
+ * intermediate pins were captured twice, on different
+ * days/networks, with identical results (11 Dec 2026 via
+ * CONNECT proxy; 25 Dec 2026 direct from the build VM —
+ * evidence in CERT-PINNING.md). A pin is a SHA-256 of a
  * host's SubjectPublicKeyInfo; a wrong or stale pin is a
  * hard TLS failure for every user until an app update, so
  * pins must be captured from the live hosts and verified
- * (procedure in CERT-PINNING.md) — never written from
- * memory. Until a host's pins are captured that way, it is
- * listed in [EXCLUDED] with the reason, and pinning is a
- * no-op for it. The wiring, validation and expiry are live
- * now so adding a verified host is a data change, not code.
+ * that way — never written from memory. Every other host
+ * is unpinned: named ones are in [EXCLUDED] with the
+ * reason, and pinning is a no-op for them.
  *
  * Rules enforced here:
  *  - a pinned host needs >= 2 pins (live + backup on a
@@ -37,14 +39,33 @@ object CertPins {
     )
 
     /**
-     * Verified pins only. Still empty: capture 1
-     * (11 Dec 2026, mainnet.base.org + arb1.arbitrum.io,
-     * leaf + intermediate each) is recorded in
-     * CERT-PINNING.md, but the procedure requires a
-     * second capture on a different day/network before
-     * populating — a single capture is never pinned.
+     * Verified pins only. Capture 1 (11 Dec 2026) and
+     * capture 2 (25 Dec 2026, different day/network)
+     * agreed exactly on leaf + intermediate for both
+     * hosts — see CERT-PINNING.md. Review-by is
+     * capture 2 + 90 days (25 Mar 2027 UTC); past it the
+     * entries drop out fail-open until re-captured.
+     * The intermediate pin is the backup: leaf rotation
+     * under the same intermediate still verifies.
      */
-    val PINS: List<HostPins> = emptyList()
+    val PINS: List<HostPins> = listOf(
+        HostPins(
+            host = "mainnet.base.org",
+            pins = listOf(
+                "sha256/eFCs5Q7Jfln2toplYY0hRtvtCCZuSMHMYUQxUrjAOp0=",
+                "sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=",
+            ),
+            reviewByMillis = 1_805_932_800_000L,
+        ),
+        HostPins(
+            host = "arb1.arbitrum.io",
+            pins = listOf(
+                "sha256/drE8NTpYza4X8HpGmaWrl6Hr520fpHorI1demI557cQ=",
+                "sha256/brzvtCELCIZUo4sD/qPX0ccRtPsd3DY6RfmxpOU9oB4=",
+            ),
+            reviewByMillis = 1_805_932_800_000L,
+        ),
+    )
 
     /**
      * Hosts deliberately not pinned, with the reason.
