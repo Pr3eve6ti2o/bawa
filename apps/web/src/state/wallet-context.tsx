@@ -378,7 +378,7 @@ export interface WalletContextValue extends WalletState {
   addXpub(chain: ChainId, xpub: string, label: string): Promise<boolean>;
   /**
    * Lane B (Finish the Product): add a plain public address watch-only.
-   * The address fans out to every chain in its family (all sixty-five
+   * The address fans out to every chain in its family (all sixty-four
    * 0x EVM chains for a 0x address — Lane 80-APP; the chain itself for
    * SOL/TRX/BTC/LTC/DOGE/TON and for the non-0x expanded chains).
    * Chains that already have a watch-only entry are skipped, never

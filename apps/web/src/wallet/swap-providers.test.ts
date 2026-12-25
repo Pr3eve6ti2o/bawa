@@ -8,6 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // unverified-paths.test.ts.
 beforeEach(() => {
   vi.stubEnv('VITE_ENABLE_UNVERIFIED_PATHS', '1');
+  // Relay coverage is availability only with a configured proxy
+  // holding the secret key server-side; stub one for the covered
+  // cases and prove the absent case below.
+  vi.stubEnv('VITE_RELAY_PROXY_URL', 'https://proxy.example.com/relay');
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -104,6 +108,35 @@ describe('providersForPair', () => {
     // Velora's 8 chains are all LI.FI chains — it adds no new chain.
     expect(COMPARE_CHAINS).toContain('fantom');
     expect(crossChain.find((entry) => entry.provider === 'velora')?.status).toBe('not-covered');
+  });
+
+  it('Relay without a configured proxy is not covered, naming the absent key input', () => {
+    vi.stubEnv('VITE_RELAY_PROXY_URL', '');
+    const statuses = providersForPair('eth', NATIVE('ETH', 18), 'matic', NATIVE('POL', 18));
+    const relay = statuses.find((entry) => entry.provider === 'relay');
+    expect(relay?.status).toBe('not-covered');
+    if (relay?.status === 'not-covered') {
+      expect(relay.reason).toContain('VITE_RELAY_PROXY_URL');
+      expect(relay.reason).toContain('secret Relay API key');
+      expect(relay.reason).toContain('never in the app');
+    }
+    // A placeholder proxy URL reads as unset too, never as covered.
+    vi.stubEnv('VITE_RELAY_PROXY_URL', 'https://relay.example');
+    expect(
+      providersForPair('eth', NATIVE('ETH', 18), 'matic', NATIVE('POL', 18))
+        .find((entry) => entry.provider === 'relay')?.status,
+    ).toBe('not-covered');
+  });
+
+  it('STON.fi with unverified paths off is not covered, naming the gate', () => {
+    vi.stubEnv('VITE_ENABLE_UNVERIFIED_PATHS', '');
+    const statuses = providersForPair('ton', TON_USDT, 'base', BASE_USDC);
+    const stonfi = statuses.find((entry) => entry.provider === 'stonfi');
+    expect(stonfi?.status).toBe('not-covered');
+    if (stonfi?.status === 'not-covered') {
+      expect(stonfi.reason).toContain('switched off');
+      expect(stonfi.reason).toContain('VITE_ENABLE_UNVERIFIED_PATHS');
+    }
   });
 
   it('does not cover a chain Velora does not serve, even same-chain', () => {

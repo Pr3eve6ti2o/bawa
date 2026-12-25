@@ -333,3 +333,133 @@ describe('merchant identity pinning (Lane B)', () => {
     ).toBe('downgrade');
   });
 });
+
+describe('published identity record + legacy sunset (partial-b)', () => {
+  function memoryStorage() {
+    const map = new Map<string, string>();
+    return {
+      getItem: (key: string) => map.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        map.set(key, value);
+      },
+    };
+  }
+  const paramsOf = (link: string) => new URL(link).searchParams;
+
+  it('record round-trips; kid must recompute from pk', async () => {
+    const {
+      parsePaymentIdentityRecord,
+      paymentIdentityRecord,
+    } = await import('./payment-link-signing');
+    const record = paymentIdentityRecord(
+      'Test Merchant',
+      ['1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa'],
+      derivePaymentSigningSeed(SEED),
+    );
+    expect(parsePaymentIdentityRecord(record)).toEqual(record);
+    expect(
+      parsePaymentIdentityRecord({ ...record, kid: 'AAAAAAAAAAA' }),
+    ).toBeNull();
+    expect(parsePaymentIdentityRecord({ ...record, v: 2 })).toBeNull();
+    expect(
+      parsePaymentIdentityRecord({ ...record, recipients: [] }),
+    ).toBeNull();
+    expect(
+      parsePaymentIdentityRecord({
+        ...record,
+        recipients: [
+          '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
+          '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
+        ],
+      }),
+    ).toBeNull();
+    expect(parsePaymentIdentityRecord(null)).toBeNull();
+    expect(parsePaymentIdentityRecord('Test Merchant')).toBeNull();
+  });
+
+  it('pinning a published record stops a first-seen unsigned claim', async () => {
+    const {
+      checkPaymentIdentityPin,
+      paymentIdentityRecord,
+      rememberPublishedPaymentIdentity,
+    } = await import('./payment-link-signing');
+    const storage = memoryStorage();
+    const record = paymentIdentityRecord(
+      'Test Merchant',
+      ['1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa'],
+      derivePaymentSigningSeed(SEED),
+    );
+    expect(rememberPublishedPaymentIdentity(record, storage)).toBe(true);
+    // No signed link was ever seen on this device, yet the legacy
+    // unsigned claim and an impostor key both hard-stop.
+    expect(
+      checkPaymentIdentityPin(paramsOf(SINGLE), check(SINGLE), storage)
+        .state,
+    ).toBe('downgrade');
+    const impostor = signPaymentLink(
+      SINGLE,
+      derivePaymentSigningSeed(OTHER_SEED),
+    );
+    expect(
+      checkPaymentIdentityPin(paramsOf(impostor), check(impostor), storage)
+        .state,
+    ).toBe('identity-change');
+    const genuine = signPaymentLink(
+      SINGLE,
+      derivePaymentSigningSeed(SEED),
+    );
+    expect(
+      checkPaymentIdentityPin(paramsOf(genuine), check(genuine), storage)
+        .state,
+    ).toBe('ok');
+  });
+
+  it('sunset defaults to accept; phases are owner-dated only', async () => {
+    const {
+      LEGACY_UNSIGNED_SUNSET_DEFAULT,
+      legacyUnsignedSunsetDecision,
+    } = await import('./payment-link-signing');
+    const now = 1_800_000_000_000;
+    // Default policy: today's behaviour, forever, until owner dates.
+    expect(
+      legacyUnsignedSunsetDecision('unsigned', null, now),
+    ).toBe('accept');
+    expect(LEGACY_UNSIGNED_SUNSET_DEFAULT).toEqual({
+      warnAfterMs: null,
+      rejectUnsignedIssuedAfterMs: null,
+      rejectAllUnsignedAfterMs: null,
+    });
+    const policy = {
+      warnAfterMs: now - 3000,
+      rejectUnsignedIssuedAfterMs: now - 2000,
+      rejectAllUnsignedAfterMs: now + 1000,
+    };
+    // Signed/altered are never sunset decisions.
+    expect(legacyUnsignedSunsetDecision('signed', null, now, policy)).toBe(
+      'accept',
+    );
+    // Issued after the cut-off: reject. Before it: warn only.
+    expect(
+      legacyUnsignedSunsetDecision('unsigned', now - 1000, now, policy),
+    ).toBe('reject');
+    expect(
+      legacyUnsignedSunsetDecision('unsigned', now - 5000, now, policy),
+    ).toBe('warn');
+    // Unknown age cannot prove it predates phase 2: warn, not reject.
+    expect(legacyUnsignedSunsetDecision('unsigned', null, now, policy)).toBe(
+      'warn',
+    );
+    // Phase 3 rejects every unsigned link, unknown age included.
+    expect(
+      legacyUnsignedSunsetDecision('unsigned', null, now + 1000, policy),
+    ).toBe('reject');
+    // Non-finite dates read as unset, never as epoch enforcement.
+    expect(
+      legacyUnsignedSunsetDecision('unsigned', null, now, {
+        warnAfterMs: Number.NaN,
+        rejectUnsignedIssuedAfterMs: Number.POSITIVE_INFINITY,
+        rejectAllUnsignedAfterMs: -1,
+      }),
+    ).toBe('accept');
+  });
+});

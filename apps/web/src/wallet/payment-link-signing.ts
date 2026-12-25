@@ -416,7 +416,21 @@ export function rememberPaymentIdentityPin(
   if (signature.state !== 'signed' || signature.keyId === null) {
     return false;
   }
-  const scopes = paymentIdentityScopes(params);
+  return pinIdentityScopes(
+    paymentIdentityScopes(params),
+    signature.keyId,
+    storage,
+    nowMs,
+  );
+}
+
+/** All-or-nothing, never-evicting pin write shared by both paths. */
+function pinIdentityScopes(
+  scopes: string[],
+  keyId: string,
+  storage: PaymentIdentityPinStorage | null,
+  nowMs: number,
+): boolean {
   if (scopes.length === 0 || storage === null) return false;
   const pins = readPins(storage);
   const pinned = new Set(pins.map((entry) => entry.scope));
@@ -426,7 +440,7 @@ export function rememberPaymentIdentityPin(
   // (name pinned, recipient not) would reopen the omission gap.
   if (pins.length + fresh.length > PAYMENT_IDENTITY_PINS_CAP) return false;
   for (const scope of fresh) {
-    pins.push({ scope, keyId: signature.keyId, firstSeenMs: nowMs });
+    pins.push({ scope, keyId, firstSeenMs: nowMs });
   }
   try {
     storage.setItem(PAYMENT_IDENTITY_PINS_KEY, JSON.stringify(pins));
@@ -434,4 +448,177 @@ export function rememberPaymentIdentityPin(
   } catch {
     return false;
   }
+}
+
+// --- Published merchant identity record (partial-b, 2026-12-25) ----
+//
+// Identity needs the kid published out of band where payers
+// already trust the merchant (their own site, shop page, social
+// profile). This is the publishable record format and its parser
+// only: no hosting, no directory, no network fetch is built here
+// — where a merchant publishes it is the merchant's choice, and
+// a payer device pins it only when the payer supplies/confirms
+// it through a channel they already trust. The record binds a
+// display name and recipient addresses to one signing key; the
+// kid must recompute from pk or the record is refused whole.
+
+export interface PaymentIdentityRecord {
+  v: 1;
+  /** Short key fingerprint (paymentKeyId of pk). */
+  kid: string;
+  /** Base64url Ed25519 public key. */
+  pk: string;
+  /** Merchant display name as published. */
+  name: string;
+  /** Recipient addresses this identity receives at. */
+  recipients: string[];
+}
+
+export const PAYMENT_IDENTITY_RECORD_MAX_RECIPIENTS = 64;
+
+/** Build the publishable record for a merchant signing key. */
+export function paymentIdentityRecord(
+  name: string,
+  recipients: readonly string[],
+  signingSeed: Uint8Array,
+): PaymentIdentityRecord {
+  const publicKey = paymentSigningPublicKey(signingSeed);
+  return {
+    v: 1,
+    kid: paymentKeyId(publicKey),
+    pk: bytesToBase64Url(publicKey),
+    name,
+    recipients: [...recipients],
+  };
+}
+
+/**
+ * Parse + validate a published record. Returns null on ANY
+ * defect (wrong version, malformed pk, kid not recomputing from
+ * pk, empty folded name, empty/duplicate/oversized recipients):
+ * a half-valid identity record must never pin.
+ */
+export function parsePaymentIdentityRecord(
+  value: unknown,
+): PaymentIdentityRecord | null {
+  if (value === null || typeof value !== 'object') return null;
+  const record = value as Record<string, unknown>;
+  if (record.v !== 1) return null;
+  if (typeof record.kid !== 'string' || typeof record.pk !== 'string') {
+    return null;
+  }
+  if (typeof record.name !== 'string' || record.name.length > 200) {
+    return null;
+  }
+  if (foldPaymentMerchantName(record.name) === '') return null;
+  const publicKey = base64UrlToBytes(record.pk);
+  if (publicKey === null || publicKey.length !== 32) return null;
+  if (paymentKeyId(publicKey) !== record.kid) return null;
+  if (!Array.isArray(record.recipients)) return null;
+  if (
+    record.recipients.length === 0 ||
+    record.recipients.length > PAYMENT_IDENTITY_RECORD_MAX_RECIPIENTS
+  ) {
+    return null;
+  }
+  const seen = new Set<string>();
+  for (const recipient of record.recipients) {
+    if (typeof recipient !== 'string') return null;
+    const folded = foldPaymentRecipient(recipient);
+    if (folded === '' || folded.length > 200 || seen.has(folded)) {
+      return null;
+    }
+    seen.add(folded);
+  }
+  return {
+    v: 1,
+    kid: record.kid,
+    pk: record.pk,
+    name: record.name,
+    recipients: [...(record.recipients as string[])],
+  };
+}
+
+/**
+ * Pin a payer-confirmed published record: its name and every
+ * recipient scope pin to its kid, first-pin-wins, all-or-nothing
+ * (same rules as a first-seen signed link). After this, an
+ * unsigned link claiming that name/recipient is a downgrade and
+ * a different signing key is an identity change — including on
+ * first sight of a link, which TOFU alone cannot cover.
+ */
+export function rememberPublishedPaymentIdentity(
+  record: PaymentIdentityRecord,
+  storage: PaymentIdentityPinStorage | null = defaultPinStorage(),
+  nowMs: number = Date.now(),
+): boolean {
+  const params = new URLSearchParams();
+  params.set('name', record.name);
+  for (const recipient of record.recipients) {
+    params.append('to', recipient);
+  }
+  return pinIdentityScopes(
+    paymentIdentityScopes(params),
+    record.kid,
+    storage,
+    nowMs,
+  );
+}
+
+// --- Legacy unsigned sunset (plan in code; dates are owner's) ------
+//
+// Legacy unsigned links keep working today and links never
+// expire, so a sunset cannot be a silent date in code: each phase
+// is an owner decision with a date the owner sets. This evaluator
+// is the whole mechanism, defaulting to NO enforcement (all dates
+// null = accept, exactly today's behaviour). Owner-gated phases:
+//   1. warnAfterMs — payer page may warn on unsigned links
+//      (UI change: needs the payment preview verdict first);
+//   2. rejectUnsignedIssuedAfterMs — unsigned links whose iat is
+//      after the cut-off are refused (new links are all signed,
+//      so only a strip/forgery can produce one);
+//   3. rejectAllUnsignedAfterMs — every unsigned link refused,
+//      including pre-cut-off and unknown-age (no iat) links.
+// Signed links are never affected. An unknown-age unsigned link
+// cannot prove it predates phase 2, so phase 2 warns on it and
+// only phase 3 rejects it. Non-finite dates read as unset.
+
+export interface LegacyUnsignedSunsetPolicy {
+  warnAfterMs: number | null;
+  rejectUnsignedIssuedAfterMs: number | null;
+  rejectAllUnsignedAfterMs: number | null;
+}
+
+/** Default: no sunset enforcement. Dates are the owner's to set. */
+export const LEGACY_UNSIGNED_SUNSET_DEFAULT: LegacyUnsignedSunsetPolicy = {
+  warnAfterMs: null,
+  rejectUnsignedIssuedAfterMs: null,
+  rejectAllUnsignedAfterMs: null,
+};
+
+export type LegacyUnsignedSunsetDecision = 'accept' | 'warn' | 'reject';
+
+function sunsetDate(value: number | null): number | null {
+  return value !== null && Number.isFinite(value) && value >= 0
+    ? value
+    : null;
+}
+
+export function legacyUnsignedSunsetDecision(
+  signatureState: PaymentSignatureState,
+  issuedAtMs: number | null,
+  nowMs: number,
+  policy: LegacyUnsignedSunsetPolicy = LEGACY_UNSIGNED_SUNSET_DEFAULT,
+): LegacyUnsignedSunsetDecision {
+  if (signatureState !== 'unsigned') return 'accept';
+  const rejectAll = sunsetDate(policy.rejectAllUnsignedAfterMs);
+  if (rejectAll !== null && nowMs >= rejectAll) return 'reject';
+  const rejectIssued = sunsetDate(policy.rejectUnsignedIssuedAfterMs);
+  if (rejectIssued !== null && nowMs >= rejectIssued) {
+    if (issuedAtMs === null || !Number.isFinite(issuedAtMs)) return 'warn';
+    if (issuedAtMs > rejectIssued) return 'reject';
+  }
+  const warn = sunsetDate(policy.warnAfterMs);
+  if (warn !== null && nowMs >= warn) return 'warn';
+  return 'accept';
 }

@@ -217,6 +217,50 @@ describe('create wallet screen', () => {
     }
   });
 
+  it('empty password is not a silent default: acknowledgement required', async () => {
+    const mounted = await mountScreen();
+    try {
+      // Warning + acknowledgement are visible while both fields empty.
+      expect(mounted.div.textContent).toContain(
+        'anyone with this device or a copy of its browser storage can open this wallet and spend from it',
+      );
+      const box = mounted.div.querySelector(
+        '#no-password-acknowledgement',
+      ) as HTMLInputElement | null;
+      expect(box).not.toBeNull();
+      // Submitting empty without ticking generates nothing.
+      await act(async () => {
+        findButton(mounted.div, 'Generate recovery phrase').click();
+      });
+      await settle();
+      expect(createWallet).not.toHaveBeenCalled();
+      expect(mounted.div.textContent).toContain('tick the box');
+      // Ticking makes the deliberate no-password choice proceed.
+      await act(async () => {
+        box?.click();
+      });
+      await act(async () => {
+        findButton(mounted.div, 'Generate recovery phrase').click();
+      });
+      await settle();
+      expect(createWallet).toHaveBeenCalledTimes(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('typing a password removes the acknowledgement requirement', async () => {
+    const mounted = await mountScreen();
+    try {
+      await fillPasswords(mounted.div);
+      expect(
+        mounted.div.querySelector('#no-password-acknowledgement'),
+      ).toBeNull();
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('blocks generation when the passwords do not match', async () => {
     const mounted = await mountScreen();
     try {

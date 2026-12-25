@@ -34,7 +34,12 @@ import { SUPPORTED_CHAINS } from './chains';
 import type { ChainId } from '../engine/boundary';
 import { lifiChainIdFor } from './swap-quotes';
 import type { SwapTokenChoice } from './swap-quotes';
-import { relayChainIdFor, relayCurrencyAddress } from './relay-quotes';
+import {
+  RELAY_PROXY_URL_ENV,
+  relayChainIdFor,
+  relayCurrencyAddress,
+  relayProxyBaseUrl,
+} from './relay-quotes';
 import { STONFI_ASSETS, stonfiCoversPair } from './stonfi-quotes';
 import { veloraChainIdFor } from './velora-quotes';
 import {
@@ -104,7 +109,14 @@ export function providersForPair(
   // coverage wording mirrors the gate so the screen shows the
   // honest reason before any quote is built. LI.FI router pinning
   // is P2.5, not this gate; Velora is pinned and Relay quote-only.
+  // Relay gating truth (partial-b, 2026-12-25): Relay coverage of
+  // a pair is not availability. Without a configured proxy
+  // (VITE_RELAY_PROXY_URL) holding the secret Relay API key
+  // server-side, no Relay quote can be fetched, so the pair status
+  // says not-covered and names the absent input instead of
+  // claiming coverage that always ends in not-configured.
   const unverifiedOn = unverifiedPathsEnabled();
+  const relayConfigured = relayProxyBaseUrl() !== null;
   const lifi: ProviderPairStatus =
     lifiChainIdFor(fromChain) !== null && lifiChainIdFor(toChain) !== null
       ? { provider: 'lifi', status: 'covered' }
@@ -113,17 +125,28 @@ export function providersForPair(
           status: 'not-covered',
           reason: 'LI.FI does not cover one of these networks.',
         };
-  const relay: ProviderPairStatus =
+  const relayCoversPair =
     relayChainIdFor(fromChain) !== null &&
     relayChainIdFor(toChain) !== null &&
     relayCurrencyAddress(fromChain, fromToken) !== null &&
-    relayCurrencyAddress(toChain, toToken) !== null
-      ? { provider: 'relay', status: 'covered' }
-      : {
+    relayCurrencyAddress(toChain, toToken) !== null;
+  const relay: ProviderPairStatus = !relayCoversPair
+    ? {
+        provider: 'relay',
+        status: 'not-covered',
+        reason: 'Relay does not cover this pair.',
+      }
+    : !relayConfigured
+      ? {
           provider: 'relay',
           status: 'not-covered',
-          reason: 'Relay does not cover this pair.',
-        };
+          reason:
+            `Relay is not set up in this build: no proxy is ` +
+            `configured (${RELAY_PROXY_URL_ENV} is unset), and the ` +
+            `secret Relay API key must be held by that proxy ` +
+            `server-side — it is never in the app.`,
+        }
+      : { provider: 'relay', status: 'covered' };
   const stonfiCoverage = stonfiCoversPair(fromChain, fromToken, toChain, toToken);
   const stonfi: ProviderPairStatus = !unverifiedOn
     ? {

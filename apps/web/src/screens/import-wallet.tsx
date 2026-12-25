@@ -70,6 +70,12 @@ import {
 } from '../ui/components/patterns';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { passwordStrengthHint } from '../ui/password-strength';
+import {
+  MIN_VAULT_PASSWORD_LENGTH,
+  NO_PASSWORD_ACKNOWLEDGEMENT,
+  isNoPasswordChoice,
+  vaultPasswordChoice,
+} from '../ui/vault-password-choice';
 
 // Unique-prefix completion for the recovery-phrase input (repo-study
 // Phase 3, item 31): Tab completes the word being typed when exactly
@@ -262,7 +268,6 @@ function watchOnlyVisibleLabel(chain: ChainId): string {
   return 'Address';
 }
 
-const MIN_PASSWORD_LENGTH = 8;
 const DISPLAY_ORDER = ['eth', 'btc', 'trx', 'ton'] as const;
 const CHAIN_LABELS: Record<string, string> = {
   eth: 'Ethereum',
@@ -388,6 +393,10 @@ export function ImportWalletScreen() {
   const [phraseError, setPhraseError] = useState<string | null>(null);
   const [vaultPassword, setVaultPassword] = useState('');
   const [vaultPasswordConfirm, setVaultPasswordConfirm] = useState('');
+  // Empty password is a deliberate, acknowledged choice — never a
+  // silent default (see ui/vault-password-choice.ts).
+  const [noPasswordAcknowledged, setNoPasswordAcknowledged] =
+    useState(false);
   // Whether the just-saved vault was created without a password, so the
   // "Wallet restored" card can say so plainly.
   const [savedWithoutPassword, setSavedWithoutPassword] = useState(false);
@@ -525,16 +534,21 @@ export function ImportWalletScreen() {
     if (isSaving || normalizedMnemonic === null) return;
     setPhraseError(null);
     setPasswordError(null);
-    // The password is optional (owner order 2026-11-28): both fields
-    // empty means no password — the wallet is then unprotected and
-    // anyone with this device can open it. A password that IS set must
-    // be at least 8 characters and match its repeat.
-    if (vaultPassword.length > 0 && vaultPassword.length < MIN_PASSWORD_LENGTH) {
-      setPasswordError(`Use at least ${MIN_PASSWORD_LENGTH} characters, or leave both empty.`);
-      return;
-    }
-    if (vaultPassword !== vaultPasswordConfirm) {
-      setPasswordError('Passwords do not match.');
+    // The password is optional (owner order 2026-11-28), but both
+    // fields empty now needs the explicit acknowledgement below:
+    // a no-password vault can be opened (and spent from) by anyone
+    // with this device or a copy of its browser storage. A password
+    // that IS set must be at least 8 characters and match its repeat.
+    const choice = vaultPasswordChoice(
+      vaultPassword,
+      vaultPasswordConfirm,
+      noPasswordAcknowledged,
+    );
+    if (
+      choice.state !== 'password-set' &&
+      choice.state !== 'no-password-acknowledged'
+    ) {
+      setPasswordError(choice.error);
       return;
     }
     setIsSaving(true);
@@ -621,9 +635,9 @@ export function ImportWalletScreen() {
       setPkError('Read the warnings and tick the acknowledgement first.');
       return;
     }
-    if (pkPassword.length < MIN_PASSWORD_LENGTH) {
+    if (pkPassword.length < MIN_VAULT_PASSWORD_LENGTH) {
       setPkError(
-        `Set a password of at least ${MIN_PASSWORD_LENGTH} characters — an imported key is never stored unprotected.`,
+        `Set a password of at least ${MIN_VAULT_PASSWORD_LENGTH} characters — an imported key is never stored unprotected.`,
       );
       return;
     }
@@ -1254,7 +1268,7 @@ export function ImportWalletScreen() {
                   autoComplete="new-password"
                   value={vaultPassword}
                   onChange={(event) => { setVaultPassword(event.target.value); setPasswordError(null); }}
-                  hint={passwordStrengthHint(vaultPassword) ?? 'Empty = no password — anyone with this device can open it. Min. 8 characters.'}
+                  hint={passwordStrengthHint(vaultPassword) ?? 'Empty = no password (tick below) — anyone with this device or a copy of its browser storage can open it and spend from it. Min. 8 characters.'}
                 />
                 <PasswordField
                   id="import-vault-password-confirm"
@@ -1264,6 +1278,21 @@ export function ImportWalletScreen() {
                   onChange={(event) => { setVaultPasswordConfirm(event.target.value); setPasswordError(null); }}
                   error={passwordError ?? undefined}
                 />
+                {isNoPasswordChoice(vaultPassword, vaultPasswordConfirm) && (
+                  <label className="flex min-h-11 items-start gap-3 text-sm">
+                    <input
+                      id="import-no-password-acknowledgement"
+                      type="checkbox"
+                      className="mt-1 h-5 w-5 shrink-0"
+                      checked={noPasswordAcknowledged}
+                      onChange={(event) => {
+                        setNoPasswordAcknowledged(event.target.checked);
+                        setPasswordError(null);
+                      }}
+                    />
+                    <span>{NO_PASSWORD_ACKNOWLEDGEMENT}</span>
+                  </label>
+                )}
                 {phraseError && (
                   <Alert variant="destructive" role="alert">
                     <AlertDescription>{phraseError}</AlertDescription>
@@ -1288,7 +1317,7 @@ export function ImportWalletScreen() {
             <CardTitle>Wallet restored</CardTitle>
             <CardDescription>
               {savedWithoutPassword
-                ? 'Stored without a password — anyone with this device can open it.'
+                ? 'Stored without a password — anyone with this device or a copy of its browser storage can open it and spend from it.'
                 : 'Encrypted on this device.'}
             </CardDescription>
           </CardHeader>
@@ -1473,7 +1502,7 @@ export function ImportWalletScreen() {
                   // Lane B: one address import fans out to a whole family
                   // (64 rows for one 0x address). Group by the stored
                   // value so one import is one row with all its chain
-                  // badges, instead of sixty-five near-identical rows.
+                  // badges, instead of sixty-four near-identical rows.
                   const groups = new Map<string, WatchOnlyWallet[]>();
                   for (const wallet of imported) {
                     const list = groups.get(wallet.xpub) ?? [];

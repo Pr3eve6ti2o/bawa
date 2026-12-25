@@ -44,15 +44,51 @@ export interface WatchRecord {
 }
 
 const INTEGER_STRING = /^(0|[1-9][0-9]*)$/;
-// Extended public keys must never reach a watcher: address list only.
-const XPUB_LIKE = /^(xpub|ypub|zpub|tpub|upub|vpub)[1-9A-HJ-NP-Za-km-z]{50,}$/;
+// Extended keys must never reach a watcher: address list only.
+// Public AND private forms (xpub/xprv family, SLIP-132 variants).
+const XPUB_LIKE =
+  /^(xpub|ypub|zpub|tpub|upub|vpub|xprv|yprv|zprv|tprv|uprv|vprv|Ltub|Mtub|dgub)[1-9A-HJ-NP-Za-km-z]{50,}$/;
 
 function looksLikeSecretMaterial(value: string): boolean {
-  if (value.startsWith('bwk_')) return true;
+  if (value.includes('bwk_')) return true;
+  if (value.includes('-----BEGIN')) return true;
   if (XPUB_LIKE.test(value.trim())) return true;
   // A recovery phrase is 12+ lowercase words; no watch field is.
   const words = value.trim().split(/\s+/);
   return words.length >= 12 && words.every((w) => /^[a-z]+$/.test(w));
+}
+
+/** Loopback/private/link-local/local-name hosts a sender must refuse. */
+function isPrivateOrLocalHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal')
+  ) {
+    return true;
+  }
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (v4 !== null) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      a >= 224
+    );
+  }
+  if (!host.includes(':')) return false;
+  return (
+    host === '::1' ||
+    host.startsWith('fe80:') ||
+    host.startsWith('fc') ||
+    host.startsWith('fd')
+  );
 }
 
 /**
@@ -82,6 +118,8 @@ export function validateWatchRecord(watch: WatchRecord): string[] {
   }
   if (!INTEGER_STRING.test(watch.expectedBaseUnits)) {
     problems.push('expectedBaseUnits must be an integer string (base units)');
+  } else if (BigInt(watch.expectedBaseUnits) === 0n) {
+    problems.push('expectedBaseUnits must be greater than zero');
   }
   let url: URL | null = null;
   try {
@@ -91,6 +129,21 @@ export function validateWatchRecord(watch: WatchRecord): string[] {
   }
   if (url !== null && url.protocol !== 'https:') {
     problems.push('webhookUrl must be https');
+  }
+  if (url !== null) {
+    // A future sender POSTs to this URL from the merchant's own
+    // server: embedded credentials would leak into logs, a
+    // fragment is never sent, and a private/loopback host turns
+    // the watcher into an SSRF probe of its own network.
+    if (url.username !== '' || url.password !== '') {
+      problems.push('webhookUrl must not contain credentials');
+    }
+    if (url.hash !== '') {
+      problems.push('webhookUrl must not contain a fragment');
+    }
+    if (isPrivateOrLocalHost(url.hostname)) {
+      problems.push('webhookUrl host must be a public host');
+    }
   }
   if (
     watch.createdAtMs !== null &&
@@ -128,6 +181,14 @@ export interface WebhookEvent {
   verifyOnChain: true;
 }
 
+function safeBigInt(value: string): bigint {
+  try {
+    return BigInt(value);
+  } catch {
+    return 0n;
+  }
+}
+
 function stateVersion(result: PaymentStatusResult): string {
   const counted = result.countedTxs
     .map((tx) => `${tx.hash ?? ''}:${tx.transferId ?? ''}:${tx.amountBaseUnits}`)
@@ -143,10 +204,11 @@ export function eventIdFor(
   type: WebhookEventType,
   result: PaymentStatusResult,
 ): string {
+  // Length-prefixed fields: a '|' inside an ID can never make two
+  // different (merchant, payment, type, state) tuples collide.
+  const fields = [merchantId, watch.paymentId, type, stateVersion(result)];
   const digest = sha256(
-    utf8ToBytes(
-      [merchantId, watch.paymentId, type, stateVersion(result)].join('|'),
-    ),
+    utf8ToBytes(fields.map((f) => `${f.length}:${f}`).join('|')),
   );
   return `evt_${bytesToHex(digest).slice(0, 32)}`;
 }
@@ -191,7 +253,8 @@ export function deriveWebhookEvents(
   });
   if (
     prev !== null &&
-    BigInt(next.receivedBaseUnits) < BigInt(prev.receivedBaseUnits) &&
+    safeBigInt(next.receivedBaseUnits) <
+      safeBigInt(prev.receivedBaseUnits) &&
     (prev.status === 'partial' ||
       prev.status === 'completed' ||
       prev.status === 'overpaid' ||
@@ -224,6 +287,12 @@ export function signWebhook(
   timestampSeconds: number,
   rawBody: string,
 ): string {
+  if (secret === '') {
+    throw new Error('Webhook secret must not be empty.');
+  }
+  if (!Number.isInteger(timestampSeconds) || timestampSeconds < 0) {
+    throw new Error('Webhook timestamp must be a non-negative integer.');
+  }
   const mac = hmac(
     sha256,
     utf8ToBytes(secret),
@@ -249,6 +318,10 @@ export function verifyWebhook(
   nowSeconds: number,
   toleranceSeconds = 300,
 ): boolean {
+  if (secret === '') return false;
+  if (!Number.isFinite(toleranceSeconds) || toleranceSeconds < 0) {
+    return false;
+  }
   const match = /^t=([0-9]+),v1=([0-9a-f]{64})$/.exec(header.trim());
   if (match === null) return false;
   const timestamp = Number(match[1]);
@@ -270,7 +343,8 @@ export const OUTBOX_MAX_ATTEMPTS = 8;
 
 /** Exponential backoff schedule in seconds, capped at 1 hour. */
 export function outboxDelaySeconds(attempt: number): number {
-  return Math.min(3600, 30 * 2 ** Math.max(0, attempt - 1));
+  const n = Number.isFinite(attempt) ? Math.max(1, Math.floor(attempt)) : 1;
+  return Math.min(3600, 30 * 2 ** (n - 1));
 }
 
 export function outboxEnqueue(
