@@ -46,7 +46,7 @@ async function main() {
     const fixture = {
       created: new Date().toISOString(),
       disposable: true,
-      passphrase: "empty (Bawa policy)",
+      passphrasePolicy: "empty (Bawa policy)",
       addresses: deriveAll(w),
     };
     w.delete();

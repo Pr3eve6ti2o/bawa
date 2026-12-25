@@ -102,6 +102,7 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | `docs/FURTHER-READING.md` | Pr3eve6ti2o | 2026-12-01 | Further reading: primary specifications and upstream sources to consult alongside the guide. |
 | `docs/REFERENCES.md` | Pr3eve6ti2o | 2026-12-01 | Canonical references: primary specifications and upstream projects Bawa relies on. |
 | `docs/RECOVERY.md` | Pr3eve6ti2o | 2026-12-02 | Recovery procedure: recover from the mnemonic or seed bundle; test before funding. |
+| `docs/RECOVERY-REHEARSAL-RECORD.md` | Pr3eve6ti2o | 2026-12-25 | Sanitised record of the executed clean-install disposable recovery rehearsal (8/8 public values reproduced). |
 | `docs/TESTING.md` | Pr3eve6ti2o | 2026-12-06 | Testing strategy: layered testing with required standards-vector coverage. |
 | `docs/PRICE-FEED.md` | Pr3eve6ti2o | 2026-12-11 | Streaming price-feed design, configuration gate and provider rules. |
 | `docs/IMPLEMENTATION.md` | Pr3eve6ti2o | 2026-12-03 | Reference implementation: one-time wallet creation and watch-only public derivation. |
