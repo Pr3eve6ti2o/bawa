@@ -24,7 +24,7 @@
 
 - [Create the example web wallet](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/CREATE-EXAMPLE-WALLET.md): Install and build the example wallet on Node 22.
 - [Send-flow reference](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/SEND-FLOW.md): The Send flow at AI-usable depth, including the live-send record (§11.7).
-- [Android guide](https://github.com/Pr3eve6ti2o/bawa/blob/main/docs/android-wallet/ANDROID-GUIDE.md): The Android wallet how-to guide (Sections A–K).
+- [Android wallet skill](https://github.com/Pr3eve6ti2o/bawa/blob/main/.agents/skills/perfect-android-wallet/SKILL.md): Canonical Android build skill. The full Bawa Android wallet is in apps/android (merged 2026-12-24, com.bawa.wallet, 29 EVM built-ins plus custom networks); state/stack in [apps/android/README.md](https://github.com/Pr3eve6ti2o/bawa/blob/main/apps/android/README.md). docs/android-wallet/ANDROID-GUIDE.md is the historical starter guide.
 
 ## Optional
 
