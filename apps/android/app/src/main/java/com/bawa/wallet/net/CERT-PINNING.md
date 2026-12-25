@@ -1,9 +1,11 @@
 # CORE-174 — certificate pinning: capture + rotation plan
 
-State: wiring live (`CertPins` + `HouseHttp`), pin set empty.
-No pin is ever written from memory or copied from a blog post:
-a wrong pin is a hard TLS failure for every install until an
-app update ships.
+State: wiring live (`CertPins` + `HouseHttp`), two hosts
+enforced (`mainnet.base.org`, `arb1.arbitrum.io` — leaf +
+intermediate pins, review by 25 Mar 2027, fail-open after).
+Every other host is unpinned. No pin is ever written from
+memory or copied from a blog post: a wrong pin is a hard TLS
+failure for every install until an app update ships.
 
 ## Capturing a host's pins (on the VM, per host)
 
@@ -81,17 +83,29 @@ Blockscout hosts (`eth.blockscout.com`,
 `base.blockscout.com`): capture timed out — no evidence,
 no pins.
 
-Status: NOT populated into `CertPins.PINS`. The procedure
-above requires a second capture on a different
-day/network before adding; one capture is evidence, not
-a pin. On a matching second capture, add both hosts with
-leaf + intermediate pins and `reviewByMillis` =
-second-capture date + 90 days. Client wiring is complete:
-every house client (RpcClient, NonEvmHttp, LifiClient,
-KyberClient, GoPlusScreen, NftService,
+### Capture 2 — 25 Dec 2026 (different day/network, direct)
+
+Method: `openssl s_client -connect HOST:443 -servername HOST
+-showcerts` run directly on the build VM (Frankfurt, no
+proxy), SPKI pin per certificate as above. Result: leaf and
+intermediate pins for both hosts identical to capture 1,
+same subjects, issuers and validity windows. Chains
+presented 3 certificates (Base) and 4 (Arbitrum); only leaf
++ intermediate are pinned, per procedure.
+
+Status: POPULATED into `CertPins.PINS` on 25 Dec 2026 —
+both hosts, leaf + intermediate pins,
+`reviewByMillis` = 25 Mar 2027 UTC (capture 2 + 90 days).
+Client wiring: every house client (RpcClient, NonEvmHttp,
+LifiClient, KyberClient, GoPlusScreen, NftService,
 HistoryService, PriceService, MarketService,
 TokenSecurityService, FxRateService) builds through
-`HouseHttp`, so populating `PINS` is then a data change.
+`HouseHttp`, which applies `CertPins.pinner()`.
 Pinned-RPC failure safety: RpcClient failover moves to
 the chain's next (unpinned) endpoint; a pin mismatch can
-never strand a broadcast on its own.
+never strand a broadcast on its own. Past the review date
+both entries drop out fail-open until re-captured twice
+again — re-capture before 25 Mar 2027, and note the leaf
+certificates expire earlier (Arbitrum 27 Jan 2027, Base
+17 Feb 2027): leaf rotation under the pinned intermediate
+still verifies, which is what the backup pin is for.

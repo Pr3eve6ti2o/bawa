@@ -137,8 +137,11 @@ class VaultSecurityLeftoversTest {
             1,
             CertPins.activePins(now, listOf(CertPins.HostPins("h.example", listOf(pin, pin2), 2_000L))).size,
         )
-        // Shipped set is empty until captured — pinner is a no-op.
-        assertNull(CertPins.pinner(now))
+        // Shipped set is populated (two hosts, verified by
+        // two captures — CERT-PINNING.md): pinner is live
+        // before the review date, null after it (fail-open).
+        assertTrue(CertPins.pinner(now) != null)
+        assertNull(CertPins.pinner(1_805_932_800_001L))
     }
 
     @Test

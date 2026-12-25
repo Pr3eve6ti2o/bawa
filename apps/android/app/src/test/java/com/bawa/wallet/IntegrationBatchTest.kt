@@ -63,14 +63,23 @@ class IntegrationBatchTest {
     // ---------- CORE-174 ----------
 
     @Test
-    fun certPinsStayEmptyUntilSecondCapture() {
-        // Capture 1 (11 Dec 2026) is recorded in
-        // CERT-PINNING.md; the procedure requires a second
-        // capture on a different day/network before
-        // populating, so nothing is enforced yet.
-        assertTrue(CertPins.PINS.isEmpty())
-        assertEquals(null, CertPins.pinner())
-        // The recorded capture-1 pins are well-formed.
+    fun certPinsEnforcedAfterSecondCapture() {
+        // Capture 1 (11 Dec 2026, via CONNECT proxy) and
+        // capture 2 (25 Dec 2026, direct from the build VM)
+        // agreed exactly — evidence in CERT-PINNING.md — so
+        // both hosts are populated and enforced until the
+        // 25 Mar 2027 review date, then fail-open.
+        assertEquals(
+            listOf("mainnet.base.org", "arb1.arbitrum.io"),
+            CertPins.PINS.map { it.host },
+        )
+        val capture2Millis = 1_798_156_800_000L // 25 Dec 2026 UTC
+        assertEquals(2, CertPins.activePins(capture2Millis).size)
+        assertTrue(CertPins.pinner(capture2Millis) != null)
+        val afterReview = 1_805_932_800_001L // past 25 Mar 2027
+        assertTrue(CertPins.activePins(afterReview).isEmpty())
+        assertEquals(null, CertPins.pinner(afterReview))
+        // The shipped pins are the recorded captures, well-formed.
         for (pin in listOf(
             "sha256/eFCs5Q7Jfln2toplYY0hRtvtCCZuSMHMYUQxUrjAOp0=",
             "sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=",

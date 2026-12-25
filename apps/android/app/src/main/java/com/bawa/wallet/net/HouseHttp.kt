@@ -2,6 +2,7 @@ package com.bawa.wallet.net
 
 import okhttp3.CookieJar
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.ResponseBody
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -16,10 +17,19 @@ import java.util.concurrent.TimeUnit
  * semantics change beyond what OkHttp already shares).
  *
  * CORE-174/WB-12: every house client carries the verified
- * certificate pins (CertPins — empty until captured, so a
- * no-op today, never a brick) and an explicit no-cookie jar:
- * no endpoint gets a persistent identifier to correlate
- * requests with.
+ * certificate pins (CertPins — two default-RPC hosts
+ * enforced since the matching second capture on
+ * 25 Dec 2026, fail-open past review, never a brick) and
+ * an explicit no-cookie jar: no endpoint gets a persistent
+ * identifier to correlate requests with.
+ *
+ * User-Agent: every house request carries [USER_AGENT]
+ * unless the call site set its own (MarketHttp and the
+ * NFT/swap clients do, and theirs wins). Without this the
+ * default OkHttp agent went out on RPC/history reads —
+ * some public endpoints bot-filter it with 403s, and it
+ * fingerprints the HTTP library version. The house value
+ * is deliberately generic: no app version, no device id.
  *
  * B7-03: connect + read alone left two holes. OkHttp's read
  * timeout is per-read idle time, so a slow-trickle endpoint
@@ -45,6 +55,18 @@ import java.util.concurrent.TimeUnit
  * LearnFeed keeps its own tighter 2 MB feed cap.
  */
 object HouseHttp {
+
+    /** Generic house User-Agent (see class doc). */
+    const val USER_AGENT: String = "BawaWallet/1.0 (Android)"
+
+    /** Pure: [request] with [USER_AGENT] added only when the
+     *  call site did not set its own User-Agent. */
+    internal fun withUserAgent(request: Request): Request =
+        if (request.header("User-Agent") != null) {
+            request
+        } else {
+            request.newBuilder().header("User-Agent", USER_AGENT).build()
+        }
 
     /** Tiny fixed-shape JSON (FX rates, GoPlus, key mint). */
     const val SMALL_BODY_BYTES: Long = 2L * 1024 * 1024
@@ -102,6 +124,12 @@ object HouseHttp {
                 TimeUnit.SECONDS,
             )
             .cookieJar(CookieJar.NO_COOKIES)
+            // Application interceptor: runs before OkHttp's
+            // bridge adds its default agent, so the house
+            // value is what goes out (call-site values win).
+            .addInterceptor { chain ->
+                chain.proceed(withUserAgent(chain.request()))
+            }
         if (publicHostsOnly) {
             builder.addNetworkInterceptor(
                 PublicHostPolicy.redirectGuardInterceptor(),

@@ -194,6 +194,30 @@ class ContinuationBatch8Test {
     }
 
     @Test
+    fun houseUserAgentAddedOnlyWhenAbsent() {
+        // No call-site agent: house value is added.
+        val bare = okhttp3.Request.Builder()
+            .url("https://mainnet.base.org/")
+            .build()
+        assertEquals(
+            HouseHttp.USER_AGENT,
+            HouseHttp.withUserAgent(bare).header("User-Agent"),
+        )
+        // Call-site agent (e.g. MarketHttp) wins, untouched.
+        val own = okhttp3.Request.Builder()
+            .url("https://api.dexscreener.com/")
+            .header("User-Agent", com.bawa.wallet.net.MarketHttp.USER_AGENT)
+            .build()
+        assertEquals(
+            com.bawa.wallet.net.MarketHttp.USER_AGENT,
+            HouseHttp.withUserAgent(own).header("User-Agent"),
+        )
+        // Client carries exactly the house interceptor.
+        val client = HouseHttp.client(4, 4)
+        assertEquals(1, client.interceptors.size)
+    }
+
+    @Test
     fun cappedBodyTextReadsUnderAndAtCap() {
         assertNull(HouseHttp.cappedBodyText(null, 10L))
         assertEquals(
