@@ -196,6 +196,46 @@ fun AppRoot(
     // the onboarding composable (which opens on its READY
     // stage) instead of the scaffold.
     val readyStepPending by vm.readyStepPending.collectAsState()
+    // Error-fix 2026-12-25: POST_NOTIFICATIONS was declared and
+    // checked but never requested, so settle notifications could
+    // never post on API 33+. Ask once, in context: wallet
+    // unlocked with a transaction actually pending (the settle
+    // observer announces its confirmation). Never cold, never
+    // repeated — SettleNotificationPolicy owns the decision.
+    val pendingCount by vm.pendingCount.collectAsState()
+    val notificationContext = androidx.compose.ui.platform.LocalContext.current
+    val notificationLauncher =
+        androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+        ) { }
+    LaunchedEffect(gate, pendingCount) {
+        if (gate != Gate.UNLOCKED || pendingCount <= 0) return@LaunchedEffect
+        val app = notificationContext.applicationContext
+            as? com.bawa.wallet.WalletApplication ?: return@LaunchedEffect
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+            notificationContext,
+            android.Manifest.permission.POST_NOTIFICATIONS,
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val asked = app.prefs.getBoolean(
+            com.bawa.wallet.history.SettleNotificationPolicy.PERMISSION_ASKED_KEY,
+            false,
+        )
+        if (
+            com.bawa.wallet.history.SettleNotificationPolicy
+                .shouldRequestPermission(
+                    android.os.Build.VERSION.SDK_INT, granted, asked,
+                )
+        ) {
+            app.prefs.edit().putBoolean(
+                com.bawa.wallet.history.SettleNotificationPolicy
+                    .PERMISSION_ASKED_KEY,
+                true,
+            ).apply()
+            notificationLauncher.launch(
+                android.Manifest.permission.POST_NOTIFICATIONS,
+            )
+        }
+    }
     // VU4: the user's appearance choice, resolved against the
     // system setting here — the one place the theme is applied —
     // so the explicit choice wins app-wide, Unlock included.

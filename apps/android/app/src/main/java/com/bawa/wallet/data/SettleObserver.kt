@@ -31,13 +31,16 @@ import kotlinx.coroutines.CancellationException
  * notified set, and the notification post (own channel,
  * permission-checked, never a request).
  *
- * Permission discipline (W23): this observer NEVER asks for
- * the notification permission and never shows priming. On
- * API 33+ a post happens only when the permission already
- * stands granted — which in this app means the user already
- * consented through a system grant. Without it, the settlement is still recorded in the
- * notified set (the app itself is the record; re-posting it
- * later would be a nag, not a catch-up).
+ * Permission discipline (W23, corrected error-fix
+ * 2026-12-25): this observer NEVER asks for the notification
+ * permission and never shows priming — the one ask happens in
+ * the foreground (AppRoot, wallet unlocked with a transaction
+ * pending; SettleNotificationPolicy.shouldRequestPermission).
+ * On API 33+ a post happens only when the permission already
+ * stands granted. Without it the settlement is NOT recorded
+ * as notified: the old code marked it notified anyway, so a
+ * later grant could never announce it. It stays eligible and
+ * posts on the first pass after a grant, while still tracked.
  *
  * Scope honesty: the pending record is the wallet's EVM
  * intent record (notePendingHash). BTC/SOL sends are not in
@@ -47,7 +50,6 @@ import kotlinx.coroutines.CancellationException
 object SettleObserver {
 
     const val CHANNEL_ID = "transaction-updates"
-    private const val NOTIFIED_KEY = "settle_notified_keys"
 
     suspend fun check(context: Context, db: AppDatabase, account: String) {
         val appContext = context.applicationContext
@@ -57,7 +59,7 @@ object SettleObserver {
         // policy's pruning is judged against the whole set,
         // not per chain.
         val pendingByChain = Chain.ALL.map { chain ->
-            chain to (prefs.getStringSet("pending_hashes_${chain.chainId}", emptySet())
+            chain to (prefs.getStringSet(SettleNotificationPolicy.pendingHashesKey(chain.chainId, account), emptySet())
                 ?.map { it.lowercase() }?.toSet() ?: emptySet())
         }
         val trackedKeys = pendingByChain.flatMap { (chain, hashes) ->
@@ -92,15 +94,20 @@ object SettleObserver {
                 )
             }
         }
-        val alreadyNotified = prefs.getStringSet(NOTIFIED_KEY, emptySet())?.toSet() ?: emptySet()
+        val notifiedKey = SettleNotificationPolicy.notifiedKey(account)
+        val alreadyNotified = prefs.getStringSet(notifiedKey, emptySet())?.toSet() ?: emptySet()
         val toNotify = SettleNotificationPolicy.toNotify(trackedKeys, settled, alreadyNotified)
-        toNotify.forEach { post(appContext, it) }
+        // Only settlements that actually posted join the
+        // notified set (error-fix 2026-12-25): a permission-
+        // denied or notifications-off pass leaves them
+        // eligible for the first pass after a grant.
+        val posted = toNotify.filter { post(appContext, it) }
         // Persist in the same pass that posts: a settlement
         // can never be announced twice, and entries for
         // hashes the app has since pruned retire here.
-        val next = SettleNotificationPolicy.nextNotified(alreadyNotified, trackedKeys, toNotify)
+        val next = SettleNotificationPolicy.nextNotified(alreadyNotified, trackedKeys, posted)
         if (next != alreadyNotified) {
-            prefs.edit().putStringSet(NOTIFIED_KEY, next).apply()
+            prefs.edit().putStringSet(notifiedKey, next).apply()
         }
     }
 
@@ -118,17 +125,22 @@ object SettleObserver {
         }
     }
 
-    private fun post(context: Context, settled: SettleNotificationPolicy.Settled) {
-        runCatching {
+    private fun post(context: Context, settled: SettleNotificationPolicy.Settled): Boolean {
+        return runCatching {
             ensureChannel(context)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
             ) {
-                // No permission: nothing honest to post (see
-                // the class doc — the settlement is recorded
-                // in the notified set either way).
-                return
+                // No permission: nothing honest to post, and
+                // NOT marked notified (see the class doc).
+                return@runCatching false
+            }
+            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+                // Notifications switched off for the app: a
+                // post would be silently dropped, so it does
+                // not count as announced either.
+                return@runCatching false
             }
             val chainName = Chain.ALL.firstOrNull { it.chainId == settled.chainId }?.name
                 ?: "the network"
@@ -160,17 +172,18 @@ object SettleObserver {
                 SettleNotificationPolicy.notificationId(settled.chainId, settled.hash),
                 notification,
             )
+            true
         }.onFailure {
             // DEEP-LEVEL data/engine F3: a failed post (channel,
             // icon, notification manager) was previously dropped
             // silently with the runCatching result. The
-            // settlement is still recorded in the notified set
-            // either way — the never-fail contract is unchanged —
+            // settlement stays un-notified and eligible next
+            // pass — the never-fail contract is unchanged —
             // but the failure now leaves a trace.
             android.util.Log.w(
                 "SettleObserver",
                 "settle notification post failed for chain ${settled.chainId}: ${it.javaClass.simpleName}",
             )
-        }
+        }.getOrDefault(false)
     }
 }

@@ -5,7 +5,7 @@
 ## Scope and status
 
 - **Lane:** UI/UX research + spec, `panel-rebuild/fix-perf-ui-b`,
- worktree `/home/boxd/workspace/bawa-panel-rebuild/fix-perf-b/`
+ worktree `workspace/bawa-panel-rebuild/fix-perf-b/` (build-machine worktree, relative)
  (removed with the programme; the worktree no longer exists), base
  `f9512b4` (`panel-rebuild/fix-preview`).
 - **Date:** 2026-11-19. **Model:** gpt-6.1-sol, API 1 only, max reasoning.

@@ -86,33 +86,18 @@ export function paymentKeyId(publicKey: Uint8Array): string {
   return bytesToBase64Url(sha256(publicKey).slice(0, 8));
 }
 
-/**
- * Canonical bytes over the decoded parameter set, excluding sig.
- * Sorted keys, repeatables in issued order, length-prefixed
- * fields, form discriminator so single/multi signatures cannot
- * be transplanted. Values are the decoded query values exactly
- * as issued (builder emits canonical amounts/text already).
- */
-export function canonicalPaymentLinkBytes(
+function sortedEntries(
   params: URLSearchParams,
-): Uint8Array {
-  const form = params.get('mode') === 'multi' ? 'multi' : 'single';
+): Array<[string, string]> {
   const entries: Array<[string, string]> = [];
   params.forEach((value, key) => {
     if (key !== 'sig') entries.push([key, value]);
   });
   entries.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-  const chunks: Uint8Array[] = [
-    utf8ToBytes(`bawa/payment-link/v1\n${form}\n`),
-  ];
-  for (const [key, value] of entries) {
-    const valueBytes = utf8ToBytes(value);
-    chunks.push(
-      utf8ToBytes(`${key}\0${valueBytes.length}\0`),
-      valueBytes,
-      new Uint8Array([0]),
-    );
-  }
+  return entries;
+}
+
+function joinChunks(chunks: Uint8Array[]): Uint8Array {
   const total = chunks.reduce((sum, c) => sum + c.length, 0);
   const out = new Uint8Array(total);
   let offset = 0;
@@ -121,6 +106,72 @@ export function canonicalPaymentLinkBytes(
     offset += chunk.length;
   }
   return out;
+}
+
+/**
+ * Canonical bytes over the decoded parameter set, excluding sig.
+ * Sorted keys, repeatables in issued order, length-prefixed
+ * fields, form discriminator so single/multi signatures cannot
+ * be transplanted. Values are the decoded query values exactly
+ * as issued (builder emits canonical amounts/text already).
+ *
+ * v2 (error-fix 2026-12-25): keys are length-prefixed too. The
+ * v1 form emitted the raw key before a NUL separator, so a key
+ * containing NUL + digits could reproduce another parameter
+ * set's bytes exactly — the canonicalisation was not injective.
+ * New signatures are always v2; verification still accepts v1
+ * for links signed before this change, but only when no key
+ * carries a control character (the collision shape), so the
+ * legacy form cannot be used to transplant a signature.
+ */
+export function canonicalPaymentLinkBytes(
+  params: URLSearchParams,
+): Uint8Array {
+  const form = params.get('mode') === 'multi' ? 'multi' : 'single';
+  const chunks: Uint8Array[] = [
+    utf8ToBytes(`bawa/payment-link/v2\n${form}\n`),
+  ];
+  for (const [key, value] of sortedEntries(params)) {
+    const keyBytes = utf8ToBytes(key);
+    const valueBytes = utf8ToBytes(value);
+    chunks.push(
+      utf8ToBytes(`${keyBytes.length}\0`),
+      keyBytes,
+      utf8ToBytes(`\0${valueBytes.length}\0`),
+      valueBytes,
+      new Uint8Array([0]),
+    );
+  }
+  return joinChunks(chunks);
+}
+
+/** The pre-2026-12-25 canonical form; verify-only, never signed. */
+function canonicalPaymentLinkBytesV1(
+  params: URLSearchParams,
+): Uint8Array {
+  const form = params.get('mode') === 'multi' ? 'multi' : 'single';
+  const chunks: Uint8Array[] = [
+    utf8ToBytes(`bawa/payment-link/v1\n${form}\n`),
+  ];
+  for (const [key, value] of sortedEntries(params)) {
+    const valueBytes = utf8ToBytes(value);
+    chunks.push(
+      utf8ToBytes(`${key}\0${valueBytes.length}\0`),
+      valueBytes,
+      new Uint8Array([0]),
+    );
+  }
+  return joinChunks(chunks);
+}
+
+/** True when any parameter key carries a C0/DEL control character. */
+function hasControlCharKey(params: URLSearchParams): boolean {
+  let found = false;
+  params.forEach((_value, key) => {
+    // eslint-disable-next-line no-control-regex
+    if (/[\u0000-\u001f\u007f]/.test(key)) found = true;
+  });
+  return found;
 }
 
 /**
@@ -171,13 +222,24 @@ export function checkPaymentLinkSignature(
   if (kids.length === 1 && kids[0] !== keyId) {
     return { state: 'altered', keyId };
   }
+  // A control character in any key is the v1 collision shape;
+  // no issued link carries one, so it reads altered outright
+  // rather than reaching either canonical form.
+  if (hasControlCharKey(params)) {
+    return { state: 'altered', keyId };
+  }
   let valid = false;
   try {
-    valid = ed25519.verify(
-      signature,
-      canonicalPaymentLinkBytes(params),
-      publicKey,
-    );
+    valid =
+      ed25519.verify(signature, canonicalPaymentLinkBytes(params), publicKey) ||
+      // Backward compatibility: links signed before the v2
+      // canonicalisation still verify under v1 (control-char
+      // keys already excluded above).
+      ed25519.verify(
+        signature,
+        canonicalPaymentLinkBytesV1(params),
+        publicKey,
+      );
   } catch {
     valid = false;
   }

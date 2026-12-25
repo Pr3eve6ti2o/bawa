@@ -6,7 +6,7 @@ guide wins and the other document needs correcting.
 
 - **Checked:** 2026-12-25, against the code and registry in this repository
   (95 chains, 94 balance-verified, 34 history-verified, 33 payable;
-  registry generated 2026-12-24).
+  registry updated 2026-12-25).
 - **Provider figures are snapshots.** Each figure names where it was
   recorded and when. Most tier figures come from
   [FREE-INFRASTRUCTURE.md](FREE-INFRASTRUCTURE.md) (checked 2026-12-07);

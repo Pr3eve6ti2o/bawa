@@ -41,8 +41,8 @@ strings). Spotless/ktlint is configured only and is not in the gate.
 
 ## Layout
 
-Single module `:app`, root project `bawa-android`. 1,414 files:
-376 main Kotlin, 463 unit-test Kotlin (3,858 `@Test`), 398 androidTest
+Single module `:app`, root project `bawa-android`. 1,416 files:
+377 main Kotlin, 464 unit-test Kotlin (3,863 `@Test`), 398 androidTest
 Kotlin (1,358 `@Test`), 49 files in `ui/screens/`. Packages under
 `app/src/main/java/com/bawa/wallet/`: `ui` (screens, HouseKit/Theme),
 `send`, `swap`, `history`, `market`, `prices`, `positions`, `approvals`,

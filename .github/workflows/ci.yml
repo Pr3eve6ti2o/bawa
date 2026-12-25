@@ -7,6 +7,12 @@ on:
 permissions:
   contents: read
 
+# Error-fix 2026-12-25: superseded pull-request runs cancel;
+# pushes (including main) always run to completion.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   node-tests:
     runs-on: ubuntu-24.04
@@ -609,6 +615,11 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+          cache: 'gradle'
+          cache-dependency-path: |
+            apps/android/**/*.gradle.kts
+            apps/android/gradle/libs.versions.toml
+            apps/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Setup Android SDK
         # v4.0.4, not v3: v3 installs the `tools` package Google
@@ -622,7 +633,7 @@ jobs:
         run: node scripts/quality-gates.mjs --skip-android
 
   android:
-    # Focused Android signal: unit tests (3,858 @Test), lint and the
+    # Focused Android signal: unit tests (3,863 @Test), lint and the
     # debug build for the full Bawa Android wallet (apps/android,
     # com.bawa.wallet, SDK 36; merged 2026-12-24).
     runs-on: ubuntu-24.04
@@ -636,6 +647,11 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+          cache: 'gradle'
+          cache-dependency-path: |
+            apps/android/**/*.gradle.kts
+            apps/android/gradle/libs.versions.toml
+            apps/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Setup Android SDK
         # Same pin and same reason as quality-gates: v3's default
@@ -655,3 +671,16 @@ jobs:
       - name: Android debug build
         working-directory: apps/android
         run: ./gradlew assembleDebug
+
+      # Error-fix 2026-12-25: androidTest sources and the
+      # release variant (minify/shrink) compiled nowhere in
+      # CI — a break in either shipped unseen. Compile-only:
+      # androidTest still needs a device/emulator to RUN, and
+      # the release build stays unsigned by design.
+      - name: Android androidTest compile
+        working-directory: apps/android
+        run: ./gradlew assembleDebugAndroidTest
+
+      - name: Android release build (unsigned)
+        working-directory: apps/android
+        run: ./gradlew assembleRelease

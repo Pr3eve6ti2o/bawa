@@ -1280,6 +1280,13 @@ export interface PaymentStatusResult {
    * earlier payment to a reused address cannot be told apart
    * from this invoice's payment. The payment still completes
    * once confirmed; the page warns and never auto-redirects.
+   * Known residual (decision-gated, error-fix 2026-12-25): the
+   * clean payer UI shows no unknown-age warning, and the
+   * pruned-receipt endpoint sweep means an ancient transfer
+   * counted by a no-iat link can now reach Paid/overpaid
+   * instead of sticking at Detected. Restoring a warning or
+   * sunsetting unsigned links is the owner's call — no UI
+   * change here without a preview verdict.
    */
   unknownAge: boolean;
   /**

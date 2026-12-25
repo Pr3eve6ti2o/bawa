@@ -37,7 +37,7 @@ DETECT_SCREEN_CAPTURE); allowBackup=false; cleartext off.
 
 ## Gates
 
-Unit 3,858 `@Test`, androidTest 1,358 `@Test` (device/emulator),
+Unit 3,863 `@Test`, androidTest 1,358 `@Test` (device/emulator),
 lint with baseline + abortOnError, assembleDebug (arm64 + universal),
 full gate `scripts/verify.sh` (frozen-four hashes, forbidden-endpoint
 grep, registry digest pin, secret scan, unit, lint, assemble,

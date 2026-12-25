@@ -149,9 +149,23 @@ function createJsonRpcClient(
   let lastEndpoint: string | undefined;
   return {
     request: async ({ method, params }) => {
+      // Error-fix 2026-12-25 (pruned receipt/block): a null
+      // eth_getTransactionReceipt or eth_getBlockByNumber
+      // from one endpoint is not
+      // proof the transaction is mempool-only — public RPCs
+      // prune old receipts, so the primary can answer null
+      // for a years-old mined transaction while a backup
+      // still holds the receipt. A null receipt therefore
+      // fails over like an error; only a null from EVERY
+      // endpoint is returned as the mempool-only answer.
+      // The counter resets per sweep so a withRetry re-sweep
+      // re-checks every endpoint.
+      let receiptAttempts = 0;
       const { result, endpoint } = await withRetry(
-        () =>
-          tryEndpoints(urls, async (url) => {
+        () => {
+          receiptAttempts = 0;
+          return tryEndpoints(urls, async (url) => {
+            receiptAttempts += 1;
             const body = await transport.request(url, {
               method: 'POST',
               headers: {
@@ -190,8 +204,22 @@ function createJsonRpcClient(
               }
               throw thrown;
             }
-            return body['result'];
-          }),
+            const result = body['result'];
+            if (
+              result === null &&
+              (method === 'eth_getTransactionReceipt' ||
+                method === 'eth_getBlockByNumber') &&
+              urls.length > 1
+            ) {
+              if (receiptAttempts < urls.length) {
+                throw new Error(
+                  'Receipt/block not found on this endpoint (possibly pruned); trying the next endpoint.',
+                );
+              }
+            }
+            return result;
+          });
+        },
         { operation },
       );
       lastEndpoint = endpoint;

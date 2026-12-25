@@ -8,8 +8,8 @@ description: Build, rebuild, fix, verify and deliver a perfect non-custodial And
 > describes now lives at `apps/android` in the Bawa repo: package
 > `com.bawa.wallet`, app name **Bawa wallet**, 0.11.0 / versionCode 66,
 > Kotlin 2.0.21, AGP 8.9.3, Gradle 8.11.1, compile/target SDK 36,
-> minSdk 26, JDK 17. Counts: 376 main Kotlin, 463 unit-test files
-> (3,858 `@Test`), 398 androidTest files (1,358 `@Test`), 49 files in `ui/screens/`,
+> minSdk 26, JDK 17. Counts: 377 main Kotlin, 463 unit-test files
+> (3,863 `@Test`), 398 androidTest files (1,358 `@Test`), 49 files in `ui/screens/`,
 > 29 EVM built-ins + custom networks and the non-EVM set in
 > `apps/android/README.md` (Android counts are its own; never quote the
 > web wallet's 95 chains for Android). Build/verify from

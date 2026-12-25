@@ -825,6 +825,52 @@ describe('evmClientForChain — RPC failover (UI/UX fixes, item 19)', () => {
     expect(result.status).toBe('error');
   });
 
+  it('sweeps past a pruned (null) receipt on the primary to the backup receipt', async () => {
+    // Error-fix 2026-12-25: the primary public RPC prunes old
+    // receipts and answers result:null for a mined transaction;
+    // accepting that null as mempool-only stuck payments at
+    // "Detected" forever. The backup's full receipt must win.
+    const receipt = {
+      blockHash: `0x${'11'.repeat(32)}`,
+      blockNumber: '0x64',
+      status: '0x1',
+    };
+    const seen: string[] = [];
+    const transport: FetchTransportLike = {
+      request: vi.fn(async (url: string, init?: RequestInit) => {
+        seen.push(url);
+        const body = JSON.parse(String(init?.body ?? '{}')) as { id?: unknown };
+        const result = url.startsWith('https://ethereum-rpc.publicnode.com')
+          ? null
+          : receipt;
+        return { jsonrpc: '2.0', id: body.id ?? 1, result };
+      }),
+    };
+    const client = evmClientForChain('eth', undefined, transport);
+    const result = await client.request({
+      method: 'eth_getTransactionReceipt',
+      params: [`0x${'ab'.repeat(32)}`],
+    });
+    expect(result).toEqual(receipt);
+    expect(seen.length).toBeGreaterThan(1);
+    expect(client.lastEndpoint?.()).toBe('https://eth.drpc.org');
+  });
+
+  it('returns null only when every endpoint answers a null receipt', async () => {
+    const transport: FetchTransportLike = {
+      request: vi.fn(async (_url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { id?: unknown };
+        return { jsonrpc: '2.0', id: body.id ?? 1, result: null };
+      }),
+    };
+    const client = evmClientForChain('eth', undefined, transport);
+    const result = await client.request({
+      method: 'eth_getTransactionReceipt',
+      params: [`0x${'ab'.repeat(32)}`],
+    });
+    expect(result).toBeNull();
+  });
+
   it('verifies CAKE on BSC through the third RPC when the first two 429', async () => {
     // Lane 1 (2026-11-28): BSC's first two endpoints (PublicNode,
     // Binance dataseed) 429 the shared sandbox egress, so Add Token

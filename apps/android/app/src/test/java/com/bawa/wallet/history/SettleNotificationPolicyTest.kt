@@ -86,6 +86,35 @@ class SettleNotificationPolicyTest {
         assertEquals(setOf(keyB), after)
     }
 
+    @Test
+    fun prefsKeysAreAccountScopedLikeThePendingRecord() {
+        // Error-fix 2026-12-25: the observer read the unscoped
+        // key, which notePendingHash never writes.
+        assertEquals(
+            "pending_hashes_1_0xabc",
+            SettleNotificationPolicy.pendingHashesKey(1L, "0xABC"),
+        )
+        assertEquals(
+            "settle_notified_keys_0xabc",
+            SettleNotificationPolicy.notifiedKey("0xABC"),
+        )
+        assertTrue(
+            SettleNotificationPolicy.pendingHashesKey(1L, "0xabc") !=
+                SettleNotificationPolicy.pendingHashesKey(1L, "0xdef"),
+        )
+    }
+
+    @Test
+    fun permissionAsksOnceOnlyOnApi33PlusWhenNotGranted() {
+        assertTrue(SettleNotificationPolicy.shouldRequestPermission(33, granted = false, alreadyAsked = false))
+        assertTrue(SettleNotificationPolicy.shouldRequestPermission(36, granted = false, alreadyAsked = false))
+        // Below 33 the permission does not exist; granted or
+        // already-asked never re-prompts.
+        assertTrue(!SettleNotificationPolicy.shouldRequestPermission(32, granted = false, alreadyAsked = false))
+        assertTrue(!SettleNotificationPolicy.shouldRequestPermission(36, granted = true, alreadyAsked = false))
+        assertTrue(!SettleNotificationPolicy.shouldRequestPermission(36, granted = false, alreadyAsked = true))
+    }
+
     // DEEP-FIX (DL-125): the notification id is the strong
     // mix — deterministic, chain-sensitive, case-insensitive
     // on the hash, and NOT String.hashCode of the key.

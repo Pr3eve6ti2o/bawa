@@ -102,6 +102,7 @@ Read in number order when new; each guide links its prerequisites, so starting i
 | [Testing](TESTING.md) | Test commands, scope, and what a pass means. |
 | [Incident log](INCIDENTS.md) | Disclosure practice, current record, design-against classes. |
 | [Recovery](RECOVERY.md) | The recovery procedure in full. |
+| [Recovery rehearsal record](RECOVERY-REHEARSAL-RECORD.md) | Clean-install disposable recovery rehearsal, executed 2026-12-25 (8/8 addresses reproduced). |
 | [Engine reproducibility](engine-reproducibility.md) | Engine smoke suite and reproducibility checks. |
 | [Android evidence](android-evidence.md) | Historical Android starter install/launch evidence and its limits. |
 | [Release procedure](release-procedure.md) | Tagged baseline and rollback. |

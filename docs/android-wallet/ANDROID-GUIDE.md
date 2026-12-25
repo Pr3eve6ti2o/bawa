@@ -14,7 +14,7 @@ last-updated: 2026-12-24
 > claims below (watch-only, no on-device creation, SDK 35, bundled
 > 95-chain registry copy, 381 tests) are history. Android counts are
 > its own: 29 EVM built-ins + custom networks, the non-EVM set in
-> `apps/android/README.md`, 376 main Kotlin, 3,858 unit `@Test`,
+> `apps/android/README.md`, 377 main Kotlin, 3,863 unit `@Test`,
 > 1,358 androidTest `@Test`, 49 files in `ui/screens/`. Limits: ZEC receive-only,
 > BTC broadcast unproven, no funded mainnet proof claimed for the
 > merge. Build: JDK 17 + SDK 36, `cd apps/android && ./gradlew

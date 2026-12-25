@@ -9,7 +9,7 @@
 > gates: `README.md` + `ARCHITECTURE.md` in this folder. Canonical
 > skill: `.agents/skills/perfect-android-wallet/SKILL.md` (repo root).
 > Historical version tallies below are programme history, not the
-> current claim (unit 3,858 `@Test`, androidTest 1,358 `@Test`,
+> current claim (unit 3,863 `@Test`, androidTest 1,358 `@Test`,
 > 29 EVM built-ins). Historical folders named below
 > (`continuation/`, programme ledgers) are not in this repo.
 >

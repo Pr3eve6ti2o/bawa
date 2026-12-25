@@ -1900,6 +1900,21 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             if (recoveryReplacePending) {
                 runCatching { app.vaultFile.delete() }
                 recoveryReplacePending = false
+                // Error-fix 2026-12-25: the replaced wallet's
+                // state goes with it — wrapped old password,
+                // password-off pref, pending records, settle
+                // sets (WalletReplaceCleanupPolicy) — and its
+                // background worker stops. commit(): a process
+                // death must not resurrect the old wrap.
+                runCatching {
+                    val editor = app.prefs.edit()
+                    com.bawa.wallet.data.WalletReplaceCleanupPolicy
+                        .keysToClear(app.prefs.all.keys)
+                        .forEach { editor.remove(it) }
+                    editor.putBoolean(PASSWORD_UNLOCK_PREF, true).commit()
+                }
+                _passwordUnlockRequired.value = true
+                com.bawa.wallet.data.PortfolioRefreshWorker.cancel(app)
             }
             if (deviceCipher != null) {
                 Vault.createWithDeviceCipher(
@@ -9166,7 +9181,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Records a just-broadcast hash so history shows it as pending. */
     fun notePendingHash(chainId: Long, hash: String) {
-        val key = "pending_hashes_${chainId}_${pendingScope()}"
+        val key = com.bawa.wallet.history.SettleNotificationPolicy.pendingHashesKey(chainId, pendingScope())
         val current = app.prefs.safeGetStringSet(key, emptySet()) ?: emptySet()
         app.prefs.edit().putStringSet(key, current + hash.lowercase()).apply()
         // G18 (GPT-05 §2.2, pending = intents): the intent also
@@ -9314,7 +9329,10 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         newHash: String,
         kind: com.bawa.wallet.send.ReplacementKind,
     ) {
-        val key = "supersede_links_$chainId"
+        // Error-fix 2026-12-25 (second iteration): account-
+        // scoped like the pending record (was chain-only, so
+        // links leaked across accounts and wallet replacement).
+        val key = "supersede_links_${chainId}_${pendingScope()}"
         val current = app.prefs.safeGetStringSet(key, emptySet()) ?: emptySet()
         val link = com.bawa.wallet.send.SupersedeLink(
             oldHash = oldHash,
@@ -9330,9 +9348,22 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
     /** The chain's supersession links, parsed from prefs. */
     fun supersedeLinks(chainId: Long): List<com.bawa.wallet.send.SupersedeLink> {
-        val entries = app.prefs.safeGetStringSet("supersede_links_$chainId", emptySet())
-            ?: return emptyList()
-        return com.bawa.wallet.send.SupersedeLinks.parse(entries)
+        val scopedKey = "supersede_links_${chainId}_${pendingScope()}"
+        var entries = app.prefs.safeGetStringSet(scopedKey, emptySet())
+        if (entries.isNullOrEmpty()) {
+            // Adopt the pre-scoping record once, under the
+            // current account, then remove the unscoped key.
+            val legacyKey = "supersede_links_$chainId"
+            val legacy = app.prefs.safeGetStringSet(legacyKey, emptySet())
+            if (!legacy.isNullOrEmpty()) {
+                app.prefs.edit()
+                    .putStringSet(scopedKey, legacy)
+                    .remove(legacyKey)
+                    .apply()
+                entries = legacy
+            }
+        }
+        return com.bawa.wallet.send.SupersedeLinks.parse(entries ?: emptySet())
     }
 
     /** G18: lowercase hash → broadcast instant (millis) for the
@@ -9392,7 +9423,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun pendingHashes(chainId: Long): Set<String> =
-        app.prefs.safeGetStringSet("pending_hashes_${chainId}_${pendingScope()}", emptySet()) ?: emptySet()
+        app.prefs.safeGetStringSet(com.bawa.wallet.history.SettleNotificationPolicy.pendingHashesKey(chainId, pendingScope()), emptySet()) ?: emptySet()
 
     private fun pruneConfirmedPending(chainId: Long, items: List<com.bawa.wallet.history.HistoryItem>) {
         val confirmed = items.filter { !it.pending }.map { it.hash.lowercase() }.toSet()
@@ -9408,7 +9439,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             supersedeLinks(chainId), confirmed,
         )
         val gone = confirmed + resolved
-        val key = "pending_hashes_${chainId}_${pendingScope()}"
+        val key = com.bawa.wallet.history.SettleNotificationPolicy.pendingHashesKey(chainId, pendingScope())
         val remaining = pendingHashes(chainId) - gone
         // G18: the intent timestamps prune alongside the hashes.
         val timeKey = "pending_intent_times_${chainId}_${pendingScope()}"
@@ -9419,6 +9450,12 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             .putStringSet(timeKey, keptTimes.toSet())
             .apply()
         refreshPendingCount()
+        // Error-fix 2026-12-25: nothing left to check on any
+        // chain — stop the background worker instead of
+        // letting it run for this account forever.
+        if (_pendingCount.value == 0) {
+            com.bawa.wallet.data.PortfolioRefreshWorker.cancel(app)
+        }
     }
 
     fun loadHistory(chain: Chain) {

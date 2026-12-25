@@ -94,8 +94,8 @@ embedded API keys, keyless public endpoints only. Trust Wallet Core
 `app/libs/PROVENANCE.md`; the Android 4.8.4 / web 4.11.1 split is the
 recorded owner decision). Chain counts are its own: 29 EVM built-ins
 plus custom networks and the non-EVM set in `apps/android/README.md`
-— never the web registry's 95 chains. 376 main Kotlin, 463 unit-test
-files (3,858 `@Test`), 398 androidTest files (1,358 `@Test`), 49
+— never the web registry's 95 chains. 377 main Kotlin, 463 unit-test
+files (3,863 `@Test`), 398 androidTest files (1,358 `@Test`), 49
 screens. Evidence: unit/lint/assemble green in CI (android job) and
 the full gate `apps/android/scripts/verify.sh`; androidTest needs a
 device/emulator and is NOT-RUN for the merge; no funded mainnet proof

@@ -28,7 +28,7 @@ import {
 } from './chains';
 import { DEVNET_NETWORK_IDS } from './devnet-endpoints';
 import type { ChainId } from '../engine/boundary';
-import { isEvmTxChain } from '../engine/watch-only-families';
+import { isEvmTxChain, SIGNING_CHAINS } from '../engine/watch-only-families';
 
 describe('chains registry', () => {
   it('supports exactly ninety-five mainnet chains', () => {
@@ -664,9 +664,16 @@ describe('chains registry', () => {
     expect(CHAINS.hemi.historyExplorerBase).toBe('https://explorer.hemi.xyz');
   });
 
-  it('lists the four adapter chains for unsigned-plan and local-sign (Phase 4), and three for post-sign-verify', () => {
-    expect(availableFor('unsigned-plan')).toEqual(['btc', 'eth', 'trx', 'ton']);
-    expect(availableFor('local-sign')).toEqual(['btc', 'eth', 'trx', 'ton']);
+  it('lists the 69 signing chains for unsigned-plan and local-sign, and three for post-sign-verify', () => {
+    // Error-fix 2026-12-25: the capability record matches the
+    // generalised offline signer (was the 4 adapter chains).
+    expect([...availableFor('unsigned-plan')].sort()).toEqual(
+      [...SIGNING_CHAINS].sort(),
+    );
+    expect([...availableFor('local-sign')].sort()).toEqual(
+      [...SIGNING_CHAINS].sort(),
+    );
+    expect(availableFor('local-sign')).toHaveLength(69);
     // TON post-sign-verify stays blocked: the signed BOC is not re-parsed.
     expect(availableFor('post-sign-verify')).toEqual(['btc', 'eth', 'trx']);
   });
@@ -713,14 +720,20 @@ describe('chains registry', () => {
       // send steps stay blocked — never faked.
       expect(caps.balance.status).toBe('verified');
       expect(caps.balance.evidence).toContain('live mainnet cross-check 2026-11-22');
-      for (const capability of [
-        'fee-quote',
-        'unsigned-plan',
-        'local-sign',
-        'post-sign-verify',
-      ] as const) {
+      for (const capability of ['fee-quote', 'post-sign-verify'] as const) {
         expect(caps[capability].status).toBe('blocked');
         expect(caps[capability].evidence).toContain('never faked');
+      }
+      // Error-fix 2026-12-25: unsigned-plan/local-sign follow
+      // SIGNING_CHAINS (ltc/doge stay blocked).
+      for (const capability of ['unsigned-plan', 'local-sign'] as const) {
+        if (SIGNING_CHAINS.includes(chain)) {
+          expect(caps[capability].status).toBe('verified');
+          expect(caps[capability].evidence).toContain('send.test.ts');
+        } else {
+          expect(caps[capability].status).toBe('blocked');
+          expect(caps[capability].evidence).toContain('never faked');
+        }
       }
       // Lane C, item 16 (2026-11-23): history is verified for sol/ltc/
       // doge (adapters + live mainnet cross-check 2026-11-23, second
@@ -777,14 +790,20 @@ describe('chains registry', () => {
       expect(caps.receive.status).toBe('verified');
       expect(caps.balance.status).toBe('verified');
       expect(caps.balance.evidence).toContain('live mainnet cross-check 2026-11-23');
-      for (const capability of [
-        'fee-quote',
-        'unsigned-plan',
-        'local-sign',
-        'post-sign-verify',
-      ] as const) {
+      for (const capability of ['fee-quote', 'post-sign-verify'] as const) {
         expect(caps[capability].status).toBe('blocked');
         expect(caps[capability].evidence).toContain('never faked');
+      }
+      // Error-fix 2026-12-25: unsigned-plan/local-sign follow
+      // SIGNING_CHAINS (ltc/doge stay blocked).
+      for (const capability of ['unsigned-plan', 'local-sign'] as const) {
+        if (SIGNING_CHAINS.includes(chain)) {
+          expect(caps[capability].status).toBe('verified');
+          expect(caps[capability].evidence).toContain('send.test.ts');
+        } else {
+          expect(caps[capability].status).toBe('blocked');
+          expect(caps[capability].evidence).toContain('never faked');
+        }
       }
       // Lane B (Finish the Product, 2026-11-23): celo, mantle, scroll
       // and aurora history is verified — Celo/Scroll/Aurora via
@@ -838,14 +857,20 @@ describe('chains registry', () => {
       expect(caps.balance.status).toBe('verified');
       expect(caps.history.status).toBe('verified');
       expect(caps.history.evidence).toContain('live mainnet cross-check 2026-12-01');
-      for (const capability of [
-        'fee-quote',
-        'unsigned-plan',
-        'local-sign',
-        'post-sign-verify',
-      ] as const) {
+      for (const capability of ['fee-quote', 'post-sign-verify'] as const) {
         expect(caps[capability].status).toBe('blocked');
         expect(caps[capability].evidence).toContain('never faked');
+      }
+      // Error-fix 2026-12-25: unsigned-plan/local-sign follow
+      // SIGNING_CHAINS (ltc/doge stay blocked).
+      for (const capability of ['unsigned-plan', 'local-sign'] as const) {
+        if (SIGNING_CHAINS.includes(chain)) {
+          expect(caps[capability].status).toBe('verified');
+          expect(caps[capability].evidence).toContain('send.test.ts');
+        } else {
+          expect(caps[capability].status).toBe('blocked');
+          expect(caps[capability].evidence).toContain('never faked');
+        }
       }
     }
     // Mode and Hemi stay history-blocked: Mode's explorer API

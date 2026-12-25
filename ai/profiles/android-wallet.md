@@ -42,11 +42,11 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 - Merged 2026-12-24: `apps/android` is the full Bawa Android wallet (Kotlin 2.0.21, AGP 8.9.3, Gradle 8.11.1, compile/target SDK 36, minSdk 26), replacing the watch-only starter. Starter-era records (13/14 screens, 381 tests, `:core` module, wdk-starter UI, create NOT_SUPPORTED) are history.
 - Trust Wallet Core 4.8.4 AAR + proto JAR in `apps/android/app/libs/` (SHA-256 pinned in `app/libs/PROVENANCE.md`). The Android 4.8.4 / web 4.11.1 split is the recorded owner decision; no 4.11.x Android AAR is claimed.
 - Vault: Argon2id KDF, Keystore AES-GCM envelope, StrongBox when available, biometric CryptoObject unlock, auto-lock. No backend, no analytics, no embedded API keys; keyless public endpoints only.
-- Evidence: unit 3,858 `@Test` / 0 failed / 13 skipped, lint and assembleDebug green on the build machine and in CI; full gate `apps/android/scripts/verify.sh`. Canonical skill: `.agents/skills/perfect-android-wallet/SKILL.md`; state/stack: `apps/android/README.md`.
+- Evidence: unit 3,863 `@Test` / 0 failed / 13 skipped, lint and assembleDebug green on the build machine and in CI; full gate `apps/android/scripts/verify.sh`. Canonical skill: `.agents/skills/perfect-android-wallet/SKILL.md`; state/stack: `apps/android/README.md`.
 
 ## Verification requirements
 
-- unit tally stated before the run and hit exactly (3,858 `@Test`, 463 files)
+- unit tally stated before the run and hit exactly (3,863 `@Test`, 464 files)
 - lintDebug green with the checked-in baseline and `abortOnError`
 - assembleDebug green (arm64 split + universal APK) with the pinned debug certificate attested
 - `apps/android/scripts/verify.sh` full gate green, including frozen-four hashes and the secret scan self-test

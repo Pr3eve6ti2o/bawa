@@ -14,7 +14,7 @@
  * EVM chains share evmChainFacts) and its id to SUPPORTED_CHAINS.
  */
 import type { ChainId } from '../engine/boundary';
-import { isEvmChain, isEvmTxChain } from '../engine/watch-only-families';
+import { isEvmChain, isEvmTxChain, SIGNING_CHAINS } from '../engine/watch-only-families';
 import { clearPinnedEndpoint } from './adapters/evm';
 import { formatChainId } from './caip';
 import { compactSearchText, normalizeSearchText } from './search';
@@ -274,16 +274,29 @@ function capabilitiesForExtendedChain(chain: ChainId): Capabilities {
       evidenceLevel: 'probe-only',
       evidence: `No ${chain} adapter in this lane; fee-quote is blocked, never faked.`,
     },
-    'unsigned-plan': {
-      status: 'blocked',
-      evidenceLevel: 'probe-only',
-      evidence: `No ${chain} send builder in this lane; unsigned-plan is blocked, never faked.`,
-    },
-    'local-sign': {
-      status: 'blocked',
-      evidenceLevel: 'probe-only',
-      evidence: `No ${chain} send builder in this lane; local-sign is blocked, never faked.`,
-    },
+    // Error-fix 2026-12-25: the capability record now matches
+    // the generalised offline signer — the 69 SIGNING_CHAINS
+    // (65 EVM-transaction + BTC/TRX/TON/SOL) build and sign
+    // offline; this table previously recorded only the 4
+    // adapter chains, and registry/capabilities.json mirrored
+    // the stale split. Evidence: send.test.ts offline signing
+    // checks, chains-expanded-wiring.test.ts (SIGNING_CHAINS
+    // length 69), signing-testnet-proof.test.ts. No broadcast
+    // is claimed by either entry.
+    'unsigned-plan': SIGNING_CHAINS.includes(chain)
+      ? verifiedBySendTests('unsigned-plan')
+      : {
+          status: 'blocked',
+          evidenceLevel: 'probe-only',
+          evidence: `No ${chain} send builder; unsigned-plan is blocked, never faked.`,
+        },
+    'local-sign': SIGNING_CHAINS.includes(chain)
+      ? verifiedBySendTests('local-sign')
+      : {
+          status: 'blocked',
+          evidenceLevel: 'probe-only',
+          evidence: `No ${chain} send builder; local-sign is blocked, never faked.`,
+        },
     'post-sign-verify': {
       status: 'blocked',
       evidenceLevel: 'probe-only',
@@ -634,10 +647,9 @@ const LANE_E_BALANCE_EVIDENCE =
  * Same shape as capabilitiesForBalanceChain (balance verified, history /
  * fee-quote / send blocked — no keyless indexer or fee quote is wired
  * for them yet), but the derive evidence is the 2026-11-24 probe.
- * local-sign stays blocked in the capability record even though the
- * generalised offline signer covers these chains (same split as the
- * existing EVM chains: the screen gate + send.test.ts are the record
- * for signing, not this table).
+ * local-sign / unsigned-plan record the generalised offline
+ * signer for the 69 SIGNING_CHAINS (error-fix 2026-12-25; the
+ * record previously named only the 4 adapter chains).
  */
 function capabilitiesForExpandedBalanceChain(
   chain: ChainId,
