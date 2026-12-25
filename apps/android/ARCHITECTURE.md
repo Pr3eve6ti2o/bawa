@@ -19,8 +19,9 @@ Compose UI (49 files in `ui/screens/`, HouseKit + Theme tokens, pure *Policy log
   -> vault: Argon2id, Keystore AES-GCM envelope, StrongBox if
      available, biometric CryptoObject, auto-lock
   -> data: Room 2.6.1 (schema v9 exported), prefs
-  -> net: HouseHttp (OkHttp), certificate-pinning wiring (no pins
-     captured once, not populated/enforced), public endpoints
+  -> net: HouseHttp (OkHttp), certificate pins enforced for
+     mainnet.base.org + arb1.arbitrum.io (review 25 Mar 2027),
+     public endpoints
 ```
 
 No backend, no analytics, no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Network surface is
@@ -28,8 +29,9 @@ public endpoints: chain RPCs, swap aggregators
 (LI.FI/Kyber/Jupiter class), explorers/indexers (Blockscout class),
 market/price legs (DexScreener/GeckoTerminal class). The in-app
 browser is https-only: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge. WalletConnect is absent and
-refused. Certificate pins were captured once (2026-12-11) but are
-not populated or enforced.
+refused. Certificate pins are enforced for two hosts
+(`mainnet.base.org`, `arb1.arbitrum.io`; leaf + intermediate pins,
+review by 25 Mar 2027, fail-open after); every other host is unpinned.
 
 ## Stack
 

@@ -87,9 +87,10 @@ aggregators, explorers/indexers, price legs). The in-app browser is
 https-only: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge. WalletConnect is absent and refused. Permissions: INTERNET,
 VIBRATE, CAMERA, POST_NOTIFICATIONS, DETECT_SCREEN_CAPTURE.
 `allowBackup=false`, cleartext off, network security config;
-certificate pins were captured once (single capture, 2026-12-11) but
-are not populated into `CertPins.PINS` or enforced yet
-(`net/CertPins.kt`, `net/CERT-PINNING.md`).
+certificate pins are enforced for two hosts
+(`mainnet.base.org`, `arb1.arbitrum.io`; leaf + intermediate pins in
+`CertPins.PINS`, review by 25 Mar 2027, fail-open after; every other
+host is unpinned — `net/CertPins.kt`, `net/CERT-PINNING.md`).
 
 ## Skill and guide
 

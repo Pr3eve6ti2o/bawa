@@ -40,8 +40,9 @@ description: Build, rebuild, fix, verify and deliver a perfect non-custodial And
 > `data` 16, `dapp` 8. No `values-es` (English-only resources).
 > Licence audit: 40 declared dependencies mapped (not transitive
 > closure). NFT readable 18/29 built-ins. Browser: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge.
-> Keyless: no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Certificate pins captured once
-> (2026-12-11), not populated or enforced.
+> Keyless: no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Certificate pins enforced for two hosts
+> (`mainnet.base.org`, `arb1.arbitrum.io`; leaf + intermediate, review by
+> 25 Mar 2027, fail-open after); every other host is unpinned.
 
 # Perfect Android Wallet
 
@@ -695,8 +696,9 @@ verification and remains separately."):
 > `data` 16, `dapp` 8. No `values-es` (English-only resources).
 > Licence audit: 40 declared dependencies mapped (not transitive
 > closure). NFT readable 18/29 built-ins. Browser: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge.
-> Keyless: no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Certificate pins captured once
-> (2026-12-11), not populated or enforced.
+> Keyless: no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Certificate pins enforced for two hosts
+> (`mainnet.base.org`, `arb1.arbitrum.io`; leaf + intermediate, review by
+> 25 Mar 2027, fail-open after); every other host is unpinned.
 
 Native Android, single app module, Kotlin + Jetpack Compose.
 `com.bawa.wallet`, minSdk 26, compile/targetSdk 36, Kotlin
