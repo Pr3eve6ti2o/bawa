@@ -43,6 +43,32 @@ jobs:
         working-directory: apps/web
         run: npm audit
 
+      - name: npm audit signatures (web)
+        id: npm-signatures-web
+        continue-on-error: true
+        working-directory: apps/web
+        run: |
+          npm ci --ignore-scripts
+          npm audit signatures
+
+      - name: npm audit signatures (hdwallet-gen)
+        id: npm-signatures-hdwallet
+        continue-on-error: true
+        working-directory: tools/hdwallet-gen
+        run: |
+          npm ci --ignore-scripts
+          npm audit signatures
+
+      - name: Supply-chain and notices checks (B42/B73/A100/A102/B49)
+        id: supply-chain-checks
+        continue-on-error: true
+        run: |
+          node scripts/generate-sbom.mjs --out sbom.cdx.json
+          node scripts/check-android-allowlist.mjs
+          node scripts/check-notices.mjs
+          node scripts/check-wallet-core-disposal.mjs
+          node scripts/check-version-skew.mjs
+
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # setup-python@v7.1.0
         with:
@@ -91,6 +117,9 @@ jobs:
           OUTCOMES: >-
             ${{ steps.npm-audit-hdwallet.outcome }}
             ${{ steps.npm-audit-web.outcome }}
+            ${{ steps.npm-signatures-web.outcome }}
+            ${{ steps.npm-signatures-hdwallet.outcome }}
+            ${{ steps.supply-chain-checks.outcome }}
             ${{ steps.install-tools.outcome }}
             ${{ steps.pip-audit.outcome }}
             ${{ steps.bandit.outcome }}

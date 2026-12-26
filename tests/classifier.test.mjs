@@ -55,9 +55,12 @@ describe('classifyRequest()', () => {
       classifyRequest('Build a watch-only wallet from my xpub'),
       { profile: 'watch-only-wallet' },
     );
-    // The eighth profile (multichain-extended-wallet) has no classifier
-    // route: it is reached by explicit profile id only (see
-    // ai/request-routing.md), so no routing assertion exists for it.
+    // A077: every one of the twelve profiles is reachable from a
+    // plain-language request, including multichain-extended.
+    assert.deepEqual(
+      classifyRequest('Create an extended multichain wallet'),
+      { profile: 'multichain-extended-wallet' },
+    );
   });
 
   test('Phase 8: a web request naming a template routes to that template', () => {

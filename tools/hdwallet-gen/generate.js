@@ -186,7 +186,11 @@ function resolveSecretsDir(env = process.env) {
     refuseSymlinkedDir(resolved);
     return resolved;
   }
-  const resolved = path.join(__dirname, "..", "..", "secrets");
+  // A081: the default secrets directory lives outside the
+  // repository checkout, so a copied or committed tree does
+  // not carry the seed bundle with it. Set BAWA_SECRETS_DIR
+  // to choose another location, ideally on separate media.
+  const resolved = path.join(os.homedir(), ".bawa", "secrets");
   refuseSymlinkedDir(resolved);
   return resolved;
 }
@@ -530,7 +534,23 @@ async function main() {
   }
 
   const force = process.argv.includes("--force");
+  // A081 offline guidance, printed before any secret exists:
+  // generation is a local, offline step in the builder flow.
+  console.error(
+    "Before you continue: run this step offline (airplane mode " +
+      "or disconnected), in a private unrecorded terminal. " +
+      "Keep the written backup separate from this device and " +
+      "from the encrypted bundle."
+  );
   const secretsDir = resolveSecretsDir();
+  const repoRoot = path.join(__dirname, "..", "..");
+  if (secretsDir === repoRoot || secretsDir.startsWith(repoRoot + path.sep)) {
+    console.error(
+      "warning: the secrets directory is inside the repository " +
+        "checkout; a separate location (BAWA_SECRETS_DIR) keeps " +
+        "the seed bundle out of copied or committed trees"
+    );
+  }
   const encPath = path.join(secretsDir, "seed.enc.json");
 
   const core = await initWasm();

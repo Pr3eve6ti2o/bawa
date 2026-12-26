@@ -1,0 +1,116 @@
+Third-party notices for Bawa
+============================
+
+Material Design 3 (motion tokens)
+---------------------------------
+Motion tokens adapted from Material Design 3 by Google
+(https://m3.material.io). Material 3 content, guidelines, imagery and
+resources are available under the Apache License 2.0 or CC BY 4.0
+(https://m3.material.io/get-started).
+
+- Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+- Creative Commons Attribution 4.0 International (CC BY 4.0):
+  https://creativecommons.org/licenses/by/4.0/
+
+What Bawa took: the Material 3 standard motion scheme (spatial and
+effects tokens: durations and easing values), reimplemented as
+Bawa's own CSS custom properties. No Material code, imagery, logos
+or branding is included, and nothing here implies Google
+endorsement of Bawa.
+
+Changes made: token values adapted to Bawa's surfaces; the
+expressive motion scheme is not used; monetary digits are never
+animated; reduced-motion preferences are respected.
+
+No Astryx, Hairline or 21st.dev code, figures or assets are
+included in Bawa.
+
+Other third-party material in this repository
+---------------------------------------------
+This file is not a complete licence inventory of every dependency;
+package licences live with their packages. The material below is
+vendored or bundled in this tree and is named here so the MIT
+licence at the root is not read as covering it:
+
+- captcha/ — third-party material kept separate under its own
+  licences; the MIT licence at the root does not cover any of it.
+  Full credits are in captcha/README.md. The vendored sources are:
+  - trawl (https://github.com/germondai/trawl, dev branch) — 6 files
+    in captcha/vendors/trawl/. GNU Affero General Public Licence
+    v3.0; text in captcha/licenses/AGPL-3.0-TRAWL.txt.
+  - YTDLnis (https://github.com/deniscerri/ytdlnis, main branch) —
+    17 files in captcha/vendors/ytdlnis/. GNU General Public
+    Licence v3.0; text in captcha/licenses/GPL-3.0-YTDLNIS.txt.
+    Fragments of its app; they do not compile standalone.
+  - Super Video Downloader
+    (https://github.com/alexch33/super-video-downloader, master
+    branch) — 9 files in captcha/vendors/super-video-downloader/.
+    GNU General Public Licence v3.0; text in
+    captcha/licenses/GPL-3.0-SVD.txt. Fragments of its app; they do
+    not compile standalone.
+  - FuckCaptcha, referred to as @fcukcaptcha
+    (https://github.com/vsmutok/FuckCaptcha, commit 410c4cab) —
+    41 files in captcha/guides/fuckcaptcha/ plus 38 header SVGs in
+    captcha/guides/assets/. CC0 1.0 Universal; text in
+    captcha/guides/fuckcaptcha/LICENSE. The guides are copied
+    verbatim, including one embedded runnable Python solver.
+  The vendored files carry no licence headers of their own; the
+  licence texts above are reproduced in the tree beside them.
+- token-ui components vendored into apps/web/src/ui/ — MIT;
+  provenance in apps/web/src/ui/NOTICE.md, licence text in
+  apps/web/src/ui/LICENSE-token-ui.
+- Trust Wallet Core — web wallet-core 4.11.1 (npm package) and the
+  Android wallet-core 4.8.4 AAR/proto in apps/android/app/libs/;
+  upstream repository licence Apache-2.0, npm package licence MIT.
+  The Apache-2.0 text ships in the Android app at
+  apps/android/app/src/main/assets/licences/WalletCore-Apache-2.0.txt
+  (in-app Licences screen); AAR provenance is in
+  apps/android/app/libs/PROVENANCE.md and apps/android/TWC-AAR.md.
+- Tether WDK starter material is not vendored in apps/android (the
+  watch-only starter it belonged to was replaced 2026-12-24); the
+  template record and its licence obligations are in
+  templates/android/UPSTREAM.md.
+- Fontsource fonts bundled into the web build (@fontsource/inter,
+  @fontsource/jetbrains-mono, @fontsource/noto-sans-sc,
+  @fontsource-variable/baloo-2, @fontsource-variable/noto-sans) —
+  SIL Open Font License 1.1; the copyright notices and licence texts
+  ship in the published site tree at FONT-LICENSES.txt
+  (apps/web/public/FONT-LICENSES.txt).
+- Chain/token logos and trademarks remain their owners'; a logo's
+  presence implies no endorsement. Provenance per source is in
+  docs/CREDITS.md.
+
+Font notices ship in the published tree. The logo provenance audit
+is still open; until it lands, do not describe licensing as fully
+handled.
+
+Android wallet (apps/android) — added 2026-12-24
+-------------------------------------------------
+
+The Android app is MIT-licensed as part of Bawa (see LICENSE;
+attribution to Bawa). Its third-party components keep their own
+licences. Full audit: apps/android/DEPENDENCY-LICENCES.md. Licence
+texts shipped in the app: apps/android/app/src/main/assets/licences/
+(also shown on the in-app Licences screen).
+
+- Trust Wallet Core 4.8.4 (AAR + proto JAR, apps/android/app/libs/) —
+  Apache License 2.0. Provenance: apps/android/app/libs/PROVENANCE.md
+  and apps/android/TWC-AAR.md.
+- Imported upstream chain data (derivation paths, chain metadata for
+  57 chains, in chains/ImportedChainData.kt) — MIT License,
+  Copyright (c) 2023 Gem Wallet. This attribution is a legal notice
+  and must be kept wherever the data is redistributed. No upstream
+  code, branding, endpoints or services are used; the upstream apps
+  are GPL-3.0-only and none of that code is in this repo.
+- Heroicons — MIT. qrcode-kotlin — MIT. smoldapp tokenassets — MIT.
+  trustwallet assets — MIT. web3icons — MIT.
+- Inter, JetBrains Mono, Poppins fonts — SIL Open Font License 1.1.
+- AndroidX / Jetpack Compose / Material3, OkHttp, Coil, ZXing,
+  kotlinx-coroutines, kotlinx-serialization, Room, WorkManager,
+  CameraX, Biometric — Apache License 2.0.
+- Bouncy Castle — MIT-style (Bouncy Castle licence).
+- protobuf-javalite — BSD 3-Clause.
+- ML Kit barcode scanning — Google ML Kit terms (proprietary
+  on-device SDK; the one non-OSS runtime dependency).
+- Test-only: JUnit (EPL-1.0), Robolectric (MIT), AndroidX test
+  libraries (Apache-2.0).

@@ -358,6 +358,17 @@ export function classifyRequest(request, profiles) {
     return { ambiguous: 'split' };
   } else if (hasAndroid) {
     return withChainCheck({ profile: 'android-wallet' }, request, registryProfiles);
+  } else if (
+    requestedPhrase('multichain-extended', request) ||
+    requestedPhrase('extended multichain', request) ||
+    requestedPhrase('multichain extended', request)
+  ) {
+    // A077: the extended profile is reachable in plain language,
+    // not only by explicit profile id. The chain check still
+    // fails closed for chains outside its registry list.
+    return withChainCheck(
+      { profile: 'multichain-extended-wallet' }, request, registryProfiles,
+    );
   } else if (hasWeb) {
     // Phase 8: a web request naming a wallet template routes to that
     // template profile, not to the generic web-wallet starter. The

@@ -169,13 +169,23 @@ object DappMethodPolicy {
     const val MAX_CALLDATA_BYTES = 256 * 1024
 }
 
-/** One persisted per-origin permission. */
+/** One persisted per-origin permission. Permissions expire:
+ *  a site the user connected long ago must ask again instead
+ *  of silently regaining account access on a later visit
+ *  (AQ01). A missing/zero grant time counts as expired. */
 data class DappPermission(
     val origin: String,
     val address: String,
     val chainId: Long,
     val grantedAtMs: Long,
-)
+) {
+    fun isExpired(nowMs: Long): Boolean =
+        grantedAtMs <= 0L || nowMs - grantedAtMs > MAX_AGE_MS
+
+    companion object {
+        const val MAX_AGE_MS: Long = 30L * 24 * 60 * 60 * 1000
+    }
+}
 
 /**
  * The permission store codec: origin -> permission, persisted

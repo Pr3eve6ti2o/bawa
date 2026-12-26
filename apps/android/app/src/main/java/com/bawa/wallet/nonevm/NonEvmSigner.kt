@@ -163,6 +163,15 @@ object NonEvmSigner {
         feeRateSatPerVb: Long,
         utxos: List<BtcUtxo>,
     ): BtcPlan {
+        // B25 decode-before-sign guards (UTXO families incl.
+        // LTC/DOGE): refuse shapes a review screen cannot
+        // meaningfully show before any key is derived.
+        require(amountSats > 0) { "amount must be positive" }
+        require(feeRateSatPerVb > 0) { "fee rate must be positive" }
+        require(utxos.isNotEmpty()) { "no inputs to spend" }
+        require(utxos.all { it.valueSats > 0 && it.vout >= 0 }) {
+            "every input needs a positive value and a valid index"
+        }
         val priv = KeyEngine.utxoPrivateKeyBytes(mnemonic, accountIndex, chain.coin, chain.pathPrefix)
         val pub = KeyEngine.utxoPublicKeyBytes(mnemonic, accountIndex, chain.coin, chain.pathPrefix)
         try {
@@ -202,6 +211,11 @@ object NonEvmSigner {
             val plan = AnySigner.plan(
                 builder.build(), chain.coin, Bitcoin.TransactionPlan.parser(),
             )
+            require(plan.fee >= 0) { "planned fee must not be negative" }
+            require(
+                amountSats + plan.fee <=
+                    BtcSpendPolicy.spendable(utxos).sumOf { it.valueSats },
+            ) { "amount plus fee exceeds the spendable inputs" }
             check(plan.error == Common.SigningError.OK) {
                 "${chain.symbol} planning failed: ${plan.error}"
             }
@@ -291,6 +305,19 @@ object NonEvmSigner {
         accountNumber: Long,
         sequence: Long,
     ): CosmosPlan {
+        // B25: this signer builds exactly one bank MsgSend.
+        // No authz, feegrant or ADR-036 sign-doc shape can be
+        // produced here; refuse empty-field variants up front.
+        require(amountBaseUnits.signum() > 0) { "amount must be positive" }
+        require(chain.chainId.isNotBlank() && chain.denom.isNotBlank()) {
+            "chain id and denom must be present"
+        }
+        require(chain.gasLimit > 0 && chain.feeBaseUnits > 0) {
+            "gas limit and fee must be positive"
+        }
+        require(accountNumber >= 0 && sequence >= 0) {
+            "account number and sequence must not be negative"
+        }
         val priv = KeyEngine.utxoPrivateKeyBytes(mnemonic, accountIndex, chain.coin, chain.pathPrefix)
         try {
             val send = Cosmos.Message.Send.newBuilder()
@@ -492,6 +519,13 @@ object NonEvmSigner {
         amountSun: Long,
         block: com.bawa.wallet.nonevm.TronBlock,
     ): TronPlan {
+        // B25: native TRX transfer only; a contract call with
+        // a fee_limit is a different, separately reviewed shape
+        // and is never built by this entry point.
+        require(amountSun > 0) { "amount must be positive" }
+        require(block.number > 0 && block.timestampMs > 0) {
+            "reference block must be present"
+        }
         val priv = KeyEngine.utxoPrivateKeyBytes(
             mnemonic, accountIndex, CoinType.TRON, "m/44'/195'/0'/0",
         )
@@ -806,6 +840,18 @@ object NonEvmSigner {
         sequence: Int,
         lastLedgerSequence: Int,
     ): XrpPlan {
+        // B25: destination tag is a uint32, the fee is bounded,
+        // and LastLedgerSequence must be set so the payment
+        // expires instead of staying submittable indefinitely.
+        require(amountDrops > 0) { "amount must be positive" }
+        require(feeDrops in 1L..1_000_000L) { "fee is outside the sane bound" }
+        require(destinationTag == null || destinationTag in 0..0xFFFF_FFFFL) {
+            "destination tag must fit in uint32"
+        }
+        require(sequence >= 0) { "sequence must not be negative" }
+        require(lastLedgerSequence > 0) {
+            "LastLedgerSequence must be set"
+        }
         val priv = KeyEngine.xrpPrivateKeyBytes(mnemonic, accountIndex)
         val pub = KeyEngine.xrpPublicKeyBytes(mnemonic, accountIndex)
         try {
@@ -876,6 +922,15 @@ object NonEvmSigner {
         nonce: Long,
         blockHash: ByteArray,
     ): NearPlan {
+        // B25: this signer builds exactly one Transfer action.
+        // AddKey/full-access-key actions are never produced
+        // here; refuse malformed transfer shapes up front.
+        require(amountYocto.signum() > 0) { "amount must be positive" }
+        require(nonce > 0) { "nonce must be positive" }
+        require(blockHash.size == 32) { "block hash must be 32 bytes" }
+        require(signerId.isNotBlank() && receiverId.isNotBlank()) {
+            "signer and receiver must be present"
+        }
         val priv = KeyEngine.nearPrivateKeyBytes(mnemonic, accountIndex)
         val pub = KeyEngine.nearPublicKeyBytes(mnemonic, accountIndex)
         try {

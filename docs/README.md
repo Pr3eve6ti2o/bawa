@@ -41,6 +41,8 @@ Each numbered README is organised around a job, not around a topic. Read only wh
 - [Mainnet guide](mainnet/MAINNET-GUIDE.md) — Everything mainnet-specific: guards, signing, unsigned transactions, and rehearsal. Mainnet is where real funds move, so this guide states the guards first and the procedures second.
 - [Architecture decisions (ADRs)](adr/README.md) — The decision record: what was decided, why, and what was rejected. Read an ADR when a guide tells you to do something that looks odd — the reason is usually recorded there, not in the guide.
 - [Reference implementation](IMPLEMENTATION.md) — The small reference implementation for creation and watch-only derivation.
+- [Supply chain and dependency qualification](SUPPLY-CHAIN.md) — Release-age cooldown, signature checks, SBOM, and the qualification gate for Wallet Core, noble/scure and viem pins.
+- [Decode before sign, per family](DECODE-BEFORE-SIGN.md) — The fields each chain family must decode and show before signing, and the shapes each signer refuses.
 - [Wallet-build skill](WALLET-BUILD-SKILL.md) — The enforceable rules for building the wallet, mined from the owner's pointers across every chat, doc and programme report. This file is the router: read it first, then the 7 reference files in `docs/wallet-build-skill/`, each linked from [index.md](index.md). Read this before changing the wallet app, because it states what must not change and why.
 
 ## Recommended reading order

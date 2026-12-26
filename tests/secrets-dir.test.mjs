@@ -3,10 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { resolveSecretsDir } from '../tools/hdwallet-gen/generate.js';
-
-const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 
 function captureStderr(fn) {
   const lines = [];
@@ -52,8 +49,11 @@ describe('secrets directory resolution (BAWA_SECRETS_DIR migration)', () => {
     );
   });
 
-  test('neither set uses the repository default', () => {
-    assert.equal(resolveSecretsDir({}), join(repoRoot, 'secrets'));
+  test('neither set defaults outside the repository (A081)', () => {
+    assert.equal(
+      resolveSecretsDir({}),
+      join(os.homedir(), '.bawa', 'secrets'),
+    );
   });
 
   test('both names set to the same value use the new name with a warning', () => {

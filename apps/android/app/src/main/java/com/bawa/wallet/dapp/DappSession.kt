@@ -198,8 +198,54 @@ class DappSession(
     private val queue = DappApprovalQueue<Pending>(maxQueued = 4)
     private var generation: Long = 0
     private val rejectCooldownUntil = mutableMapOf<String, Long>()
-    private val readTimestamps = ArrayDeque<Long>()
+    private val readTimestamps = mutableMapOf<String, ArrayDeque<Long>>()
     private val readSemaphore = Semaphore(8)
+
+    init {
+        pruneExpiredPermissions()
+    }
+
+    /** Drop expired per-origin permissions and persist the
+     *  pruned set, so expiry survives restarts (AQ01). */
+    @Synchronized
+    fun pruneExpiredPermissions(nowMs: Long = System.currentTimeMillis()) {
+        val expired = permissions.values.filter { it.isExpired(nowMs) }
+        if (expired.isEmpty()) return
+        expired.forEach { permissions.remove(it.origin) }
+        store.savePermissions(permissions)
+        val current = _state.value
+        if (current.origin != null &&
+            expired.any { it.origin == current.origin.key }
+        ) {
+            _state.value = current.copy(connectedAddress = null)
+        }
+    }
+
+    /** Connected sites for a settings/revoke list: every
+     *  unexpired persisted permission, newest first (AQ01). */
+    @Synchronized
+    fun connectedSites(): List<DappPermission> {
+        pruneExpiredPermissions()
+        return permissions.values.sortedByDescending { it.grantedAtMs }
+    }
+
+    /** Revoke one connected site by origin key, whether or
+     *  not it is the site currently open (AQ01). */
+    @Synchronized
+    fun revokeSite(originKey: String): Boolean {
+        val removed = permissions.remove(originKey) != null
+        if (!removed) return false
+        store.savePermissions(permissions)
+        if (_state.value.origin?.key == originKey) {
+            _state.value = _state.value.copy(connectedAddress = null)
+            emit("accountsChanged", buildJsonArray { })
+            emit("disconnect", buildJsonObject {
+                put("code", 4900)
+                put("message", "Disconnected.")
+            })
+        }
+        return true
+    }
 
     /** Delivers an event JSON string into the current page. */
     var eventSink: ((String) -> Unit)? = null
@@ -214,6 +260,7 @@ class DappSession(
      */
     @Synchronized
     fun onNavigation(origin: DappOrigin?, newGeneration: Long) {
+        pruneExpiredPermissions()
         generation = newGeneration
         invalidatePending(DappError.userRejected())
         val permission = origin?.let { permissions[it.key] }
@@ -430,6 +477,10 @@ class DappSession(
         val account = host.currentAccount() ?: return null
         if (!connected.equals(account.address, ignoreCase = true)) return null
         val permission = permissions[origin.key] ?: return null
+        if (permission.isExpired(System.currentTimeMillis())) {
+            pruneExpiredPermissions()
+            return null
+        }
         if (!permission.address.equals(connected, ignoreCase = true)) return null
         return connected
     }
@@ -465,7 +516,7 @@ class DappSession(
             throw DappError.invalidParams("Params are too large.")
         }
         if (method == "eth_getLogs") validateGetLogs(array)
-        rateLimit()
+        rateLimit(origin)
         val chain = _state.value.chain
         val result = try {
             readSemaphore.withPermit {
@@ -496,35 +547,62 @@ class DappSession(
     private fun validateGetLogs(params: JsonArray) {
         val obj = params.getOrNull(0) as? JsonObject
             ?: throw DappError.invalidParams("eth_getLogs needs a filter object.")
-        fun block(name: String): BigInteger? {
-            val raw = (obj[name] as? JsonPrimitive)?.contentOrNull ?: return null
-            if (raw == "latest" || raw == "pending" || raw == "earliest") return null
+        // AQ01: an omitted, symbolic (latest/earliest/pending)
+        // or blockHash filter is an unbounded history scan
+        // through the wallet endpoint. Require an explicit,
+        // bounded numeric range the page can paginate.
+        if (obj.containsKey("blockHash")) {
+            throw DappError.invalidParams(
+                "eth_getLogs needs an explicit bounded block range.",
+            )
+        }
+        fun block(name: String): BigInteger {
+            val raw = (obj[name] as? JsonPrimitive)?.contentOrNull
+                ?: throw DappError.invalidParams(
+                    "eth_getLogs needs an explicit bounded block range.",
+                )
             return runCatching { Hex.parseQuantity(raw) }.getOrNull()
-                ?: throw DappError.invalidParams("Invalid $name.")
+                ?: throw DappError.invalidParams(
+                    "eth_getLogs needs an explicit bounded block range.",
+                )
         }
         val from = block("fromBlock")
         val to = block("toBlock")
-        if (from != null && to != null && to - from > BigInteger.valueOf(50_000)) {
+        if (to < from || to - from > BigInteger.valueOf(50_000)) {
             throw DappError.invalidParams("eth_getLogs block range is too large.")
         }
+        val address = obj["address"]
+        if (address is JsonArray && address.size > 20) {
+            throw DappError.invalidParams("eth_getLogs address list is too large.")
+        }
         val topics = obj["topics"] as? JsonArray
-        if (topics != null && topics.size > 4) {
-            throw DappError.invalidParams("eth_getLogs topics are malformed.")
+        if (topics != null) {
+            if (topics.size > 4) {
+                throw DappError.invalidParams("eth_getLogs topics are malformed.")
+            }
+            for (topic in topics) {
+                if (topic is JsonArray && topic.size > 20) {
+                    throw DappError.invalidParams(
+                        "eth_getLogs topics are malformed.",
+                    )
+                }
+            }
         }
     }
 
-    private fun rateLimit() {
+    /** Per-origin read quota (AQ01): one site cannot spend
+     *  the whole passthrough budget or starve another. */
+    private fun rateLimit(origin: DappOrigin) {
         val now = System.currentTimeMillis()
         synchronized(readTimestamps) {
-            while (readTimestamps.isNotEmpty() &&
-                now - readTimestamps.first() > RATE_WINDOW_MS
-            ) {
-                readTimestamps.removeFirst()
+            val stamps = readTimestamps.getOrPut(origin.key) { ArrayDeque() }
+            while (stamps.isNotEmpty() && now - stamps.first() > RATE_WINDOW_MS) {
+                stamps.removeFirst()
             }
-            if (readTimestamps.size >= RATE_MAX) {
+            if (stamps.size >= RATE_MAX) {
                 throw DappError(-32005, "Too many requests. Slow down.")
             }
-            readTimestamps.addLast(now)
+            stamps.addLast(now)
         }
     }
 
@@ -644,6 +722,13 @@ class DappSession(
         val targetId = DappParams.chainIdParam(params)
         val target = Chain.BUILT_INS.firstOrNull { it.chainId == targetId }
             ?: throw DappError.unrecognizedChain(targetId)
+        // AQ01: chain switch/add is a connected-site action.
+        // An unconnected page must not move the wallet network
+        // (or learn that a switch sheet exists) before connect.
+        connectedAddressOrNull(origin)
+            ?: throw DappError.unauthorized(
+                "Connect this site before switching networks.",
+            )
         if (targetId == _state.value.chainId) return JsonNull
         checkCooldown(origin, "wallet_switchEthereumChain")
         val pending = SwitchChainPending(
@@ -656,6 +741,10 @@ class DappSession(
     fun approveSwitchChain(pending: SwitchChainPending) {
         try {
             revalidate(pending)
+            connectedAddressOrNull(pending.origin)
+                ?: throw DappError.unauthorized(
+                    "Connect this site before switching networks.",
+                )
             _state.value = _state.value.copy(chainId = pending.to.chainId)
             val connected = _state.value.connectedAddress
             if (connected != null) {

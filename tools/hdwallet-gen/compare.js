@@ -34,6 +34,14 @@ function resolveEnvPath() {
     console.error("warning: NOVA_ENV is deprecated; use BAWA_ENV_FILE");
     return legacy;
   }
+  // A081: the repository-root .env is a convenience default
+  // for public xpubs only. Name it, so the operator can move
+  // to an explicit BAWA_ENV_FILE outside the checkout.
+  console.error(
+    "warning: reading public extended keys from the " +
+      "repository-root .env; set BAWA_ENV_FILE to a file " +
+      "outside the checkout to keep key material separate"
+  );
   return path.join(__dirname, "..", "..", ".env");
 }
 
