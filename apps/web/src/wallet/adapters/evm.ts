@@ -71,6 +71,10 @@ import {
   fetchNodeRealTokenHistory,
   fetchNodeRealTokenHistoryPage,
 } from './nodereal';
+import {
+  QUORUM_BALANCE_THRESHOLD_WEI,
+  quorumRead,
+} from '../rpc-quorum';
 
 // Devnet extension (2026-12-08): the reason a chain's history is
 // unavailable because no history source exists for it — the keyless
@@ -1231,6 +1235,96 @@ export function createEvmAdapter(
     return ordered;
   };
 
+  // One endpoint, chain-verified, then the operation. Extracted
+  // from runOnHealthyClient (audit B40) so the balance quorum can
+  // ask specific endpoints independently; every quorum reader goes
+  // through the same eth_chainId assertion as the failover sweep,
+  // so a wrong-chain (lying) provider never counts as an answer.
+  // Endpoint failure memory (audit B40): an endpoint that just
+  // failed is not asked again as a quorum cross-check for a
+  // minute — the pin already routes reads around it, and quorum
+  // must not resurrect a hanging endpoint on every funded read.
+  const endpointFailedAtMs = new Map<string, number>();
+  const runOnClient = async <T>(
+    entry: EndpointClient,
+    operation: (client: PublicClient) => Promise<T>,
+    opts: { pin?: boolean } = {},
+  ): Promise<{ value: T; source: string; url?: string }> => {
+    const { url } = entry;
+    try {
+      return await runOnClientInner(entry, operation, opts);
+    } catch (error: unknown) {
+      if (url !== undefined) endpointFailedAtMs.set(url, Date.now());
+      throw error;
+    }
+  };
+  const runOnClientInner = async <T>(
+    entry: EndpointClient,
+    operation: (client: PublicClient) => Promise<T>,
+    opts: { pin?: boolean } = {},
+  ): Promise<{ value: T; source: string; url?: string }> => {
+    const { client, source, url } = entry;
+    // Phase 7: skip eth_chainId when this endpoint's chain
+    // identity was already verified this page lifetime (see
+    // verifiedChainEndpoints). The first read on an endpoint
+    // still verifies it; a mismatch evicts the entry below.
+    const cacheKey =
+      url === undefined
+        ? undefined
+        : verifiedEndpointKey(networkId, url);
+    if (cacheKey === undefined || verifiedChainEndpoints.get(cacheKey) !== evmChainId) {
+      // A-F13: the persisted record is the second check. A
+      // verification within the TTL seeds the page-lifetime
+      // cache and skips the eth_chainId round-trip, so a repeat
+      // load pays one RPC call per EVM chain instead of two. A
+      // stale or mismatched record falls through to the live
+      // verification below, exactly as before.
+      const persisted = cacheKey === undefined
+        ? undefined
+        : readVerifiedChainEndpoints()[cacheKey];
+      const persistedFresh =
+        persisted !== undefined
+        && persisted.chainId === evmChainId
+        && Date.now() - persisted.verifiedAtMs <= VERIFIED_CHAIN_ENDPOINT_TTL_MS;
+      if (persistedFresh && cacheKey !== undefined) {
+        verifiedChainEndpoints.set(cacheKey, evmChainId);
+      } else {
+        const chainId = await client.getChainId();
+        if (chainId !== evmChainId) {
+          if (cacheKey !== undefined) {
+            verifiedChainEndpoints.delete(cacheKey);
+            deleteVerifiedChainEndpoint(cacheKey);
+          }
+          throw new Error(
+            `Network identity mismatch: expected chain ${evmChainId} ` +
+              `(${networkId}), got ${chainId}.`,
+          );
+        }
+        assertNetworkId(`eip155:${chainId}`, networkId, source);
+        if (cacheKey !== undefined) {
+          verifiedChainEndpoints.set(cacheKey, chainId);
+          writeVerifiedChainEndpoint(cacheKey, chainId);
+        }
+      }
+    }
+    const value = await operation(client);
+    if (url !== undefined) endpointFailedAtMs.delete(url);
+    // The endpoint URL that answered becomes the pin for the
+    // next call. An injected client (tests, devnet Sepolia) has
+    // no URL to pin — its source is a label, not an endpoint.
+    // Quorum cross-check readers pass pin:false: only the agreed
+    // outcome may move the pin, never a parallel reader racing it.
+    if (
+      opts.pin !== false &&
+      overrides.client === undefined &&
+      url !== undefined
+    ) {
+      pinnedUrl = url;
+      writePinnedUrl(config.chain, url);
+    }
+    return { value, source, url };
+  };
+
   const runOnHealthyClient = async <T>(
     operation: (client: PublicClient) => Promise<T>,
     opts: {
@@ -1256,61 +1350,9 @@ export function createEvmAdapter(
         : orderedClients(timeoutMs);
     let lastError: unknown = new Error('No RPC endpoints configured.');
     let firstUnknownError: unknown = null;
-    for (const { client, source, url } of clients) {
+    for (const entry of clients) {
       try {
-        // Phase 7: skip eth_chainId when this endpoint's chain
-        // identity was already verified this page lifetime (see
-        // verifiedChainEndpoints). The first read on an endpoint
-        // still verifies it; a mismatch evicts the entry below.
-        const cacheKey =
-          url === undefined
-            ? undefined
-            : verifiedEndpointKey(networkId, url);
-        if (cacheKey === undefined || verifiedChainEndpoints.get(cacheKey) !== evmChainId) {
-          // A-F13: the persisted record is the second check. A
-          // verification within the TTL seeds the page-lifetime
-          // cache and skips the eth_chainId round-trip, so a repeat
-          // load pays one RPC call per EVM chain instead of two. A
-          // stale or mismatched record falls through to the live
-          // verification below, exactly as before.
-          const persisted = cacheKey === undefined
-            ? undefined
-            : readVerifiedChainEndpoints()[cacheKey];
-          const persistedFresh =
-            persisted !== undefined
-            && persisted.chainId === evmChainId
-            && Date.now() - persisted.verifiedAtMs <= VERIFIED_CHAIN_ENDPOINT_TTL_MS;
-          if (persistedFresh && cacheKey !== undefined) {
-            verifiedChainEndpoints.set(cacheKey, evmChainId);
-          } else {
-            const chainId = await client.getChainId();
-            if (chainId !== evmChainId) {
-              if (cacheKey !== undefined) {
-                verifiedChainEndpoints.delete(cacheKey);
-                deleteVerifiedChainEndpoint(cacheKey);
-              }
-              lastError = new Error(
-                `Network identity mismatch: expected chain ${evmChainId} ` +
-                  `(${networkId}), got ${chainId}.`,
-              );
-              continue;
-            }
-            assertNetworkId(`eip155:${chainId}`, networkId, source);
-            if (cacheKey !== undefined) {
-              verifiedChainEndpoints.set(cacheKey, chainId);
-              writeVerifiedChainEndpoint(cacheKey, chainId);
-            }
-          }
-        }
-        const value = await operation(client);
-        // The endpoint URL that answered becomes the pin for the
-        // next call. An injected client (tests, devnet Sepolia) has
-        // no URL to pin — its source is a label, not an endpoint.
-        if (overrides.client === undefined && url !== undefined) {
-          pinnedUrl = url;
-          writePinnedUrl(config.chain, url);
-        }
-        return { value, source };
+        return await runOnClient(entry, operation);
       } catch (error: unknown) {
         lastError = error;
         if (
@@ -1395,14 +1437,74 @@ export function createEvmAdapter(
       };
     }
     try {
-      const { value: balance, source } = await runOnHealthyClient(
-        (client) =>
-          client.getBalance({ address: getAddress(normalized) }),
-        {
-          timeoutMs: EVM_BALANCE_TIMEOUT_MS,
-          firstPaint: opts?.firstPaint,
-        },
-      );
+      // Audit B40: a native balance at or above the quorum
+      // threshold is decision-relevant, so up to three
+      // chain-verified endpoints must agree 2-of-3 before the
+      // number is shown; total disagreement fails closed as an
+      // unavailable read instead of displaying one provider's
+      // claim. Below the threshold, on first paint, or with a
+      // single endpoint, the failover sweep answers as before.
+      // The explorer-balance path above stays single-source (its
+      // chains' RPCs cannot answer state reads; docs/RPC-TRUST.md).
+      const readBalance = (client: PublicClient) =>
+        client.getBalance({ address: getAddress(normalized) });
+      const clients =
+        opts?.firstPaint === true || overrides.client !== undefined
+          ? []
+          : orderedClients(EVM_BALANCE_TIMEOUT_MS);
+      let balance: bigint;
+      let source: string;
+      if (clients.length >= 2) {
+        const outcome = await quorumRead(
+          clients.map(
+            (entry, index) => () => {
+              // Cross-check readers skip endpoints that failed
+              // within the last minute; the first reader is the
+              // failover sweep and always tries.
+              if (
+                index > 0 &&
+                entry.url !== undefined &&
+                Date.now() - (endpointFailedAtMs.get(entry.url) ?? 0) <
+                  60_000
+              ) {
+                return Promise.reject(
+                  new Error('endpoint recently failed; skipped for quorum'),
+                );
+              }
+              return runOnClient(entry, readBalance, { pin: false });
+            },
+          ),
+          {
+            aboveThreshold: (result) =>
+              result.value >= QUORUM_BALANCE_THRESHOLD_WEI,
+            equals: (a, b) => a.value === b.value,
+          },
+        );
+        if (outcome.status !== 'disagreement' && outcome.value.url !== undefined) {
+          pinnedUrl = outcome.value.url;
+          writePinnedUrl(config.chain, outcome.value.url);
+        }
+        if (outcome.status === 'disagreement') {
+          throw new Error(
+            'RPC providers disagree on this balance; ' +
+              'showing it as unavailable rather than guessing.',
+          );
+        }
+        balance = outcome.value.value;
+        // Source stays the answering endpoint's hostname: the
+        // label is a contract other screens parse, and quorum
+        // agreement is recorded in docs/RPC-TRUST.md, not by
+        // mutating the label.
+        source = outcome.value.source;
+      } else {
+        ({ value: balance, source } = await runOnHealthyClient(
+          readBalance,
+          {
+            timeoutMs: EVM_BALANCE_TIMEOUT_MS,
+            firstPaint: opts?.firstPaint,
+          },
+        ));
+      }
       balanceFailureCooldowns.delete(config.chain);
       return {
         status: 'ok',

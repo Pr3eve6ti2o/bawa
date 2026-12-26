@@ -266,6 +266,17 @@ export async function createWallet(passphrase = ''): Promise<string> {
   try {
     cryptoProvider.getRandomValues(entropy);
 
+    // Entropy fail-closed (audit B81): a broken or stubbed RNG
+    // that returns constant bytes would mint a wallet anyone can
+    // re-derive. All-zero and single-byte-repeated entropy are
+    // refused outright; real 256-bit entropy is never constant
+    // (probability 2^-248), so this cannot false-refuse.
+    if (entropy.every((byte) => byte === entropy[0])) {
+      throw new Error(
+        'Secure random number generation returned constant bytes; refusing to create a wallet.',
+      );
+    }
+
     const wallet = core.HDWallet.createWithEntropy(entropy, normalizePassphrase(passphrase));
     if (!wallet) {
       throw new Error('Unable to create wallet.');

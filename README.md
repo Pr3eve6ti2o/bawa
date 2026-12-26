@@ -28,7 +28,7 @@ It contains a build guide, an example web wallet, an Android wallet and scripts 
 
 ![Home screen of the Bawa example web wallet on desktop](docs/preview/home-desktop.png)
 
-> **Do not hold real funds with this project.** It is material for builders, not a wallet product.
+> Bawa is a builder guide with functional example wallets: study the guide, run the examples, and adapt them into your own wallet.
 
 ## Who it is for
 
@@ -84,6 +84,8 @@ The project is written to `generated/<profile-id>`, with a JSON report. See [WAL
 
 For Android, run `node scripts/generate-project.mjs android-wallet`. You need JDK 17 and Android SDK 36 to build it.
 
+A purchase link can carry its details as URL parameters, and the create flow auto-detects them: `amount`, `label` and `ref` for a single amount, `item` + `price` + `qty` for one line, or `items=Name:price:qty;...` for several lines summed with exact decimal arithmetic. Merchant options are `name` (bounded branding), `redirect` (an https return URL; the payer returns after confirmed payment with `bawa_id`, `bawa_ref`, `bawa_tx` and `bawa_status` appended, labelled unverified), `support` (a contact shown when a payment is partial, expired or overpaid), `tol` (underpayment tolerance 0/0.5/1/2%, parse cap 5%) and `auto=1` to generate the page immediately once unlocked. Confirmation counts stay pinned by policy, never a merchant dial. Full detail: [specification section 32.6](docs/CREATE-THIS-SPEC.md).
+
 Payment pages work on the **33 payable chains** — the chains the payer page can actually check. Other chains can receive, but a page that cannot be checked would leave the payer staring at an error, so they are named as unavailable instead of listed. Token payments are watched by token history on EVM chains and Starknet, by confirmed balance for SPL / Jetton / TRC-20 tokens (a weaker proof than a confirmed transaction — the guide says never to call it confirmation). Balance-detected token payments (SPL, Jetton and TRC-20) are never marked complete: detection from a balance is not confirmation, so the payer page shows "Detected — verify on-chain" (never Paid, and no return redirect) and you verify those on-chain yourself before fulfilling. Native-only on BTC, LTC, DOGE, Aptos, Sui and Provenance. In devnet, pages are limited to BTC, Ethereum Sepolia, TRON Nile and TON testnet, and are labelled test pages — never share one as a real payment.
 
 If you use an AI agent, give it the prompts in [Build with prompts](docs/BUILD-WITH-PROMPTS.md).
@@ -138,6 +140,7 @@ Key names are in [apps/web/.env.example](apps/web/.env.example). Any `VITE_*` va
 - The recovery phrase is encrypted in your browser. **A password is optional. Without one, the encryption gives no real protection.** Creating or importing without one now needs an explicit acknowledgement that anyone with the device, or a copy of its browser storage, can open the wallet and spend from it.
 - **Passphrase policy:** BIP-39, 24 words, empty BIP-39 passphrase. The same phrase with a different passphrase is a different wallet — record the recorded BIP-39 passphrase policy with the phrase. If a restored wallet looks empty, re-derive your recorded first address with the recorded path and policy; do not conclude the funds were never sent to that address, and never re-fund a guess.
 - Watch-only wallets cannot sign.
+- Copied secrets clear themselves: copying the API key or recovery phrase schedules a clipboard auto-clear after 60 seconds (`apps/web/src/ui/components/copy-text.ts`), and any later copy supersedes the pending clear so it never wipes something you copied afterwards. The API key is shown masked by default (`bwk_` + dots + last 4) with an eye reveal; it is never logged or put in a URL.
 - Signing works on 69 chains. Send broadcast works only on the 65 EVM chains (Ethereum and compatible chains), and only when you press Send. Do not quote 23 as the Send total: 23 is only the sign-and-broadcast subset within the 33 payable payment chains. Swap execution can also broadcast a TON order through STON.fi.
 - One live mainnet send is recorded, on OP Mainnet on 2026-11-29. Funded swaps and card purchases are not verified. Disposable testnet signing (Sepolia, Bitcoin testnet4 with a synthetic UTXO, TRON Nile shape) is proven offline in tests; funded broadcast and mainnet funded proof are NOT-RUN.
 - A recovery-rehearsal test landed 2026-12-24 (`apps/web/src/wallet/recovery-rehearsal.test.ts`); a real-funds or physical-device recovery rehearsal has not been done.

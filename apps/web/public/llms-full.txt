@@ -180,7 +180,7 @@ This index is the single entry point for Bawa documentation. It links every Mark
 
 Current web chain counts are explained in the [root README](../README.md#chain-support) and counted from `registry/`; Android counts are its own (29 EVM built-ins plus custom networks, `apps/android/README.md`); per-operation status is [registry/capabilities.json](../registry/capabilities.json). Dated history and programme records are in [DECISIONS.md](DECISIONS.md) and git history, not repeated here.
 
-Evidence labels used in the guides: `DOCUMENTED_NOT_TESTED` means written down, not run; `IMPLEMENTED_AND_VERIFIED` means built and checked within the scope the entry names.
+Evidence labels used in the guides: `DOCUMENTED_NOT_TESTED` means written down, not run; `IMPLEMENTED_AND_VERIFIED` means built and checked within the scope the entry names. Per-item labels live where they are maintained, not copied into this index: per-operation chain status in [registry/capabilities.json](../registry/capabilities.json) and the [capability map](CAPABILITY-MAP.md), test-slice status in the [required test matrix](TESTING.md#required-test-matrix-audit-b81-2026-12-26). A gate or suite result is `PASS` only when it ran and passed on the named tree, `FAIL` when it ran and failed; a result that was not run is neither — it is recorded as not run, with the date it last ran. Dated commit hashes for past verification runs live in [DECISIONS.md](DECISIONS.md) and git history; this index links the current home of each claim instead of repeating hashes that go stale.
 
 ## Start here
 
@@ -276,6 +276,7 @@ Read in number order when new; each guide links its prerequisites, so starting i
 | [Security release gates](SECURITY-RELEASE-GATES.md) | Independent review and release gates. |
 | [Security audit toolchain](SECURITY-AUDIT-TOOLCHAIN.md) | Audit tooling and how it is run. |
 | [Testing](TESTING.md) | Test commands, scope, and what a pass means. |
+| [RPC trust](RPC-TRUST.md) | What RPC providers see, chain-id checks, balance quorum, minimal defaults. |
 | [Incident log](INCIDENTS.md) | Disclosure practice, current record, design-against classes. |
 | [Recovery](RECOVERY.md) | The recovery procedure in full. |
 | [Recovery rehearsal record](RECOVERY-REHEARSAL-RECORD.md) | Clean-install disposable recovery rehearsal, executed 2026-12-25 (8/8 addresses reproduced). |

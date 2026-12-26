@@ -195,4 +195,22 @@ Verification record (2026-12-02, fix-audit-3-b tip, fix-audit-3 Lane B — hands
 
 Verification record (2026-12-02, main `0a1963f2`, fix-audit-2 Lane A — hands-on, 0 Sol calls): root `npm test` re-run first-hand, exit 0 — smoke suite 427 ok / 0 not-ok, register-links 28 PASS (455 checks, 0 fail); web gates re-run first-hand: typecheck 0, eslint clean, build exit 0, vitest 163 files / 4,141 passed + 5 skipped / 0 failed (101.81 s), total JS 4,863,330 bytes (budget 6,000,000, passing by 1,136,670), largest chunk (boundary) 2,906,418 bytes, entry `index-4DSoDyeg.js` at that tip (the live site serves this build, gh-pages `4fd2a9ed`); `python tools/check-links.py` OK (255 files); secret-scan OK; `npm audit` web 4 high (one `ws` advisory, GHSA-37g9-w4hg-h9qr, via 4 paths), root 0; Gradle 318/318 ×2 (303 app + 15 core); registry `--check` pass (regenerated stamp-only in this lane, `2b8b1bf3`). Quality-gates `--skip-android` FAILED (2 gates: `root-suite` — the `android-registry` `--check` leg, fixed by the regen, 18/18 on re-run; `web-tests` — 1 flake in `lane-a-derivation.test.ts`, 13/13 on direct re-run); `phase9-tests` PASS (stale-data 7/7), `secret-scan` PASS. This supersedes the `41091d58` record above.
 
+## Required test matrix (audit B81, 2026-12-26)
+
+Each required slice, where its evidence lives, and what is still
+open. A slice is only as strong as the test named; existence of a
+file is not a pass — CI is the pass evidence.
+
+| Slice | Evidence in tree | State |
+| --- | --- | --- |
+| Signing KATs | `apps/web/src/wallet/signing-kat.test.ts` — pinned secp256k1 (ETH, viem-recovered) and Ed25519 (TON) signature bytes for the published fixture phrase | Landed 2026-12-26 |
+| Address vectors | `lane-c-vectors.test.ts` (95 chains, indices 0/1/2/5), `bip39-vectors.test.ts`, `test/differential_test.py` (bip_utils oracle) | Present |
+| Vault tamper / downgrade | Vault test files beside `apps/web/src/wallet/vault*.ts` | Present; owned by the vault lane |
+| Entropy fail-closed | `signing-kat.test.ts` entropy block + constant-bytes refusal in `core.ts` `createWallet` | Landed 2026-12-26 |
+| Canary secrets | `tests/build-wallet-canary.test.mjs`, `scripts/secret-scan.mjs` in CI | Present |
+| Dependency canary | `scripts/check-pinned-dependencies.js`, `scripts/check-lockfiles.mjs`, npm audit steps in CI (web, root, captcha) | Present; captcha/root audit added 2026-12-26 |
+| Lying RPC provider | `apps/web/src/wallet/rpc-quorum.test.ts` (2-of-3 quorum, disagreement fails closed) | Landed 2026-12-26 |
+| Wycheproof / fuzz / property | Toolchain recorded in `docs/SECURITY-AUDIT-TOOLCHAIN.md`; no fuzzer in CI yet | Open |
+| Android MASTG / MobSF | MobSF pinned in `docs/SECURITY-AUDIT-TOOLCHAIN.md`; not run in CI | Open |
+
 The CI workflow is `.github/workflows/ci.yml`.

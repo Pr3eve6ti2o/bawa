@@ -2269,27 +2269,33 @@ describe('evm adapter — Lane 3B bound fetches (Rank 2)', () => {
         });
         const one = await adapter.getBalance(ADDRESS);
         expect(one.status).toBe('ok');
-        // First read pins the endpoint that answered.
+        // First read pins the endpoint that answered. The mock
+        // balance (2 native) is above the quorum threshold
+        // (audit B40), so the second endpoint is cross-checked:
+        // chain id + balance on both.
         expect(first.requests).toHaveLength(2);
-        expect(second.requests).toHaveLength(0);
+        expect(second.requests).toHaveLength(2);
         // The owner swaps the order (Networks "Use backup").
         urls = [second.url, first.url];
         const two = await adapter.getBalance(ADDRESS);
         expect(two.status).toBe('ok');
         // Without a clear, the pin wins over the reordered list:
-        // the old primary is asked again and the new one never is.
-        // Phase 7: the second read is 1 request, not 2 — the
-        // endpoint's chain id was verified on the first read, so
-        // only the balance is fetched.
+        // the pinned endpoint answers first and the other is only
+        // the quorum cross-check. Phase 7: each read is 1 request
+        // per endpoint, not 2 — chain ids were verified on the
+        // first read, so only balances are fetched.
         expect(first.requests).toHaveLength(3);
-        expect(second.requests).toHaveLength(0);
+        expect(second.requests).toHaveLength(3);
         // Clearing the pin (what persistRpcEndpoints now does with
-        // every reorder) makes the next read follow the new order.
+        // every reorder) makes the next read follow the new order:
+        // the new primary answers first, the old one cross-checks.
+        // The clear also drops chain-id verifications, so both
+        // endpoints pay chain id + balance again.
         clearPinnedEndpoint('bsc');
         const three = await adapter.getBalance(ADDRESS);
         expect(three.status).toBe('ok');
-        expect(second.requests).toHaveLength(2);
-        expect(first.requests).toHaveLength(3);
+        expect(second.requests).toHaveLength(5);
+        expect(first.requests).toHaveLength(5);
       } finally {
         await first.close();
         await second.close();

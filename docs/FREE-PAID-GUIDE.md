@@ -191,6 +191,24 @@ unless another date is given. The per-chain routes are in the appendix.
   Builder $49/month, Pro $199/month. Base, Polygon and zkSync are paid
   chains on Pro. Per-instance keyless APIs retired 2026-07-01 — see the
   borrowed-time warning in §2.
+- **Blockscout migration, verified 2026-12-26 (audit A063).** The
+  yearless "July 1" deprecation is 1 July 2026: Blockscout moved all
+  API traffic to the Pro API that day, legacy per-instance keys became
+  inactive, and every call is meant to carry a Pro key
+  (`proapi_` prefix, from dev.blockscout.com). The migration itself is
+  a base-URL swap: `https://eth.blockscout.com/api/v2/...` becomes
+  `https://api.blockscout.com/1/api/v2/...?apikey=...` — chain id in
+  the path, key as a query parameter, same REST shapes. Per-instance
+  hosts still answer keyless today (the §2 borrowed-time state), so
+  history and NFT lookups keep working, but the plan is settled:
+  when a per-instance host stops answering, add an optional
+  build-time `VITE_BLOCKSCOUT_API_KEY` and route the Blockscout
+  history/NFT bases through `api.blockscout.com/<chainid>` with the
+  key attached; chains Pro does not cover (Base) stay on their
+  existing routes (§3). Keyless limits recorded for the other
+  metered providers: Velora free 1 RPS and 5,000/day, Koios public
+  5,000/day and 100 per 10s (CORS-restricted), Routescan keyless 2/s
+  and 10,000/day; STON.fi DEX API and Gas.zip publish no rate limit.
 - **Routescan.** Keyless 2/s and 10k/day; free key 5/s and 100k/day.
   Free plans need a backlink or "Powered by" mention except for private
   use. Paid Standard $200/month recorded; an older record (checked
@@ -474,6 +492,39 @@ wallet links to the history host instead.
 | Starknet (starknet) | `https://starknet-mainnet.drpc.org`, `https://starknet.drpc.org` | Starkscan keyless JSON-RPC `starknet_getEvents` (probed 2026-12-04) | None recorded. If the keyless endpoint stops, Starknet history needs a new indexer — an owner decision | `https://starkscan.co` |
 | Sui (sui) | `https://graphql.mainnet.sui.io/graphql`, `https://fullnode.mainnet.sui.io:443` | Sui GraphQL keyless, signed SUI balance changes, native SUI only, 25-row cap; 429 is a retryable error, never empty history (probed 2026-12-13) | None recorded. If the keyless endpoint stops, Sui history needs a new indexer — an owner decision | `https://suiscan.xyz` |
 | Provenance (provenance) | `https://rpc.provenance.io`, `https://provenance-rpc.kleomedes.network` | Polkachu public LCD keyless, native HASH MsgSend rows only; the chain's own LCD sends no CORS header (probed 2026-12-13) | None recorded. If the Polkachu LCD stops, Provenance history needs a CORS proxy or a new indexer — an owner decision | `https://explorer.provenance.io` |
+
+## Restored facts (audit A112, 2026-12-26)
+
+Four facts the 25-row restructure dropped, restored from the
+pre-restructure guide and re-checked against current code:
+
+- **NodeReal token category is `"20"`, not `"erc20"`.** BSC history
+  posts to `https://bsc-mainnet.nodereal.io/v1/{key}`, one call per
+  direction (incoming + outgoing); `params` is an array with one
+  object, the category field is singular `category`, and the token
+  category value is `"20"`. One page returns at most 10 rows
+  regardless of `pageSize` (§3).
+- **DeFiLlama Bridges** is a free, keyless source listing bridge
+  routes with fee and time per route. No rate limit is recorded —
+  check DeFiLlama's docs before relying on one. The wallet does not
+  call it yet; it is the free source for comparing cross-chain
+  routes on the Swap screen (follow-up), and there is nothing to buy.
+- **Gas fee tiers already match the gas-fee-optimizer shape.** The
+  Send screen has a Slow / Standard / Fast chooser
+  (`apps/web/src/screens/send.tsx:702` `feeTierId`, chooser at
+  `:3911`), the same percentile shape as the gas-fee-optimizer
+  plugin (Slow 10th / Standard 50th / Fast 75th percentile) with the
+  same EIP-1559 maths — Max Fee = Base Fee + Priority Fee — so the
+  plugin validates the existing design; it does not fill a gap, and
+  no gas API needs buying. The A2UI audit's one applicable follow-up
+  for this guide is the fee compare-table plus historical-context
+  shape on the Send fee step; the plugin itself (a Python CLI
+  covering 5 chains) was not adopted.
+- **Free gas-price evidence:** `eth_feeHistory` answers from any
+  no-key public RPC. The five endpoints the plugin reads that way —
+  `eth.llamarpc.com`, `polygon-rpc.com`, `arb1.arbitrum.io`,
+  `mainnet.optimism.io`, `mainnet.base.org` — carry no SLA; the paid
+  reliability tier is Alchemy / Infura / QuickNode.
 
 ## Sources
 

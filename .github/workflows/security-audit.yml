@@ -68,6 +68,16 @@ jobs:
           node scripts/check-notices.mjs
           node scripts/check-wallet-core-disposal.mjs
           node scripts/check-version-skew.mjs
+      - name: npm audit (root)
+        id: npm-audit-root
+        continue-on-error: true
+        run: npm audit --package-lock-only
+
+      - name: npm audit (captcha)
+        id: npm-audit-captcha
+        continue-on-error: true
+        working-directory: captcha
+        run: npm audit --package-lock-only
 
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # setup-python@v7.1.0
@@ -109,7 +119,7 @@ jobs:
         continue-on-error: true
         run: |
           go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1
-          osv-scanner --lockfile tools/hdwallet-gen/package-lock.json --lockfile apps/web/package-lock.json --lockfile requirements.txt
+          osv-scanner --lockfile tools/hdwallet-gen/package-lock.json --lockfile apps/web/package-lock.json --lockfile package-lock.json --lockfile captcha/package-lock.json --lockfile requirements.txt
 
       - name: Fail if any scan failed
         if: always()
@@ -120,6 +130,8 @@ jobs:
             ${{ steps.npm-signatures-web.outcome }}
             ${{ steps.npm-signatures-hdwallet.outcome }}
             ${{ steps.supply-chain-checks.outcome }}
+            ${{ steps.npm-audit-root.outcome }}
+            ${{ steps.npm-audit-captcha.outcome }}
             ${{ steps.install-tools.outcome }}
             ${{ steps.pip-audit.outcome }}
             ${{ steps.bandit.outcome }}

@@ -380,6 +380,21 @@ jobs:
         working-directory: apps/web
         run: npm audit
 
+      # Audit A089: root and captcha lockfiles were outside CI
+      # audit coverage (captcha carried 3 high / 1 moderate via
+      # linkedom). Audit from the lockfile; no install needed.
+      - name: npm audit (root)
+        run: npm audit --package-lock-only
+
+      - name: npm audit (captcha)
+        working-directory: captcha
+        run: npm audit --package-lock-only
+
+      # Audit A045/A047: capability counts re-derived from the
+      # registry; the barred runtime-cells claim stays out.
+      - name: Capability claims check
+        run: node scripts/check-capability-claims.mjs
+
       - name: Wallet dependency-cycle check
         run: node scripts/check-wallet-cycles.mjs
 
@@ -663,6 +678,22 @@ jobs:
       - name: Android unit tests
         working-directory: apps/android
         run: ./gradlew testDebugUnitTest
+
+      # Audit A071/A085: the 2026-12-25 Android unit-test failure
+      # (run 51812362032) left no diagnosable record — logs were
+      # not readable after the fact and the same tree passes
+      # locally. Upload the test reports on failure so the next
+      # red names its failing tests.
+      - name: Upload Android test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # upload-artifact@v7.0.2
+        with:
+          name: android-unit-test-reports
+          path: |
+            apps/android/app/build/reports/tests/
+            apps/android/app/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Android lint
         working-directory: apps/android
