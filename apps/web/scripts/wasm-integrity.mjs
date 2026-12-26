@@ -1,6 +1,6 @@
 // Integrity pin for the Trust Wallet Core WASM binary (T47).
 //
-// The published @trustwallet/wallet-core@4.11.1 tarball contains dist/lib/wallet-core.wasm with this SHA-256.
+// The published @trustwallet/wallet-core@4.11.2 tarball contains dist/lib/wallet-core.wasm with this SHA-256.
 // scripts/copy-wasm.mjs refuses to copy a binary whose hash differs, so a
 // tampered or accidentally replaced file in node_modules cannot silently
 // ship as the app's crypto engine. What this pin does NOT mean: the hash
@@ -13,7 +13,7 @@
 import { createHash } from 'node:crypto';
 
 export const EXPECTED_WASM_SHA256 =
-  '4e2a2cc295d43a7b07c31f556e1de8be7c97e51856ba20fad39de4876eecce95';
+  '5478f9b350191f39d662fe08e2f5bcb43c30f128eac25dafc0ec69acdc074549';
 
 // The wallet-core version this hash belongs to (C-H06). The hash pins
 // the published tarball's bytes, but a version bump without this hash
@@ -24,7 +24,7 @@ export const EXPECTED_WASM_SHA256 =
 // constant, so a version bump without a hash update fails at PR time
 // instead of at build time. A real bump updates this version AND the
 // hash together, from the new published tarball.
-export const EXPECTED_WALLET_CORE_VERSION = '4.11.1';
+export const EXPECTED_WALLET_CORE_VERSION = '4.11.2';
 
 export function sha256Hex(data) {
   return createHash('sha256').update(data).digest('hex');

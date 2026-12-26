@@ -37,7 +37,7 @@ import {
 import { isRecord } from '../guards';
 import { isValidKaspaAddress } from '../../engine/kaspa-address';
 import { decodeBase58 } from '../../engine/address-codecs';
-import { blake2b } from '@noble/hashes/blake2b';
+import { blake2b } from '@noble/hashes/blake2.js';
 import type { ChainId } from '../../engine/boundary';
 
 export interface NativeBalanceSpec {

@@ -173,7 +173,10 @@ function coinForChain(core: WalletCore, chain: ChainId): WalletCoin {
   return core.CoinType[key];
 }
 
-function assertValidMnemonic(core: WalletCore, mnemonic: string): void {
+// B49: exported so every createWithMnemonic site outside this
+// file gates on isValid first (an invalid mnemonic can abort
+// the WASM module instead of returning an error).
+export function assertValidMnemonic(core: WalletCore, mnemonic: string): void {
   if (!core.Mnemonic.isValid(normalizeMnemonic(mnemonic))) {
     throw new Error('Invalid mnemonic.');
   }
@@ -366,7 +369,7 @@ export async function deriveAddresses(
     // lazy in-app modules. At account 0 index 0 this equals the old
     // getAddressForCoin path exactly (pinned by the wiring test).
     return await allChainAddresses((chain) =>
-      deriveOneAddress(core, wallet, chain, 0, 0),
+      deriveOneAddress(core, wallet, chain, 0, 0, mnemonic, passphrase),
     );
   } finally {
     wallet.delete();
@@ -444,6 +447,8 @@ async function deriveOneAddress(
   chain: ChainId,
   account: number,
   index: number,
+  mnemonic: string,
+  passphrase: string,
 ): Promise<string> {
   if (chain === 'kaspa') {
     // Lane B: Kaspa has no Wallet Core coin — the secp256k1 key at the
@@ -529,7 +534,27 @@ async function deriveOneAddress(
   }
   const coin = coinForChain(core, chain);
   const path = pathFor(chain, account, index);
-  const key = requireWalletCore(wallet.getKey(coin, path), 'derived key');
+  // B44 (Wallet Core 4.11.2): Cardano's Icarus root key comes from
+  // the entropy, so the BIP-39 passphrase never applied to it; 4.11.2
+  // now refuses getKey(cardano) on a passphrase wallet and the throw
+  // aborts the WASM instance. Derive Cardano from a no-passphrase
+  // wallet instead — the address is identical to 4.11.1 with or
+  // without a passphrase (pinned by the Cardano passphrase test).
+  const cardanoWallet =
+    chain === 'cardano' && normalizePassphrase(passphrase) !== ''
+      ? core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), '')
+      : null;
+  if (
+    chain === 'cardano' &&
+    normalizePassphrase(passphrase) !== '' &&
+    !cardanoWallet
+  ) {
+    throw new Error('Unable to restore wallet.');
+  }
+  const key = requireWalletCore(
+    (cardanoWallet ?? wallet).getKey(coin, path),
+    'derived key',
+  );
 
   try {
     // Extract compressed (the store/transport form, cf. @scure/bip32:
@@ -579,6 +604,7 @@ async function deriveOneAddress(
     }
   } finally {
     key.delete();
+    cardanoWallet?.delete();
   }
 }
 
@@ -617,7 +643,7 @@ export async function deriveAddressesAt(
 
   try {
     return await allChainAddresses((chain) =>
-      deriveOneAddress(core, wallet, chain, account, index),
+      deriveOneAddress(core, wallet, chain, account, index, mnemonic, passphrase),
     );
   } finally {
     wallet.delete();
@@ -649,7 +675,7 @@ export async function deriveAddressAt(
   }
 
   try {
-    return await deriveOneAddress(core, wallet, chain, account, index);
+    return await deriveOneAddress(core, wallet, chain, account, index, mnemonic, passphrase);
   } finally {
     wallet.delete();
   }
@@ -1001,7 +1027,12 @@ export async function createPartialSigner(
     address = (await deriveAddresses(mnemonic, passphrase))[chain];
   } else {
     assertValidMnemonic(core, mnemonic);
-    const wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
+    // B44: Cardano derives from entropy; 4.11.2 refuses a passphrase
+    // wallet for it (see deriveOneAddress).
+    const wallet = core.HDWallet.createWithMnemonic(
+      normalizeMnemonic(mnemonic),
+      chain === 'cardano' ? '' : normalizePassphrase(passphrase),
+    );
     if (!wallet) {
       throw new Error('Unable to restore wallet.');
     }
@@ -1102,7 +1133,13 @@ export async function withSigningKey<T>(
   const core = await loadCore();
   assertValidMnemonic(core, mnemonic);
 
-  const wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
+  // B44 (Wallet Core 4.11.2): Cardano keys derive from the entropy
+  // (Icarus) and 4.11.2 refuses getKey(cardano) on a passphrase
+  // wallet; open Cardano signing keys with no passphrase so the key
+  // is identical to 4.11.1.
+  const effectivePassphrase =
+    coin === core.CoinType.cardano ? '' : normalizePassphrase(passphrase);
+  const wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), effectivePassphrase);
   if (!wallet) {
     throw new Error('Unable to restore wallet.');
   }

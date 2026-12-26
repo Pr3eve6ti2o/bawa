@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at c967e726f13c27425b2a26d0648c34631c7c6811 (through 2026-12-25). Days are calendar days (author date);
+// Source: git history at 97d2887c48c6644a0d173b523478379629d9d506 (through 2026-12-26). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,8 +12,8 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "c967e726f13c27425b2a26d0648c34631c7c6811",
-  "generatedAt": "2026-12-25",
+  "generatedFrom": "97d2887c48c6644a0d173b523478379629d9d506",
+  "generatedAt": "2026-12-26",
   "days": [
     {
       "date": "2026-10-05",
@@ -1064,6 +1064,31 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
         },
         {
           "label": "Security",
+          "commits": 1
+        }
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "commits": 10,
+      "filesChanged": 175,
+      "insertions": 6254,
+      "deletions": 454,
+      "labels": [
+        {
+          "label": "Security",
+          "commits": 2
+        },
+        {
+          "label": "Chain support",
+          "commits": 1
+        },
+        {
+          "label": "Documentation",
+          "commits": 1
+        },
+        {
+          "label": "Fix audit should-do lane 6: endpoints,…",
           "commits": 1
         }
       ]

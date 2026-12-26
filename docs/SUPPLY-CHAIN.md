@@ -40,18 +40,39 @@ drive-by bumps. `scripts/check-version-skew.mjs` holds the
 qualified pin set and fails when a pin changes without the
 record being updated in the same change.
 
-Current recorded set: Wallet Core web 4.11.1, Android AAR
-4.8.4, `@noble/curves` 1.9.1, `@noble/hashes` 1.8.0,
-`@scure/bip39` 2.4.0, `viem` 2.58.0.
+Current recorded set: Wallet Core web 4.11.2, Android AAR
+4.8.4, `@noble/curves` 2.5.2, `@noble/hashes` 2.5.1,
+`@scure/bip39` 2.5.0, `viem` 2.58.15.
 
-Qualification for the next batched upgrade (Wallet Core
-4.11.2, `@scure/bip39` 2.5.0, `viem` 2.58.14, and the
-Solana/TON library updates) means, in one change:
+Qualified 2026-12-26 in one batched change: Wallet Core
+4.11.1 to 4.11.2, `@scure/bip39` 2.4.0 to 2.5.0, `viem`
+2.58.0 to 2.58.15, and the noble 1.x to 2.x migration
+(`@noble/curves` 1.9.1 to 2.5.2, `@noble/hashes` 1.8.0 to
+2.5.1). Evidence: the full web derivation and signing suite
+passes at the same counts as before the bump (249 files,
+6052 tests, 5 skipped), including the BIP-39 vector,
+Cardano passphrase and offline-signing determinism tests.
+Two behaviour changes needed code, not just pins: Wallet
+Core 4.11.2 refuses Cardano key derivation on a passphrase
+wallet (the Icarus root key comes from the entropy, so the
+passphrase never applied; Cardano now derives from a
+no-passphrase wallet and the address is unchanged), and
+noble-curves 2.x hashes signing input by default, so the
+one digest-signing site pins `prehash: false` to keep every
+signature byte-identical. The WASM integrity pin moved to
+the published 4.11.2 tarball hash, verified against the
+registry tarball. `@solana/spl-token` 0.4.15 and `@ton/core`
+0.63.1 were already current; `@solana/web3.js` 3.x is a
+major migration of its own and stays a separate change.
+
+Qualification for the next batched upgrade means, in one
+change:
 
 1. Read the upstream changelog for derivation, signing and
-   validation behaviour changes (for Wallet Core 4.11.2:
-   the zcash branch id, Cardano passphrase refusal and UTXO
-   validation items).
+   validation behaviour changes (for Wallet Core 4.11.2 that
+   meant the zcash branch id, Cardano passphrase refusal and
+   UTXO validation items; only the Cardano item changed
+   behaviour for this codebase).
 2. Run the derivation and signing test suites on both
    platforms; the same recovery phrase must produce the same
    addresses and signatures before and after.
@@ -62,11 +83,16 @@ Solana/TON library updates) means, in one change:
    (`THIRD-PARTY-NOTICES` plus its published copy) in the
    same change.
 
-The noble 1.x to 2.x migration (B51) is its own dedicated
-change, not part of a batch: the noble/scure importers across
-the web source are inventoried first, breaking changes are
+A noble major migration (B51) is its own dedicated change,
+not part of a batch: the noble/scure importers across the
+web source are inventoried first, breaking changes are
 worked through file by file, and signing defaults are
 re-verified against the oracle tests before the pins move.
+The 1.x to 2.x migration followed that shape: import
+subpaths moved to the explicit `.js` forms (`sha256` and
+`sha512` now come from `sha2.js`, `blake2b` from
+`blake2.js`, `ripemd160` from `legacy.js`), and the two
+signing-default changes above were pinned back.
 
 ## Android AAR skew (B48)
 
@@ -74,7 +100,7 @@ The Android app links a Wallet Core 4.8.4 AAR built from the
 pinned upstream tag (provenance in
 `apps/android/app/libs/PROVENANCE.md` and
 `apps/android/TWC-AAR.md`), while the web app uses the npm
-package at 4.11.1. Until the AAR is rebuilt at the web
+package at 4.11.2. Until the AAR is rebuilt at the web
 version, the builder keeps the skew explicit:
 
 - The recorded set above names both versions; the skew check
@@ -83,9 +109,15 @@ version, the builder keeps the skew explicit:
   the same phrase and path must yield the same address on
   Android and web, and a divergence fails qualification.
 - Gradle dependency locking is on
-  (`apps/android/app/gradle.lockfile`); regenerating
-  verification metadata is part of the next AAR rebuild so
-  the new artefact lands with its checksums recorded.
+  (`apps/android/app/gradle.lockfile`), and verification
+  metadata (`apps/android/gradle/verification-metadata.xml`,
+  SHA-256, generated 2026-12-26 across the assemble, unit
+  test and lint configurations) makes the build fail when a
+  resolved artefact does not match its recorded checksum.
+  Regenerate it in the same change as any dependency or AAR
+  update: `./gradlew --write-verification-metadata sha256`
+  with the assemble, test and lint tasks named, or the lint
+  configuration resolves artefacts the file does not cover.
 
 Swap SDKs sit on the signing path, so their upgrades follow
 this same gate: exact pin, changelog read, diff review of

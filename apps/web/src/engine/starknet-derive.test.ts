@@ -175,7 +175,7 @@ describe('starknet-derive (Lane B)', () => {
     // the public derivation path is driven through it. The stubbed
     // module is imported fresh so the other tests keep the real HMAC.
     vi.resetModules();
-    vi.doMock('@noble/hashes/hmac', () => ({
+    vi.doMock('@noble/hashes/hmac.js', () => ({
       hmac: () => new Uint8Array(64).fill(0xff),
     }));
     try {
@@ -184,7 +184,7 @@ describe('starknet-derive (Lane B)', () => {
         mocked.starknetPrivateKeyFromEthKey(new Uint8Array(32).fill(1), 0, 0),
       ).toThrow('Tweak bigger than curve order');
     } finally {
-      vi.doUnmock('@noble/hashes/hmac');
+      vi.doUnmock('@noble/hashes/hmac.js');
       vi.resetModules();
     }
   });

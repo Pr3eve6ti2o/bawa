@@ -55,8 +55,8 @@ import {
   RIPPLE_BASE58_ALPHABET,
   decodeBase58,
 } from '../engine/address-codecs';
-import { blake2b } from '@noble/hashes/blake2b';
-import { sha256 } from '@noble/hashes/sha256';
+import { blake2b } from '@noble/hashes/blake2.js';
+import { sha256 } from '@noble/hashes/sha2.js';
 import { isEvmTxChain } from '../engine/watch-only-families';
 import type { TokenRecord } from './tokens';
 import { sameContract } from './identity';

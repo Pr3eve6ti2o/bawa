@@ -37,7 +37,7 @@ afterEach(() => {
 
 import { deriveAddressesAt, requireWalletCore } from './core';
 import { Address, Cell, beginCell } from '@ton/core';
-import { ed25519 } from '@noble/curves/ed25519';
+import { ed25519 } from '@noble/curves/ed25519.js';
 import { loadCore } from '../engine/boundary';
 import { pathFor } from './chains';
 import { createTransactionIntent } from './signing-intent';

@@ -24,16 +24,23 @@ describe('check-wallet-core-disposal', () => {
     assert.equal(analyseSource('x.ts', source).length, 1);
   });
 
-  test('a known file growing another ungated site fails', () => {
-    const one =
+  test('assertValidMnemonic gate passes; no allowance remains', () => {
+    const gated =
+      'assertValidMnemonic(core, m);' +
       'const w = core.HDWallet.createWithMnemonic(m, ""); w.delete();';
     assert.deepEqual(
-      analyseSource('apps/web/src/wallet/stonfi-signing.ts', one),
+      analyseSource('apps/web/src/wallet/stonfi-signing.ts', gated),
       [],
     );
+    const ungated =
+      'const w = core.HDWallet.createWithMnemonic(m, ""); w.delete();';
     assert.equal(
-      analyseSource('apps/web/src/wallet/stonfi-signing.ts', one + one)
+      analyseSource('apps/web/src/wallet/stonfi-signing.ts', ungated)
         .length,
+      1,
+    );
+    assert.equal(
+      analyseSource('apps/web/src/wallet/send.ts', ungated).length,
       1,
     );
   });

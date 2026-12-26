@@ -42,10 +42,10 @@
  * own tests (privateKey -> stark key -> contract address).
  */
 
-import { secp256k1 } from '@noble/curves/secp256k1';
-import { hmac } from '@noble/hashes/hmac';
-import { sha256 } from '@noble/hashes/sha256';
-import { sha512 } from '@noble/hashes/sha512';
+import { secp256k1 } from '@noble/curves/secp256k1.js';
+import { hmac } from '@noble/hashes/hmac.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { sha512 } from '@noble/hashes/sha2.js';
 
 /** Stark curve order (micro-starknet). */
 const CURVE_ORDER = BigInt(
@@ -275,9 +275,9 @@ function bip32Child(
     data[0] = 0;
     data.set(parent.privateKey, 1);
   } else {
-    const publicKey = secp256k1.ProjectivePoint.fromPrivateKey(
-      parent.privateKey,
-    ).toRawBytes(true);
+    // B51 (noble-curves 2.x): ProjectivePoint is gone; getPublicKey
+    // returns the same compressed bytes.
+    const publicKey = secp256k1.getPublicKey(parent.privateKey, true);
     data.set(publicKey, 0);
   }
   new DataView(data.buffer).setUint32(33, childIndex);
@@ -288,12 +288,12 @@ function bip32Child(
   // different key than the reference for the same seed. Probability
   // ~2^-256 per step, but the divergence is silent when it happens.
   const tweak = bytesToBigInt(digest.slice(0, 32));
-  if (tweak === 0n || tweak >= secp256k1.CURVE.n) {
+  if (tweak === 0n || tweak >= secp256k1.Point.CURVE().n) {
     throw new Error('Tweak bigger than curve order');
   }
   const childPrivate = mod(
     tweak + bytesToBigInt(parent.privateKey),
-    secp256k1.CURVE.n,
+    secp256k1.Point.CURVE().n,
   );
   if (childPrivate === 0n) {
     throw new Error('Starknet BIP32 derivation produced an invalid key.');

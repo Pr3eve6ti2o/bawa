@@ -30,7 +30,7 @@
 //   serialised = shortvec(sigCount) || 64 bytes per signature || message
 // shortvec is unsigned LEB128 (7 bits per byte, continuation bit set).
 
-import { ed25519 } from '@noble/curves/ed25519';
+import { ed25519 } from '@noble/curves/ed25519.js';
 import { decodeBase58, encodeBase58 } from '../engine/address-codecs';
 
 /** A Solana account address: 32 raw bytes. */

@@ -22,10 +22,10 @@
  * any payer device that has seen the merchant signed before.
  * First-seen stripped links remain undetectable on that device.
  */
-import { ed25519 } from '@noble/curves/ed25519';
-import { hkdf } from '@noble/hashes/hkdf';
-import { sha256 } from '@noble/hashes/sha256';
-import { utf8ToBytes } from '@noble/hashes/utils';
+import { ed25519 } from '@noble/curves/ed25519.js';
+import { hkdf } from '@noble/hashes/hkdf.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { mnemonicToSeedSync } from '@scure/bip39';
 import { normalizeMnemonic, normalizePassphrase } from './passphrase';
 import { bytesToBase64Url } from './api-key';

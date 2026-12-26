@@ -17,8 +17,8 @@
  * (polymod, hrpExpand, convertBits, charset) are the shared ones in
  * address-codecs.ts; the hashes come from @noble/hashes.
  */
-import { ripemd160 } from '@noble/hashes/ripemd160';
-import { sha256 } from '@noble/hashes/sha256';
+import { ripemd160 } from '@noble/hashes/legacy.js';
+import { sha256 } from '@noble/hashes/sha2.js';
 import {
   BECH32_CHARSET,
   BECH32_CONSTANT,

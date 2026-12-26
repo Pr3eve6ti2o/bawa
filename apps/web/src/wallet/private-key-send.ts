@@ -39,7 +39,7 @@
  * build or verify this module; the live proof is a devnet send from
  * a disposable key.
  */
-import { secp256k1 } from '@noble/curves/secp256k1';
+import { secp256k1 } from '@noble/curves/secp256k1.js';
 import type { ChainId } from '../engine/boundary';
 import { normalizeEvmAddress } from './adapters/evm';
 import { chainConfig } from './chains';
@@ -193,12 +193,22 @@ async function signWithImportedKey(
         feeKind,
         chainId,
         async (digest) => {
+          // B51 (noble-curves 2.x): sign returns bytes; the
+          // 'recovered' format is recovery || r || s, and prehash
+          // must stay off — the input is already the tx digest, and
+          // 2.x hashes by default, which would change every
+          // signature.
           const signature = secp256k1.sign(digest, keyBytes, {
             lowS: true,
+            prehash: false,
+            format: 'recovered',
           });
+          if (signature.length !== 65) {
+            throw new Error('Unexpected signature length.');
+          }
           const out = new Uint8Array(65);
-          out.set(signature.toCompactRawBytes(), 0);
-          out[64] = signature.recovery;
+          out.set(signature.slice(1), 0);
+          out[64] = signature[0] as number;
           return out;
         },
       );

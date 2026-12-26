@@ -5,10 +5,9 @@
 // isValid check (an invalid mnemonic can abort the WASM
 // module instead of returning an error).
 //
-// Known ungated sites are listed with an exact count so the
-// lint passes today and fails the moment a new ungated site
-// appears or a listed file grows another one. Removing a site
-// from this list is the fix; raising a count is not.
+// B49 closed 2026-12-26: the last ungated sites (send.ts,
+// stonfi-signing.ts) now call assertValidMnemonic, so the
+// allowance list is empty and any ungated site fails.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,10 +16,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // file -> number of createWithMnemonic sites currently without
 // a same-file isValid gate (callers validate upstream today).
-const KNOWN_UNGATED = new Map([
-  ['apps/web/src/wallet/send.ts', 2],
-  ['apps/web/src/wallet/stonfi-signing.ts', 1],
-]);
+const KNOWN_UNGATED = new Map([]);
 
 export function analyseSource(relPath, source) {
   const failures = [];

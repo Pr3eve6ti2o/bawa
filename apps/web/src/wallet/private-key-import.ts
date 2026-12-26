@@ -47,8 +47,8 @@
  * scalar 1 and generated throwaway bytes). No real key was used
  * to build or verify this shell.
  */
-import { secp256k1 } from '@noble/curves/secp256k1';
-import { keccak_256 } from '@noble/hashes/sha3';
+import { secp256k1 } from '@noble/curves/secp256k1.js';
+import { keccak_256 } from '@noble/hashes/sha3.js';
 
 /** Kill-switch flag. Exactly '0' disables; anything else is ON. */
 export const PRIVATE_KEY_IMPORT_FLAG_ENV = 'VITE_BAWA_PRIVATE_KEY_IMPORT';

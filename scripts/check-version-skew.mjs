@@ -13,12 +13,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The qualified pin set. Update this record in the same change
 // that qualifies a new version (docs/SUPPLY-CHAIN.md).
 const RECORDED = {
-  '@trustwallet/wallet-core (web)': '4.11.1',
+  '@trustwallet/wallet-core (web)': '4.11.2',
   'wallet-core AAR (android)': '4.8.4',
-  '@noble/curves': '1.9.1',
-  '@noble/hashes': '1.8.0',
-  '@scure/bip39': '2.4.0',
-  viem: '2.58.0',
+  '@noble/curves': '2.5.2',
+  '@noble/hashes': '2.5.1',
+  '@scure/bip39': '2.5.0',
+  viem: '2.58.15',
 };
 
 const webPkg = JSON.parse(
