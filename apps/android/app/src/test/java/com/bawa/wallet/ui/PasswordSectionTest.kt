@@ -27,7 +27,7 @@ class PasswordSectionTest {
         val passwordStage = src.substringAfter("            OnboardStage.PASSWORD -> {")
             .substringBefore("            OnboardStage.READY -> {")
         assertFalse(passwordStage.contains("ExtraWordSection"))
-        assertTrue(passwordStage.contains("passphrase = if (createPath) \"\" else extraWord"))
+        assertTrue(passwordStage.contains("passphrase = if (createPath) \"\" else PassphrasePolicy.normalizeNfkd(extraWord)"))
         val setup = src.substringAfter("private fun PasswordSetup")
             .substringBefore("fun WordGrid")
         assertFalse(setup.contains("Mascot("))
