@@ -2353,6 +2353,17 @@ describe('P2 test matrix part 1 (iter3, items 20-22)', () => {
     expect(paymentStatusLabel(result.status, result.paidLate)).toBe('Detected \u2014 confirming');
   });
 
+  it('transfer at the exact expiry instant is late (A27 boundary)', () => {
+    const result = derivePaymentStatus(
+      ethParams({ expiresAtMs: NOW - 60_000 }),
+      [ethTx('0xth', '10000000000000000', { timestamp: NOW - 60_000 })],
+      NOW,
+    );
+    expect(result.status).toBe('completed');
+    expect(result.paidLate).toBe(true);
+    expect(result.receivedLate).toBe(true);
+  });
+
   it('late exact payment confirmed reads paid after expiry', () => {
     const result = derivePaymentStatus(
       ethParams({ expiresAtMs: NOW - 60_000 }),

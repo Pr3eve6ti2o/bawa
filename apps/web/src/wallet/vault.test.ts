@@ -53,6 +53,7 @@ import {
 import { BTC_PROFILE_ID, EVM_PROFILE_ID } from '../state/test-helpers';
 import { createPartialSigner } from './core';
 import { BawaError, ERROR_MESSAGES, WalletErrorCodes } from './errors';
+import { LOCK_SIGNAL_KEY } from './lock-signal';
 
 // Merge 2 (layout-rebuild into the deleted adopt-proper branch) - Lane A2: the optional
 // auto-lock vault (owner order 2026-11-20 ~23:11 IST) is merged onto the
@@ -515,6 +516,14 @@ describe('vault backup', () => {
     expect(fresh.isLocked()).toBe(true);
     await fresh.unlock(TEST_PASSWORD);
     expect(fresh.withMnemonic((m) => m)).toBe(TEST_MNEMONIC);
+  });
+
+  it('restore revokes other tabs unlocked sessions (iter22)', async () => {
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
+    localStorage.removeItem(VAULT_STORAGE_KEY);
+    localStorage.removeItem(LOCK_SIGNAL_KEY);
+    await restoreVaultFromBackup(TEST_PASSWORD);
+    expect(localStorage.getItem(LOCK_SIGNAL_KEY)).not.toBeNull();
   });
 
   it('refuses a restore with the wrong password and leaves the primary untouched', async () => {

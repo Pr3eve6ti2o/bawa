@@ -1653,13 +1653,13 @@ export function derivePaymentStatus(
     params.expiresAtMs !== null &&
     completingTx !== null &&
     ((completingTx.timestamp !== null &&
-      completingTx.timestamp > params.expiresAtMs) ||
+      completingTx.timestamp >= params.expiresAtMs) ||
       paidLateObserved);
   const receivedLate =
     params.expiresAtMs !== null &&
     counted.some(
       (tx) =>
-        (tx.timestamp !== null && tx.timestamp > (params.expiresAtMs as number)) ||
+        (tx.timestamp !== null && tx.timestamp >= (params.expiresAtMs as number)) ||
         (tx.timestamp === null && nowMs >= (params.expiresAtMs as number)),
     );
   const withinTolerance =

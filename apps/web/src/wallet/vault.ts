@@ -956,6 +956,10 @@ export async function restoreVaultFromBackup(password: string): Promise<void> {
   unlockedPassphrase = '';
   // DA-011: the vault was restored from backup — old signers are revoked.
   invalidatePartialSigners();
+  // Iter22: other tabs may still hold the pre-restore vault unlocked
+  // in memory; a restore changes the stored vault the same way a
+  // replace, password change or delete does, so revoke them too.
+  broadcastVaultChangeToTabs();
 }
 
 /**
