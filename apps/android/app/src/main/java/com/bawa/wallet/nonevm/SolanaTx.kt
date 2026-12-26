@@ -453,6 +453,11 @@ object ExternalTransactionSigner {
         maxNativeOutLamports: java.math.BigInteger,
         maxTokenOutRaw: java.math.BigInteger,
         maxPrioritizationFeeLamports: Long = 1_000_000L,
+        // AR01 wave 2: when the reviewed quote names its
+        // input mint, a TransferChecked moving any other
+        // mint refuses — the outflow bound alone would let
+        // a different token leave up to the same raw amount.
+        expectedInputMint: ByteArray? = null,
     ) {
         val parsed = parse(transaction)
         require(parsed.staticKeys.isNotEmpty() &&
@@ -492,6 +497,21 @@ object ExternalTransactionSigner {
                     when (ix.data[0].toInt() and 0xff) {
                         3, 12 -> { // Transfer / TransferChecked
                             val authorityIndex = if (ix.data[0].toInt() == 3) 2 else 3
+                            if (ix.data[0].toInt() == 12 &&
+                                expectedInputMint != null
+                            ) {
+                                // Accounts: source, mint,
+                                // destination, authority.
+                                require(
+                                    ix.accountIndexes.size > 1 &&
+                                        ix.accountIndexes[1] <
+                                        parsed.staticKeys.size &&
+                                        parsed.staticKeys[ix.accountIndexes[1]]
+                                            .contentEquals(expectedInputMint),
+                                ) {
+                                    "external transaction moves a token other than the reviewed input"
+                                }
+                            }
                             if (ix.accountIndexes.size > authorityIndex &&
                                 accountIsOwner(ix.accountIndexes[authorityIndex])
                             ) {
@@ -515,11 +535,45 @@ object ExternalTransactionSigner {
                     throw IllegalArgumentException(
                         "external transaction carries a stake instruction",
                     )
+                // AR01/B21 wave 2: vote and program-loader
+                // instructions are never swap-shaped.
+                Base58.encode(ix.programId) in REFUSED_PROGRAMS ->
+                    throw IllegalArgumentException(
+                        "external transaction carries a refused program instruction",
+                    )
+                ix.programId.contentEquals(SolanaPrograms.ASSOCIATED_TOKEN) -> {
+                    // Create-associated-token-account accounts:
+                    // payer, account, owner, mint, system,
+                    // token program. Creating (and funding
+                    // rent for) a stranger's token account
+                    // from our fee payer refuses; our own
+                    // output account is the swap shape.
+                    require(
+                        ix.accountIndexes.size >= 3 &&
+                            accountIsOwner(ix.accountIndexes[2]),
+                    ) {
+                        "external transaction creates a token account for a stranger"
+                    }
+                }
                 Base58.encode(ix.programId) == COMPUTE_BUDGET_PROGRAM -> {
                     require(ix.data.isNotEmpty()) { "compute budget instruction is empty" }
                     when (ix.data[0].toInt() and 0xff) {
-                        2 -> computeUnitLimit = u32Le(ix.data, 1)
-                        3 -> computeUnitPrice = u64Le(ix.data, 1)
+                        2 -> {
+                            // Wave 2: a second limit/price
+                            // instruction makes the fee the
+                            // runtime charges ambiguous to
+                            // this guard; refuse the shape.
+                            require(computeUnitLimit == null) {
+                                "external transaction repeats the compute-unit limit"
+                            }
+                            computeUnitLimit = u32Le(ix.data, 1)
+                        }
+                        3 -> {
+                            require(computeUnitPrice == null) {
+                                "external transaction repeats the compute-unit price"
+                            }
+                            computeUnitPrice = u64Le(ix.data, 1)
+                        }
                         else -> Unit
                     }
                 }
@@ -546,6 +600,14 @@ object ExternalTransactionSigner {
 
     private const val COMPUTE_BUDGET_PROGRAM =
         "ComputeBudget111111111111111111111111111111"
+
+    /** Vote + BPF loader programs: never part of a swap. */
+    private val REFUSED_PROGRAMS = setOf(
+        "Vote111111111111111111111111111111111111111",
+        "BPFLoader2111111111111111111111111111111111",
+        "BPFLoaderUpgradeab1e11111111111111111111111",
+        "Loader1111111111111111111111111111111111111",
+    )
 
     /**
      * Returns the transaction with our signature inserted. Refuses

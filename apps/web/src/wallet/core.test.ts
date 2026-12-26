@@ -539,10 +539,30 @@ describe('createPartialSigner facade', () => {
     for (const { chain } of chains) {
       const signer = await createPartialSigner(mnemonic, '', chain);
 
-      await expect(signer.signDigest(digest)).rejects.toThrow(
+      await expect(signer.signDigest(digest, createTransactionIntent(chain, '0x1111111111111111111111111111111111111111', '1', '1'))).rejects.toThrow(
         /^signDigest requires exactly 32 bytes$/,
       );
     }
+  });
+
+  it('B27 wave 2: signDigest refuses without a reviewed intent for its chain', async () => {
+    const mnemonic = await createWallet();
+    const signer = await createPartialSigner(mnemonic, '', 'eth');
+    const digest = new Uint8Array(32).fill(0x42);
+    await expect(
+      signer.signDigest(digest, undefined as never),
+    ).rejects.toThrow(/reviewed transaction intent/);
+    await expect(
+      signer.signDigest(
+        digest,
+        createTransactionIntent(
+          'btc',
+          '0x1111111111111111111111111111111111111111',
+          '1',
+          '1',
+        ),
+      ),
+    ).rejects.toThrow(/does not match/);
   });
 
   it('returns 65-byte ETH/BTC/TRX signatures and 64-byte TON signatures', async () => {
@@ -551,7 +571,7 @@ describe('createPartialSigner facade', () => {
 
     for (const { chain, signatureLength } of chains) {
       const signer = await createPartialSigner(mnemonic, '', chain);
-      const signature = await signer.signDigest(digest);
+      const signature = await signer.signDigest(digest, createTransactionIntent(chain, '0x1111111111111111111111111111111111111111', '1', '1'));
 
       expect(signature).toBeInstanceOf(Uint8Array);
       expect(signature).toHaveLength(signatureLength);
@@ -566,21 +586,21 @@ describe('createPartialSigner facade', () => {
     const stale = await createPartialSigner(mnemonic, '', 'eth');
     const freshBefore = await createPartialSigner(mnemonic, '', 'eth');
 
-    expect(await stale.signDigest(digest)).toHaveLength(65);
-    expect(await freshBefore.signDigest(digest)).toHaveLength(65);
+    expect(await stale.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).toHaveLength(65);
+    expect(await freshBefore.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).toHaveLength(65);
 
     invalidatePartialSigners();
 
-    await expect(stale.signDigest(digest)).rejects.toThrow(/Signer revoked/);
+    await expect(stale.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).rejects.toThrow(/Signer revoked/);
     await expect(stale.signMessage(new Uint8Array([1, 2, 3]))).rejects.toThrow(
       /Signer revoked/,
     );
-    await expect(freshBefore.signDigest(digest)).rejects.toThrow(
+    await expect(freshBefore.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).rejects.toThrow(
       /Signer revoked/,
     );
 
     const freshAfter = await createPartialSigner(mnemonic, '', 'eth');
-    expect(await freshAfter.signDigest(digest)).toHaveLength(65);
+    expect(await freshAfter.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).toHaveLength(65);
   });
 
   it('signs the same ETH digest deterministically', async () => {
@@ -588,8 +608,8 @@ describe('createPartialSigner facade', () => {
     const signer = await createPartialSigner(mnemonic, '', 'eth');
     const digest = new Uint8Array(32).fill(0x42);
 
-    const first = (await signer.signDigest(digest)).slice();
-    const second = await signer.signDigest(digest);
+    const first = (await signer.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).slice();
+    const second = await signer.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'));
 
     expect(second).toEqual(first);
   });
@@ -604,8 +624,8 @@ describe('createPartialSigner facade', () => {
     const first = await createPartialSigner(mnemonic, '', 'eth');
     const second = await createPartialSigner(mnemonic, '', 'eth');
 
-    expect(await second.signDigest(digest)).toEqual(
-      await first.signDigest(digest),
+    expect(await second.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).toEqual(
+      await first.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1')),
     );
   });
 });
@@ -625,7 +645,7 @@ describe('wallet core message signing, signer guards, and intents', () => {
     const hash = hashMessage({ raw: message });
     const signature = await signer.signMessage(message);
 
-    expect(signature).toEqual(await signer.signDigest(hexToBytes(hash)));
+    expect(signature).toEqual(await signer.signDigest(hexToBytes(hash), createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1')));
 
     const recovered = await recoverAddress({
       hash,
@@ -644,7 +664,7 @@ describe('wallet core message signing, signer guards, and intents', () => {
       // B27: never the plain SHA-256 of the message, so a
       // signature cannot be replayed as a raw digest.
       expect(signature).not.toEqual(
-        await signer.signDigest(hexToBytes(sha256(message))),
+        await signer.signDigest(hexToBytes(sha256(message)), createTransactionIntent(chain, '0x1111111111111111111111111111111111111111', '1', '1')),
       );
       expect(signature).toEqual(await signer.signMessage(message));
     },

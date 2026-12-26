@@ -58,3 +58,35 @@ class BtcFeeParseTest {
         assertEquals(BtcFees.FeeRateResult.Parsed(1L), result)
     }
 }
+
+/** B15 wave 2: prevout verification parse seam. */
+class BtcPrevoutTest {
+
+    private val txid = "a".repeat(64)
+    private val address = "bc1qexampleaddress"
+    private val utxo = BtcUtxo(txid, 1, 50_000, confirmed = true)
+
+    private fun tx(value: Long, addr: String, id: String = txid): String =
+        """{"txid":"$id","vout":[
+          {"value":1,"scriptpubkey_address":"bc1qother"},
+          {"value":$value,"scriptpubkey_address":"$addr"}
+        ]}"""
+
+    @Test
+    fun matchingPrevoutVerifies() {
+        val parsed = NonEvmHttp.parse(tx(50_000, address)).jsonObject
+        assertTrue(BtcPrevouts.matches(parsed, utxo, address))
+    }
+
+    @Test
+    fun inflatedValueOrStrangerAddressRefuses() {
+        val inflated = NonEvmHttp.parse(tx(60_000, address)).jsonObject
+        assertTrue(!BtcPrevouts.matches(inflated, utxo, address))
+        val stranger = NonEvmHttp.parse(tx(50_000, "bc1qstranger")).jsonObject
+        assertTrue(!BtcPrevouts.matches(stranger, utxo, address))
+        val wrongTx = NonEvmHttp.parse(
+            tx(50_000, address, id = "b".repeat(64)),
+        ).jsonObject
+        assertTrue(!BtcPrevouts.matches(wrongTx, utxo, address))
+    }
+}

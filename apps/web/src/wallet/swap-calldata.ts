@@ -56,6 +56,15 @@ const FORBIDDEN_SELECTORS: ReadonlySet<string> = new Set([
   '42842e0e', // safeTransferFrom(address,address,uint256)
   'b88d4fde', // safeTransferFrom(address,address,uint256,bytes)
   '87517c45', // Permit2 approve(address,address,uint160,uint48)
+  // A031 wave 2: burn and batch/multicall shapes are the
+  // same drain class — a swap facet never burns the source
+  // token, batch-transfers collectibles, or multicalls into
+  // nested calls this guard cannot see.
+  '42966c68', // burn(uint256)
+  '79cc6790', // burnFrom(address,uint256)
+  '2eb2a2d6', // safeBatchTransferFrom(address,address,uint256[],uint256[],bytes)
+  'ac9650d8', // multicall(bytes[])
+  '5ae401dc', // multicall(uint256,bytes[])
 ]);
 
 export interface SwapCalldataExpectation {

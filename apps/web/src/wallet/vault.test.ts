@@ -53,6 +53,7 @@ import {
 } from './vault';
 import { BTC_PROFILE_ID, EVM_PROFILE_ID } from '../state/test-helpers';
 import { createPartialSigner } from './core';
+import { createTransactionIntent } from './signing-intent';
 import { BawaError, ERROR_MESSAGES, WalletErrorCodes } from './errors';
 
 // Merge 2 (layout-rebuild into the deleted adopt-proper branch) - Lane A2: the optional
@@ -777,19 +778,19 @@ describe('vault locking', () => {
     const signer = await withMnemonicAsync(async (mnemonic) =>
       createPartialSigner(mnemonic, '', 'eth'),
     );
-    expect(await signer.signDigest(digest)).toHaveLength(65);
+    expect(await signer.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).toHaveLength(65);
 
     lock();
-    await expect(signer.signDigest(digest)).rejects.toThrow(/Signer revoked/);
+    await expect(signer.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).rejects.toThrow(/Signer revoked/);
 
     await unlock(TEST_PASSWORD);
     const afterUnlock = await withMnemonicAsync(async (mnemonic) =>
       createPartialSigner(mnemonic, '', 'eth'),
     );
-    expect(await afterUnlock.signDigest(digest)).toHaveLength(65);
+    expect(await afterUnlock.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).toHaveLength(65);
 
     deleteVault();
-    await expect(afterUnlock.signDigest(digest)).rejects.toThrow(
+    await expect(afterUnlock.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).rejects.toThrow(
       /Signer revoked/,
     );
   });

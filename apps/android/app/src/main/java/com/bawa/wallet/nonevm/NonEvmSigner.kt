@@ -176,6 +176,12 @@ object NonEvmSigner {
         require(utxos.all { it.valueSats > 0 && it.vout >= 0 }) {
             "every input needs a positive value and a valid index"
         }
+        // B15 wave 2: a duplicated outpoint inflates the
+        // input sum the plan trusts, on every UTXO chain.
+        require(
+            utxos.map { it.txid.lowercase() + ":" + it.vout }
+                .toSet().size == utxos.size,
+        ) { "duplicate input outpoint" }
         val priv = KeyEngine.utxoPrivateKeyBytes(mnemonic, accountIndex, chain.coin, chain.pathPrefix)
         val pub = KeyEngine.utxoPublicKeyBytes(mnemonic, accountIndex, chain.coin, chain.pathPrefix)
         try {

@@ -127,6 +127,10 @@ describe('library gates with the flag off (shipped default)', () => {
         },
         expectedFromAddress:
           'UQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJKZ',
+        expectedTargets: [
+          'UQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJKZ',
+        ],
+        maxJettonAmountBaseUnits: '0',
       },
     );
     expect(signed.ok).toBe(false);

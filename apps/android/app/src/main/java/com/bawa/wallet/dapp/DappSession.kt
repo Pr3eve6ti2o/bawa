@@ -922,6 +922,38 @@ class DappSession(
         checkCooldown(origin, "eth_sendTransaction")
         val risks = DappRiskPolicy.txRisks(request.to, request.value, request.data)
             .toMutableList()
+        // B18 wave 2: surface EIP-7702 delegation on the
+        // sender and the recipient before the sheet. An
+        // unreadable code check is named as an ack risk,
+        // never a silent pass.
+        for ((label, address) in listOf(
+            "Your account" to account,
+            "The recipient" to request.to,
+        )) {
+            val code = runCatching {
+                withTimeoutOrNull(READ_TIMEOUT_MS) {
+                    rpcFor(_state.value.chain).call(
+                        "eth_getCode",
+                        buildJsonArray {
+                            add(JsonPrimitive(address))
+                            add(JsonPrimitive("latest"))
+                        },
+                    )
+                }?.let { (it as? JsonPrimitive)?.contentOrNull }
+            }.getOrNull()
+            val delegation = DappRiskPolicy.delegationRisk(code)
+            when {
+                delegation != null -> risks += delegation.copy(
+                    title = "$label: ${delegation.title}",
+                )
+                code == null -> risks += DappRisk(
+                    "Delegation check unavailable",
+                    "$label could not be checked for EIP-7702 " +
+                        "delegation (0xef0100 code).",
+                    requiresAck = true,
+                )
+            }
+        }
         if (host.allowlistOn() &&
             !request.to.equals(account, ignoreCase = true)
         ) {

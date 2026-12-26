@@ -233,6 +233,73 @@ class Eip712Test {
     }
 
     @Test
+    fun permit2CanonicalAndDelegationRisks() {
+        fun permitSingle(verifyingContract: String): String = """
+        {
+          "types": {
+            "EIP712Domain": [
+              {"name":"name","type":"string"},
+              {"name":"chainId","type":"uint256"},
+              {"name":"verifyingContract","type":"address"}
+            ],
+            "PermitSingle": [
+              {"name":"details","type":"PermitDetails"},
+              {"name":"spender","type":"address"},
+              {"name":"sigDeadline","type":"uint256"}
+            ],
+            "PermitDetails": [
+              {"name":"token","type":"address"},
+              {"name":"amount","type":"uint160"},
+              {"name":"expiration","type":"uint48"},
+              {"name":"nonce","type":"uint48"}
+            ]
+          },
+          "primaryType": "PermitSingle",
+          "domain": {"name":"Permit2","chainId":1,
+            "verifyingContract":"$verifyingContract"},
+          "message": {
+            "details": {
+              "token":"0x1111111111111111111111111111111111111111",
+              "amount":"100","expiration":9999999999,"nonce":0
+            },
+            "spender":"0x2222222222222222222222222222222222222222",
+            "sigDeadline":9999999999
+          }
+        }
+        """.trimIndent()
+        val lookalike = Eip712.parse(
+            Json.parseToJsonElement(
+                permitSingle("0x3333333333333333333333333333333333333333"),
+            ).jsonObject,
+        )
+        val lookalikeRisks = DappRiskPolicy.typedDataRisks(lookalike, 1)
+        assertTrue(
+            lookalikeRisks.any {
+                it.title.contains("canonical Permit2") && it.requiresAck
+            },
+        )
+        assertTrue(
+            lookalikeRisks.any { it.title.contains("Long-lived") },
+        )
+        val canonical = Eip712.parse(
+            Json.parseToJsonElement(
+                permitSingle(DappRiskPolicy.PERMIT2_CANONICAL),
+            ).jsonObject,
+        )
+        assertTrue(
+            DappRiskPolicy.typedDataRisks(canonical, 1)
+                .none { it.title.contains("canonical Permit2") },
+        )
+        // B18: delegation designator is named; ordinary code is not.
+        val delegation = DappRiskPolicy.delegationRisk(
+            "0xef01001111111111111111111111111111111111111111",
+        )
+        assertTrue(delegation != null && delegation.requiresAck)
+        assertEquals(null, DappRiskPolicy.delegationRisk("0x"))
+        assertEquals(null, DappRiskPolicy.delegationRisk(null))
+    }
+
+    @Test
     fun personalSignDigestAndReadable() {
         val digest = DappSigning.personalSignDigest("hello".toByteArray())
         val expected = keccak(

@@ -66,6 +66,25 @@ describe('isBoundSwapCalldata', () => {
     }
   });
 
+  it('A031 wave 2: refuses burn / batch-transfer / multicall selectors, nested too', () => {
+    for (const selector of [
+      '42966c68',
+      '79cc6790',
+      '2eb2a2d6',
+      'ac9650d8',
+      '5ae401dc',
+    ]) {
+      const data = `0x736eac0b${word(RECIPIENT)}${word(BigInt(FROM_AMOUNT))}${selector}${word(RECIPIENT)}`;
+      expect(
+        isBoundSwapCalldata(data, {
+          fromAmountBaseUnits: FROM_AMOUNT,
+          recipient: RECIPIENT,
+        }),
+        selector,
+      ).toBe(false);
+    }
+  });
+
   it('refuses empty and selector-only payloads', () => {
     expect(isBoundSwapCalldata('0x')).toBe(false);
     expect(isBoundSwapCalldata('0xdeadbeef')).toBe(false);

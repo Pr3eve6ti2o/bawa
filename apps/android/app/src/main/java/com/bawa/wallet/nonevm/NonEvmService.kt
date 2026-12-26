@@ -273,7 +273,62 @@ object BtcFees {
     }
 }
 
+/**
+ * B15 wave 2: prevout verification, pure parse seam. A
+ * claimed UTXO is verified only when its previous
+ * transaction's id is the claimed txid, the claimed vout
+ * exists, its value equals the claimed value and its
+ * address is the sending address. Anything else is a
+ * mismatch, never a pass.
+ */
+object BtcPrevouts {
+    fun matches(
+        tx: kotlinx.serialization.json.JsonObject,
+        utxo: BtcUtxo,
+        fromAddress: String,
+    ): Boolean {
+        val txid = tx["txid"]?.jsonPrimitive?.content ?: return false
+        if (!txid.equals(utxo.txid, ignoreCase = true)) return false
+        val vouts = tx["vout"]?.let {
+            runCatching { it.jsonArray }.getOrNull()
+        } ?: return false
+        if (utxo.vout !in vouts.indices) return false
+        val prevout = runCatching { vouts[utxo.vout].jsonObject }
+            .getOrNull() ?: return false
+        val value = prevout["value"]?.jsonPrimitive?.content
+            ?.toLongOrNull() ?: return false
+        val address = prevout["scriptpubkey_address"]
+            ?.jsonPrimitive?.content ?: return false
+        return value == utxo.valueSats && address == fromAddress
+    }
+}
+
 class BtcService(private val baseUrl: String = "https://mempool.space/api") {
+
+    /**
+     * B15 wave 2: verify every spendable UTXO against its
+     * previous transaction before signing (the web wallet's
+     * verifyBtcPrevouts, same rule). Throws on any mismatch
+     * or unreadable source — the caller refuses the send
+     * rather than signing on indexer-trusted values.
+     */
+    suspend fun verifyPrevouts(fromAddress: String, utxos: List<BtcUtxo>) {
+        val spendable = BtcSpendPolicy.spendable(utxos)
+        require(spendable.isNotEmpty()) { "no spendable inputs to verify" }
+        val seen = mutableSetOf<String>()
+        for (utxo in spendable) {
+            require(seen.add(utxo.txid.lowercase() + ":" + utxo.vout)) {
+                "duplicate Bitcoin input"
+            }
+            val tx = NonEvmHttp.parse(
+                NonEvmHttp.getText("$baseUrl/tx/${utxo.txid.lowercase()}"),
+            ).jsonObject
+            require(BtcPrevouts.matches(tx, utxo, fromAddress)) {
+                "Bitcoin input could not be verified against its " +
+                    "previous transaction"
+            }
+        }
+    }
 
     /** Confirmed balance in satoshis (funded − spent from chain_stats). */
     suspend fun balanceSats(address: String): BigInteger {

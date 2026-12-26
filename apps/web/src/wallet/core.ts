@@ -23,6 +23,7 @@ import {
 import { normalizeMnemonic, normalizePassphrase } from './passphrase';
 import {
   assertPartialSignerDigest,
+  assertPartialSignerIntent,
   hashPartialSignerMessage,
   isPartialSignerChain,
   partialSignerSignatureLength,
@@ -1044,7 +1045,18 @@ export async function createPartialSigner(
     (bytes) => Uint8Array.from(bytes),
   );
 
-  async function signDigest(digest: Uint8Array): Promise<Uint8Array> {
+  async function signDigest(
+    digest: Uint8Array,
+    intent: import('./signing-intent').SigningIntent,
+  ): Promise<Uint8Array> {
+    // B27 wave 2: no reviewed transaction intent for this
+    // chain, no signature — checked before revocation so a
+    // bare-digest attempt never reaches key material.
+    assertPartialSignerIntent(chain, intent);
+    return signDigestInternal(digest);
+  }
+
+  async function signDigestInternal(digest: Uint8Array): Promise<Uint8Array> {
     // DA-011: the vault session this signer was created under has ended
     // (lock, delete, password change or restore) — refuse to sign.
     if (signerGeneration !== partialSignerGeneration) {
@@ -1079,7 +1091,8 @@ export async function createPartialSigner(
   }
 
   async function signMessage(message: Uint8Array): Promise<Uint8Array> {
-    return signDigest(hashPartialSignerMessage(chain, message));
+    // Domain-separated hash computed here, never caller bytes.
+    return signDigestInternal(hashPartialSignerMessage(chain, message));
   }
 
   return Object.freeze({ chain, address, signDigest, signMessage });

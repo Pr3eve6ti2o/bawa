@@ -203,6 +203,10 @@ export interface DecodedStonfiPayload {
   jettonAmountBaseUnits?: string;
   /** Jetton destination address (jetton transfer only). */
   jettonDestination?: string;
+  /** TEP-74 response destination (excess-gas refund), when present. */
+  jettonResponseDestination?: string;
+  /** TEP-74 forward TON amount, nanotons, when present. */
+  jettonForwardTonNano?: string;
 }
 
 /**
@@ -231,10 +235,29 @@ export function decodeStonfiOrderPayload(
     slice.loadUintBig(64); // query_id
     const amount = slice.loadCoins();
     const destination = slice.loadAddress();
+    // A033 wave 2: decode the rest of the TEP-74 head —
+    // response destination, custom payload presence and
+    // the forward TON amount — so the review can name
+    // where excess gas returns and how much TON forwards.
+    // The forward payload itself (swap parameters) stays
+    // provider-shaped; that is why the path remains gated.
+    let responseDestination: string | undefined;
+    let forwardTonNano: string | undefined;
+    try {
+      const response = slice.loadMaybeAddress();
+      responseDestination = response?.toString();
+      slice.loadMaybeRef(); // custom_payload
+      forwardTonNano = slice.loadCoins().toString();
+    } catch {
+      // A truncated tail keeps the amount/destination decode;
+      // the fields above stay undefined rather than guessed.
+    }
     return {
       opcode,
       jettonAmountBaseUnits: amount.toString(),
       jettonDestination: destination.toString(),
+      jettonResponseDestination: responseDestination,
+      jettonForwardTonNano: forwardTonNano,
     };
   } catch {
     return null;
@@ -305,16 +328,18 @@ export async function signStonfiOrderTonOffline(
     expectedFromAddress: string;
     /**
      * A033: every message target, in order, as reviewed.
-     * Messages 2-4 were previously unbound; when supplied,
-     * the signed order's targets must equal this list.
+     * Required (wave 2): messages 2-4 must be bound, not
+     * merely bindable when a caller remembers.
      */
-    expectedTargets?: string[];
+    expectedTargets: string[];
     /**
-     * A033: largest jetton amount (base units) any decoded
-     * jetton-transfer payload may move — the reviewed swap
-     * amount for a jetton source token.
+     * A033: largest total jetton amount (base units) the
+     * decoded jetton-transfer payloads may move across ALL
+     * messages — the reviewed swap amount for a jetton
+     * source token. Required (wave 2); the bound is on the
+     * sum, so four messages cannot move four times it.
      */
-    maxJettonAmountBaseUnits?: string;
+    maxJettonAmountBaseUnits: string;
   },
 ): Promise<StonfiTonSignedOrder> {
   // P2.4: the order's message target is provider-chosen and
@@ -344,7 +369,11 @@ export async function signStonfiOrderTonOffline(
     typeof options.maxTotalSendNano !== 'string' ||
     !options.intent ||
     typeof options.expectedFromAddress !== 'string' ||
-    options.expectedFromAddress === ''
+    options.expectedFromAddress === '' ||
+    !Array.isArray(options.expectedTargets) ||
+    options.expectedTargets.length === 0 ||
+    typeof options.maxJettonAmountBaseUnits !== 'string' ||
+    !/^[0-9]+$/.test(options.maxJettonAmountBaseUnits)
   ) {
     return {
       ok: false,
@@ -417,8 +446,11 @@ export async function signStonfiOrderTonOffline(
     };
   }
   // A033 decode-before-sign: every payload must decode to
-  // the jetton-transfer shape (or be empty), and a decoded
-  // jetton amount must not exceed the reviewed bound.
+  // the jetton-transfer shape (or be empty), and the SUM
+  // of decoded jetton amounts must not exceed the reviewed
+  // bound (wave 2: per-message bounds let four messages
+  // move four times the reviewed amount).
+  let totalJettonAmount = 0n;
   for (const message of messages) {
     const decoded = decodeStonfiOrderPayload(message.payload);
     if (
@@ -433,25 +465,23 @@ export async function signStonfiOrderTonOffline(
           'Invalid STON.fi order: a message payload could not be decoded before signing.',
       };
     }
-    if (
-      options.maxJettonAmountBaseUnits !== undefined &&
-      decoded.jettonAmountBaseUnits !== undefined &&
-      BigInt(decoded.jettonAmountBaseUnits) >
-        BigInt(options.maxJettonAmountBaseUnits)
-    ) {
-      return {
-        ok: false,
-        code: 'invalid-input',
-        reason:
-          'Invalid STON.fi order: the decoded jetton amount exceeds the reviewed swap.',
-      };
+    if (decoded.jettonAmountBaseUnits !== undefined) {
+      totalJettonAmount += BigInt(decoded.jettonAmountBaseUnits);
     }
   }
-  if (options.expectedTargets !== undefined) {
+  if (totalJettonAmount > BigInt(options.maxJettonAmountBaseUnits)) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'Invalid STON.fi order: the decoded jetton amount exceeds the reviewed swap.',
+    };
+  }
+  {
     const targets = messages.map((message) => message.targetAddress);
     if (
       targets.length !== options.expectedTargets.length ||
-      targets.some((target, i) => target !== options.expectedTargets?.[i])
+      targets.some((target, i) => target !== options.expectedTargets[i])
     ) {
       return {
         ok: false,

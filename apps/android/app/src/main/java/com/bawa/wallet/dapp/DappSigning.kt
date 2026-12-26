@@ -189,6 +189,54 @@ object DappRiskPolicy {
         fun amount(obj: JsonObject, name: String): BigInteger? =
             text(obj, name)?.let { Eip712.parseInteger(it) }
 
+        // B19 wave 2: the verifying contract is part of the
+        // grant. Permit2 grants must name the canonical
+        // Permit2 contract; a lookalike verifying contract
+        // is a different (unreviewed) spender surface. A
+        // Permit with no verifying contract names no token
+        // contract at all.
+        val verifyingContract =
+            (typed.domain["verifyingContract"] as? JsonPrimitive)
+                ?.contentOrNull
+        if (typed.primaryType == "PermitSingle" ||
+            typed.primaryType == "PermitBatch"
+        ) {
+            if (!verifyingContract.equals(PERMIT2_CANONICAL, ignoreCase = true)) {
+                risks += DappRisk(
+                    "Not the canonical Permit2 contract",
+                    "This Permit2 grant names " +
+                        (verifyingContract?.let { short(it) } ?: "no contract") +
+                        " instead of the canonical Permit2 contract. " +
+                        "Only sign if you trust that contract with " +
+                        "the listed token(s).",
+                    requiresAck = true,
+                )
+            }
+        } else if (typed.primaryType == "Permit" &&
+            verifyingContract.isNullOrBlank()
+        ) {
+            risks += DappRisk(
+                "No verifying contract",
+                "This permit does not name the token contract " +
+                    "that would honour it.",
+                requiresAck = true,
+            )
+        }
+        // B19 wave 2: Permit2 detail expirations and the
+        // signature deadline are long-lived-grant shapes the
+        // deadline check above does not see.
+        val farFuture = java.math.BigInteger.valueOf(
+            System.currentTimeMillis() / 1000 + 30L * 24 * 3600,
+        )
+        val sigDeadline = amount(message, "sigDeadline")
+        if (sigDeadline != null && sigDeadline > farFuture) {
+            risks += DappRisk(
+                "Long-lived permit signature",
+                "This permit signature stays usable for more than 30 days.",
+                requiresAck = true,
+            )
+        }
+
         when (typed.primaryType) {
             "Permit" -> {
                 val spender = text(message, "spender") ?: "the spender"
@@ -219,6 +267,17 @@ object DappRiskPolicy {
                         ?.mapNotNull { it as? JsonObject } ?: emptyList()
                 }
                 val unlimited = details.any { amount(it, "amount") == UINT160_MAX }
+                if (details.any {
+                        val expiration = amount(it, "expiration")
+                        expiration != null && expiration > farFuture
+                    }
+                ) {
+                    risks += DappRisk(
+                        "Long-lived Permit2 grant",
+                        "This grant stays valid for more than 30 days.",
+                        requiresAck = true,
+                    )
+                }
                 risks += DappRisk(
                     if (unlimited) "Unlimited Permit2 grant" else "Permit2 grant",
                     "Signing lets ${short(spender)} spend " +

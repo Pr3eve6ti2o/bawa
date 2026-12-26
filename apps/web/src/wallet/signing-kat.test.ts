@@ -15,6 +15,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { recoverAddress } from 'viem';
 import { createPartialSigner, createWallet } from './core';
+import { createTransactionIntent } from './signing-intent';
 
 const MNEMONIC =
   'ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal';
@@ -33,7 +34,7 @@ describe('signing KATs (B81)', () => {
     expect(signer.address).toBe(
       '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7',
     );
-    const signature = await signer.signDigest(DIGEST);
+    const signature = await signer.signDigest(DIGEST, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'));
     expect(hex(signature)).toBe(
       'bab8bc7fbfaef74a479c2dd5dc2f70eed694b7e87424dc1a0c15d2fbf393ada0' +
         '2a6dd194aaffd74b4d632df107945cf965b2a1395214cebb279d9c01447882e601',
@@ -55,7 +56,7 @@ describe('signing KATs (B81)', () => {
     expect(signer.address).toBe(
       'UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn',
     );
-    const signature = await signer.signDigest(DIGEST);
+    const signature = await signer.signDigest(DIGEST, createTransactionIntent('ton', '0x1111111111111111111111111111111111111111', '1', '1'));
     expect(signature).toHaveLength(64);
     expect(hex(signature)).toBe(
       '2ad37f713156cca7b454546e60d21a53c40e357807ecbca004bb863441b549f' +
@@ -67,8 +68,8 @@ describe('signing KATs (B81)', () => {
     const signer = await createPartialSigner(MNEMONIC, '', 'eth');
     const flipped = Uint8Array.from(DIGEST);
     flipped[0] = (flipped[0] ?? 0) ^ 1;
-    const a = await signer.signDigest(DIGEST);
-    const b = await signer.signDigest(flipped);
+    const a = await signer.signDigest(DIGEST, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'));
+    const b = await signer.signDigest(flipped, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'));
     expect(hex(a)).not.toBe(hex(b));
   }, 60_000);
 });

@@ -6254,6 +6254,11 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                                     rentAllowance
                                 },
                                 maxTokenOutRaw = reviewedQuote.inAmount,
+                                expectedInputMint = runCatching {
+                                    com.bawa.wallet.nonevm.Base58
+                                        .decode(reviewedQuote.inputMint)
+                                        .takeIf { it.size == 32 }
+                                }.getOrNull(),
                             )
                         val simulation = app.solService.simulateTransaction(
                             prepared.transactionBase64,
@@ -6432,6 +6437,14 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             "DASH" -> app.dashService.feeRateSatPerVb()
             "ZEC" -> com.bawa.wallet.nonevm.UtxoChains.ZEC_FEE_ZAT_PER_BYTE
             else -> throw IllegalStateException("no fee source for $kind")
+        }
+        // B15 wave 2: BTC inputs are verified against their
+        // previous transactions before any key is used.
+        // Other UTXO chains keep the rate cap and fee
+        // ceiling in the signer; their explorers do not
+        // share the esplora prevout shape.
+        if (kind == "BTC") {
+            app.btcService.verifyPrevouts(fromAddress, utxos)
         }
         val plan = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             com.bawa.wallet.nonevm.NonEvmSigner.planAndSignUtxo(

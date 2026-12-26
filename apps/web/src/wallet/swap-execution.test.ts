@@ -317,6 +317,77 @@ describe('A037/B18/A038 fee cap, 7702 refusal, simulation', () => {
     ).toBeNull();
   });
 
+  it('A031 wave 2: absent chain/from refuse when the review names them', () => {
+    expect(
+      normalizeSwapExecution(
+        { ...request, chainId: null },
+        { chainId: 1, fromAddress: OWNER },
+      ),
+    ).toBeNull();
+    expect(
+      normalizeSwapExecution(
+        { ...request, from: null },
+        { chainId: 1, fromAddress: OWNER },
+      ),
+    ).toBeNull();
+    expect(
+      normalizeSwapExecution(request, { chainId: 1, fromAddress: OWNER }),
+    ).not.toBeNull();
+  });
+
+  it('A037 wave 2: no fresh gas price refuses against a reviewed maximum', () => {
+    expect(
+      normalizeSwapExecution(
+        { ...request, gasPriceBaseUnits: null },
+        { maxFeeBaseUnits: '1000' },
+      ),
+    ).toBeNull();
+  });
+
+  it('B18 wave 2: access lists and type-4 spellings refuse', () => {
+    expect(
+      normalizeSwapExecution({ ...request, accessList: [] } as never),
+    ).toBeNull();
+    expect(
+      normalizeSwapExecution({ ...request, type: '0x04' } as never),
+    ).toBeNull();
+    expect(
+      normalizeSwapExecution({ ...request, authorizationList: 'x' } as never),
+    ).toBeNull();
+  });
+
+  it('B18 wave 2: delegation check reads eth_getCode', async () => {
+    const { checkEip7702Delegation } = await import('./swap-execution');
+    const delegatedClient = {
+      request: async () =>
+        '0xef0100742d35cc6634c0532925a3b844bc454e4438f44e',
+    };
+    const plainClient = { request: async () => '0x' };
+    const downClient = {
+      request: async () => {
+        throw new Error('down');
+      },
+    };
+    await expect(
+      checkEip7702Delegation('eth', OWNER, {
+        evmClient: delegatedClient as never,
+      }),
+    ).resolves.toEqual({
+      status: 'delegated',
+      delegate: '0x742d35cc6634c0532925a3b844bc454e4438f44e',
+    });
+    await expect(
+      checkEip7702Delegation('eth', OWNER, {
+        evmClient: plainClient as never,
+      }),
+    ).resolves.toEqual({ status: 'not-delegated' });
+    await expect(
+      checkEip7702Delegation('eth', OWNER, {
+        evmClient: downClient as never,
+      }),
+    ).resolves.toEqual({ status: 'unavailable' });
+  });
+
   it('detects EIP-7702 delegation code', async () => {
     const { isEip7702DelegationCode } = await import('./swap-execution');
     expect(

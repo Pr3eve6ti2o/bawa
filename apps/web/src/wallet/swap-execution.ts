@@ -137,11 +137,19 @@ export function normalizeSwapExecution(
   // signature. Swap execution never builds one, and a
   // provider request carrying either is refused whole.
   const authList = ownValue(request, 'authorizationList');
+  const accessList = ownValue(request, 'accessList');
   const txType = ownValue(request, 'type');
+  // Wave 2: any present authorisation/access list refuses,
+  // whatever its shape — a non-array list is a provider
+  // defect, not an absent one — and the type-4 spellings a
+  // JSON provider can emit all refuse.
   if (
-    (Array.isArray(authList) && authList.length > 0) ||
+    (authList !== undefined && authList !== null) ||
+    (accessList !== undefined && accessList !== null) ||
     txType === 4 ||
+    txType === '4' ||
     txType === '0x4' ||
+    txType === '0x04' ||
     txType === 'eip7702'
   ) {
     return null;
@@ -179,17 +187,22 @@ export function normalizeSwapExecution(
     typeof requestFrom === 'string' && isEvmAddress(requestFrom)
       ? requestFrom
       : null;
+  // A031 wave 2: absent-pass is closed. When the review
+  // names the chain/sender, a provider request that omits
+  // either (or carries an unparseable sender) refuses —
+  // omission is not agreement. Quote parsers that cannot
+  // name chain/from stay display-only at review time by
+  // not passing an expectation; execution always passes one.
   if (
     expected?.chainId !== undefined &&
-    requestChainId !== null &&
     requestChainId !== expected.chainId
   ) {
     return null;
   }
   if (
     expected?.fromAddress !== undefined &&
-    from !== null &&
-    from.toLowerCase() !== expected.fromAddress.toLowerCase()
+    (from === null ||
+      from.toLowerCase() !== expected.fromAddress.toLowerCase())
   ) {
     return null;
   }
@@ -217,6 +230,13 @@ export function normalizeSwapExecution(
     return null;
   }
   const gasPrice = asDecimalString(ownValue(request, 'gasPriceBaseUnits'));
+  // A037 wave 2: a fresh request with no gas price cannot
+  // be compared with the reviewed maximum, so it refuses
+  // and the user re-reviews instead of tier-filling past
+  // the reviewed fee.
+  if (gasPrice === null && expected?.maxFeeBaseUnits !== undefined) {
+    return null;
+  }
   if (gasPrice !== null) {
     let gasPriceBig: bigint;
     try {
@@ -535,4 +555,44 @@ export function isEip7702DelegationCode(code: unknown): boolean {
     typeof code === 'string' &&
     /^0xef0100[0-9a-fA-F]{40}$/.test(code)
   );
+}
+
+export type DelegationCheckResult =
+  | { status: 'delegated'; delegate: string }
+  | { status: 'not-delegated' }
+  | { status: 'unavailable' };
+
+interface DelegationCheckDeps {
+  evmClient?: ReturnType<typeof evmClientForChain>;
+}
+
+/**
+ * B18 wave 2: read an account's code with eth_getCode and
+ * report EIP-7702 delegation. The swap review surfaces a
+ * delegated sender/recipient before signing; an RPC that
+ * cannot answer is `unavailable`, never a silent pass.
+ */
+export async function checkEip7702Delegation(
+  chain: ChainId,
+  address: string,
+  deps: DelegationCheckDeps = {},
+): Promise<DelegationCheckResult> {
+  if (!isEvmAddress(address)) return { status: 'unavailable' };
+  const client = deps.evmClient ?? evmClientForChain(chain);
+  let code: unknown;
+  try {
+    code = await client.request({
+      method: 'eth_getCode',
+      params: [address, 'latest'],
+    });
+  } catch {
+    return { status: 'unavailable' };
+  }
+  if (typeof code !== 'string' || !/^0x([0-9a-fA-F]{2})*$/.test(code)) {
+    return { status: 'unavailable' };
+  }
+  if (isEip7702DelegationCode(code)) {
+    return { status: 'delegated', delegate: `0x${code.slice(8)}` };
+  }
+  return { status: 'not-delegated' };
 }

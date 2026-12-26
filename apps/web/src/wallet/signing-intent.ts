@@ -21,8 +21,17 @@ export interface PartialSigner {
   readonly chain: ChainId;
   readonly address: string;
 
-  /** Exactly 32 bytes; returns raw 65-byte secp256k1 or 64-byte ed25519 signatures. */
-  signDigest(digest: Uint8Array): Promise<Uint8Array>;
+  /**
+   * Exactly 32 bytes; returns raw 65-byte secp256k1 or
+   * 64-byte ed25519 signatures. B27 wave 2: the reviewed
+   * intent is required — a bare digest with no intent, or
+   * an intent for another chain, refuses. The digest must
+   * be one this wallet computed from that intent (the EVM
+   * signing tail constructs the intent from the unsigned
+   * transaction it serialises); caller-supplied bytes with
+   * no reviewed transaction behind them have no path here.
+   */
+  signDigest(digest: Uint8Array, intent: SigningIntent): Promise<Uint8Array>;
 
   /**
    * ETH uses EIP-191; other chains use a chain-domain-
@@ -177,6 +186,27 @@ export function assertPartialSignerDigest(digest: Uint8Array): void {
   // the contract for future callers: signDigest must only
   // ever receive a digest computed inside this wallet from
   // a reviewed SigningIntent, never caller-supplied bytes.
+}
+
+/**
+ * B27 wave 2: a PartialSigner digest must carry a reviewed
+ * intent for the signer's own chain. Transaction intents
+ * are the production shape; a message intent is accepted
+ * only through signMessage's domain-separated hashing,
+ * never as a raw-digest shortcut, so it refuses here.
+ */
+export function assertPartialSignerIntent(
+  chain: ChainId,
+  intent: SigningIntent,
+): void {
+  if (!intent || intent.kind !== 'transaction') {
+    throw new Error(
+      'signDigest requires a reviewed transaction intent.',
+    );
+  }
+  if (intent.chain !== chain) {
+    throw new Error('signDigest intent chain does not match the signer.');
+  }
 }
 
 export function partialSignerSignatureLength(chain: ChainId): 64 | 65 {

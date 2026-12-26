@@ -111,6 +111,11 @@ async function signStonfiOrderTonOffline(
     maxTotalSendNano: options.maxTotalSendNano ?? total,
     intent,
     expectedFromAddress,
+    expectedTargets:
+      options.expectedTargets ??
+      messages.map((message) => message.targetAddress),
+    maxJettonAmountBaseUnits:
+      options.maxJettonAmountBaseUnits ?? '1000000000000',
   });
 }
 
@@ -667,6 +672,20 @@ describe('A033 decode-before-sign', () => {
       { maxJettonAmountBaseUnits: '999999' },
     );
     expect(over.ok).toBe(false);
+  });
+
+  it('A033 wave 2: jetton bound is on the sum across messages', async () => {
+    // Two copies of the captured 1,000,000-unit jetton
+    // transfer under a 1,500,000 bound: each message alone
+    // passes, the sum must refuse.
+    const result = await signStonfiOrderTonOffline(
+      TEST_MNEMONIC,
+      '',
+      { messages: [LIVE_ORDER_MESSAGE, LIVE_ORDER_MESSAGE] },
+      7,
+      { maxJettonAmountBaseUnits: '1500000' },
+    );
+    expect(result.ok).toBe(false);
   });
 
   it('caps validUntil at one hour in the library', async () => {

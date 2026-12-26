@@ -501,6 +501,15 @@ export function planFailure(
  * field-identical to UtxoInput, so one predicate covers both.
  */
 function isValidBtcUtxoSet(utxos: readonly UtxoInput[]): boolean {
+  // B15 wave 2: a duplicated outpoint inflates the input
+  // sum the plan trusts; the same prevout listed twice
+  // refuses the whole set.
+  const seen = new Set<string>();
+  for (const u of utxos) {
+    const key = `${u.txid.toLowerCase()}:${u.vout}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+  }
   return !utxos.some(
     (u) =>
       !/^[0-9a-fA-F]{64}$/.test(u.txid) ||
@@ -801,7 +810,16 @@ async function signEvmUnsignedTx(
       chain,
       pathFor(chain, 0, addressIndex),
     );
-    return signer.signDigest(digest);
+    // B27 wave 2: the intent is constructed from the exact
+    // unsigned transaction this tail serialised, so the
+    // digest signer never sees caller-supplied bytes.
+    const intent = createTransactionIntent(
+      chain,
+      String(unsigned.to ?? ''),
+      String(unsigned.value ?? 0n),
+      String(unsigned.nonce ?? ''),
+    );
+    return signer.signDigest(digest, intent);
   });
 }
 
@@ -825,6 +843,17 @@ export async function signEvmUnsignedTxWithDigest(
   signedTxHex: `0x${string}`;
   txHash: string;
 } | null> {
+  // B18 wave 2: this tail signs legacy and type-2 only. A
+  // type-4 transaction or any authorisation list refuses
+  // here, at construction, whatever the caller built.
+  const unsignedRecord = unsigned as unknown as Record<string, unknown>;
+  if (
+    unsignedRecord.type === 'eip7702' ||
+    (unsignedRecord.authorizationList !== undefined &&
+      unsignedRecord.authorizationList !== null)
+  ) {
+    return null;
+  }
   let unsignedHex: `0x${string}`;
   try {
     unsignedHex = serializeTransaction(unsigned);

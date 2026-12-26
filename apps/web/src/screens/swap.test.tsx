@@ -84,6 +84,11 @@ vi.mock('../wallet/swap-execution', async (importOriginal) => {
     simulateSwapTransaction: vi.fn(async () => ({
       status: 'ok' as const,
     })),
+    // B18: no delegation in screen tests; the eth_getCode
+    // behaviour is pinned in swap-execution.test.ts.
+    checkEip7702Delegation: vi.fn(async () => ({
+      status: 'not-delegated' as const,
+    })),
   };
 });
 

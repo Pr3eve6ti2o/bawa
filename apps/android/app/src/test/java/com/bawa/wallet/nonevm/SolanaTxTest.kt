@@ -387,6 +387,66 @@ class SolanaTxTest {
             // expected
         }
 
+        // AR01 wave 2: ATA creation for a stranger refuses;
+        // for the owner it is the swap shape.
+        val ataForStranger = SolanaInstruction(
+            SolanaPrograms.ASSOCIATED_TOKEN,
+            listOf(
+                meta(owner, signer = true), meta(stranger),
+                meta(stranger), meta(stranger),
+            ),
+            byteArrayOf(0),
+        )
+        try {
+            ExternalTransactionSigner.assertSafeToSign(
+                externalTx(owner, listOf(ataForStranger, transfer)),
+                owner, big, big,
+            )
+            fail("expected refusal for stranger ATA creation")
+        } catch (e: IllegalArgumentException) {
+            // expected
+        }
+        val ataForOwner = SolanaInstruction(
+            SolanaPrograms.ASSOCIATED_TOKEN,
+            listOf(
+                meta(owner, signer = true), meta(stranger),
+                meta(owner), meta(stranger),
+            ),
+            byteArrayOf(1),
+        )
+        ExternalTransactionSigner.assertSafeToSign(
+            externalTx(owner, listOf(ataForOwner, transfer)),
+            owner, big, big,
+        )
+
+        // AR01 wave 2: TransferChecked of another mint than
+        // the reviewed input refuses.
+        val inputMint = ByteArray(32) { 44 }
+        val otherMint = ByteArray(32) { 45 }
+        fun transferChecked(mint: ByteArray) = SolanaInstruction(
+            SolanaPrograms.TOKEN,
+            listOf(
+                meta(stranger), meta(mint), meta(stranger),
+                meta(owner, signer = true),
+            ),
+            byteArrayOf(12) + LeWriter.u64(10) + byteArrayOf(6),
+        )
+        ExternalTransactionSigner.assertSafeToSign(
+            externalTx(owner, listOf(transferChecked(inputMint))),
+            owner, big, big,
+            expectedInputMint = inputMint,
+        )
+        try {
+            ExternalTransactionSigner.assertSafeToSign(
+                externalTx(owner, listOf(transferChecked(otherMint))),
+                owner, big, big,
+                expectedInputMint = inputMint,
+            )
+            fail("expected refusal for wrong-mint transfer")
+        } catch (e: IllegalArgumentException) {
+            // expected
+        }
+
         // Prioritisation fee above cap: refused.
         // price 100_000_000 micro-lamports x limit 200_000
         // = 20_000_000 lamports, above the 1_000_000 cap.
