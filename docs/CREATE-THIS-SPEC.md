@@ -51,7 +51,7 @@ guide states what each step costs.
 - [§2.4 XRP, Stellar, NEAR — already in the registry](#24-xrp-stellar-near--already-in-the-registry)
 - [§2.5 Cardano, Starknet, Kaspa — IMPLEMENTED (Lane B)](#25-cardano-starknet-kaspa--implemented-lane-b)
 - [§2.6 Machine-readable export for other builders (Android) — the JSON-export proposal](#26-machine-readable-export-for-other-builders-android--the-json-export-proposal)
-- [§2.7 History indexers — the 30/5 split, Gnosis, and the five still blocked](#27-history-indexers--the-305-split-gnosis-and-the-five-still-blocked)
+- [§2.7 History indexers — 34 history-verified today; dated 30/5 record superseded](#27-history-indexers--34-history-verified-today-dated-305-record-superseded)
 - [§3. HD wallet and engine — fixed pins](#3-hd-wallet-and-engine--fixed-pins)
 - [§4. Encrypted local vault and auto-lock — implemented](#4-encrypted-local-vault-and-auto-lock--implemented)
 - [§5. Offline signing — which chains sign, and the broadcast rule](#5-offline-signing--which-chains-sign-and-the-broadcast-rule)
@@ -177,7 +177,7 @@ failure mode and what it costs. Nothing else is called out.
 | Vault | The encrypted local store holding the seed. AES-GCM-256 under a PBKDF2-derived key, password optional (§4). |
 | Adapter | The per-chain module that talks to that chain's RPCs and explorers — balances, history, broadcast. A chain can do an operation only when its adapter (or `availableFor`) says so (§2, §5). |
 | Supported chain | One of the 95 chains wired into the app (§2). Listing a chain never implies it can do an operation. |
-| Payable chain | One of the 30 chains with a verified history indexer, which is what payment pages (§32) and the payer watch require. Payable is a subset of supported (§2.7, §32.2). |
+| Payable chain | One of the 33 payable chains (23 sign and broadcast, 4 sign-only, 6 with no signing) with a verified payment/history path, which is what payment pages (§32) and the payer watch require. Payable is a subset of supported (§2.7, §32.2). |
 | History indexer | The service that answers "what transactions touched this address" — an explorer API, a Blockscout v2 API, or a keyed provider API (§2.7). |
 | Clear signing (ERC-7730) | Showing a contract call as human-readable rows (Send, To, Amount) before the user approves it, from a curated metadata snapshot (§14). |
 | Shamir shares | Splits of the vault's encryption key into N-of-M shares, so any N of the M shares rebuild the key (§13). Shares split the key, never the words. |
@@ -426,7 +426,7 @@ project that claims a capability the wallet cannot do (§16).
 - Why the count is 95, where the 95 live in code, and how the 73 expansion chains break down.
 - The one rule that decides whether a chain can do an operation (`availableFor`).
 - The fixed derivation paths, the only allowed data sources, and the RPC/explorer evidence rules.
-- Which chains have verified history (30) and which five are still blocked, with the per-chain reason (§2.7).
+- Which chains have verified history (34 history-verified today; the dated 30/5 list in §2.7 is superseded as a current count), with the per-chain record (§2.7).
 - What the Android JSON export contains and why no Android lane may hand-write chain data (§2.6).
 
 **The count is 95: 22 curated chains in `apps/web/src/wallet/chains.ts`
@@ -662,7 +662,7 @@ passing on every core upgrade.
 - What the Step 1 export (`registry/chains.json` + `registry/tokens.json`) contains, how it is generated, and the rule that no Android lane may hand-write chain data.
 - The Android toolchain, the data layer, on-device derivation, and the test counts — plus the one policy tension still unresolved.
 
-**Update (2026-12-11):** the live export in `registry/` is 95 chains, 191 RPC endpoints, 56 testnets, 23 tokens (`registry/chains.json` coverage; `registry/tokens.json` 23). The copy the Android app actually bundles (`apps/android/app/src/main/assets/registry/`) is stale at 87 chains, 174 RPCs, 4 testnets, 22 tokens, and the generator (`apps/web/scripts/generate-android-registry.mjs`) writes only `registry/` — it does not sync the bundled copy, so regenerating does not fix the app. Syncing the bundled copy is the Android owner's step; until it lands, every "95 / 191 / 56 / 23" claim in this section describes `registry/`, not the bundled app data. The export is pinned to a clean commit again (regenerated 2026-12-11, `sourceDirty: false`, generator `--check` green; the generator now refuses a plain regeneration from a dirty data-source tree, with `--allow-dirty` for inspection only — DECISIONS §94). The 87 / 174 / 4 figures in the paragraphs below are the 2026-12-04 state, kept as the dated record; the live figures in the two sentences that state them have been corrected in place.
+**Update (2026-12-24 merge, superseding the 2026-12-11 note):** the live export in `registry/` is 95 chains, 191 RPC endpoints, 56 testnets, 23 tokens (`registry/chains.json` coverage; `registry/tokens.json` 23), and it is the web wallet's source. The Android app does not bundle that export: since the 2026-12-24 merge `apps/android` is the full Bawa Android wallet with its own chain set (29 EVM built-ins plus custom networks and its non-EVM set; `apps/android/README.md`). The stale bundled copy the earlier note described (87 chains, 174 RPCs, 4 testnets, 22 tokens, in `apps/android/app/src/main/assets/registry/`) was starter-era state and is history now; there is no bundled copy to sync, and every "95 / 191 / 56 / 23" claim in this section describes `registry/` and the web wallet, not Android app data.
 
 **The registry exists; it is incomplete, not absent.** `registry/
 capabilities.json` (v4) already enumerates all 95 chain ids in
@@ -675,17 +675,23 @@ registry" would rebuild what already exists; the work is completion, not creatio
 
 **Implemented (Android Step 1, 2026-11-27, commit `58d85c5`):** the web wallet's data is exported as generated, versioned JSON — `registry/chains.json` (95 chains, 191 RPC endpoints, 56 testnets, `sourceCommit`, `coverage`) + `registry/tokens.json` (the 23 default tokens, the 23rd is Starknet ETH, payment-picker only, not a dashboard row, `tokens.ts:416`) — generated by `apps/web/scripts/generate-android-registry.mjs` from `apps/web/src/wallet/*.ts` and `registry/capabilities.json` (current files generated from `06e5d7de`, generated 2026-12-09 — re-read from the export's `sourceCommit` 2026-12-11; the `c4302cc1` stamp this sentence previously stated as current was the 2026-12-04 fix-remainders R2 regeneration (stamp-only, data byte-identical; R2 regen `57e7534c`); was `9a8c5477` — regenerated 2026-12-03, fix-audit-3 merge (data: Litecoin gains the M-prefix pattern, Filecoin pattern corrected to [a-z2-7]; chainsWithAddressFormat was 81 then and is 86 in the current export, re-read 2026-12-11; counts unchanged); fix-audit-2 Lane A set `5d11eca3`, 2026-12-02, stamp-only, data byte-identical; DA programme set `4619c09c`, Phase 11 Lane A set `a52e126d`; stamp re-pinned 2026-12-02, fix-audit-3 C-M25, from `2b8b1bf3` (also recorded as corrected by fix-audit-3 Lane F, audit-redo finding 1F-F54)). (Counts corrected 2026-12-11: 87 → 95 chains, 174 → 191 RPCs, 4 → 56 testnets, verified first-hand against the export at main `5efcbc67`.) This was the step that unblocked the Android programme: data export first, toolchain in parallel, then the data layer. Lanes must read chain/token data from the export; no Android lane may hand-write chain data from the TypeScript files.
 
-**Why Android needs it — the data gap (A1–A12).** The Android starter
-(`apps/android`) is a watch-only UI starter, not a wallet, and the
-guide must not let an agent assume otherwise:
+**Android today — no bundled registry export.** `apps/android`
+is the full Bawa Android wallet merged 2026-12-24
+(`com.bawa.wallet`, self-custodial create/import/restore, vault,
+send, swap, history, prices, NFTs, approvals, watch-only). It
+does not bundle the web registry export and carries its own
+chain set: 29 EVM built-ins plus custom networks and its
+non-EVM set (`apps/android/README.md`). The starter-era record
+this replaces — a watch-only UI starter loading a stale bundled
+registry copy (87 chains, 174 RPCs, 4 testnets, 22 tokens) with
+381 tests — is history, superseded by the merge; no bundled-copy
+sync is owed.
 
-- Chain data: the Step 1 export is loaded in-app from the bundled copy, which is stale at 87 chains, 174 RPCs, 4 testnets, 22 tokens (the `registry/` export it should mirror is 95 / 191 / 56 / 23 — see the update note above; syncing the bundled copy is the Android owner's step) (`ChainRegistry.kt`, `TokenRepository.kt`), 87 chain logos + 8 token logos bundled (re-counted 2026-12-11: the 8 chains added 2026-12-09 have no Android logo yet — a recorded gap, not a rounding). (The 23rd token is Starknet ETH, payment-picker only — see the Implemented paragraph above. Counts corrected 2026-12-11: was 87 chains / 174 RPCs / 4 testnets at the 2026-12-04 state. The dated drift trail that follows is the honest history — was 169 RPCs / 21 tokens before the Lane B registry regeneration `ccad793e`, which added the DeFiBit BSC RPC and one token; now 171 RPCs after the survey Lane 4 regeneration `4bee1a5c` added the Tatum Fantom gateway; 174 RPCs after the Phase 1 merge regeneration (`56e5dfab`) added Lane 1A second RPCs for matic/arb/base; still 174 RPCs after the Phase 4 regeneration (`a7ad513e`, stamp `67ec8a21` at the time, re-verified 2026-12-01, Phase 5); 191 RPCs / 56 testnets after the 2026-12-09 expansion to 95 chains (8 chains added: robinhood, arc, plasma, stable, pharos, sui, provenance, hyperliquid). Stamp now `06e5d7de` (generated 2026-12-09; re-read 2026-12-11 — the `c4302cc1` stamp previously stated here as current was the fix-remainders R2 regeneration `57e7534c`, 2026-12-04, stamp-only, data byte-identical; was `9a8c5477` (fix-audit-3 merge regeneration, 2026-12-03 — data: Litecoin M-prefix pattern, Filecoin pattern corrected to [a-z2-7], chainsWithAddressFormat stays 81; fix-audit-2 Lane A regeneration set `5d11eca3`, 2026-12-02, stamp-only, data byte-identical; DA-programme regeneration set `4619c09c`, 2026-12-01; Phase 11 Lane A regeneration `d4136703` set `a52e126d`; re-pinned 2026-12-02, fix-audit-3 C-M25, from `2b8b1bf3` (also recorded as corrected by fix-audit-3 Lane F, 1F-F54)).) The 4 derivation-path templates + confirmation-policy evaluator for BTC/ETH only remain as metadata (DerivationPolicy.kt:5-10 (starter-era, removed 2026-12-24), `ConfirmationPolicy.kt`).
-- Network permissions: `INTERNET` (`apps/android/app/src/main/AndroidManifest.xml:9`) and `CAMERA` (`:16`) are declared — INTERNET for the Step 5 network stack, CAMERA for the Step 5 QR scanner.
-- Data layer: OkHttp 4.12.0 + CameraX 1.3.4 (`app/build.gradle.kts:79-82`); live prices (`PriceRepository`, CoinGecko / DexScreener / TonAPI / CoinLore / Coinbase), live balances + history (`LiveBalanceRepository`, `LiveHistoryRepository`) and on-device address derivation (`CoreAddressDeriver`) are built and wired (Steps 5–6, below). No Room, Ktor or Retrofit in the build — the data layer reads the bundled JSON export, it does not run a local database.
-- On-device derivation: `ENGINE_BINDING_AVAILABLE = true` (apps/android/core/src/main/java/com/bawa/wallet/core/DerivationPolicy.kt:205 (starter-era, removed 2026-12-24), version 4.8.4 at `:201`) — the Trust Wallet Core 4.8.4 AAR is in `core/libs/` (Step 4, `f9f312b`) and Step 6 wires it through `CoreAddressDeriver(CoreWalletEngine())` in `MainActivity.kt`, deriving the index-0 address of the imported account. The on-device fixture gate runs lazily on first derivation. Phase 1C ran the on-device fixture gate on-device (emulator AVD p1c): PASSED — ETH index-0 from the repo test xpub = published fixture 0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7. Derivation is wired and device-verified.
-- Tests: 381 `@Test` annotations counted across the Android tree (method: count of `@Test` annotations in `*.kt` files under `apps/android` — `grep -rho "@Test" apps/android --include="*.kt" | wc -l`; re-counted at `5752aa86`, still 381, 354 app + 27 core across 32 files, and the Gradle executed-test counts per variant agree, 354/354 + 27/27, 0 failures. The 366 figure in `docs/sample-requests.md` §2, 345 app + 21 core across 31 files, is the earlier count at the fix-audit-3 merge, before the 2026-12-03 re-count; that doc still needs the update) (re-confirmed 2026-12-04 at main `a3a9a246`, follow-ups merge, docs-refresh-2 — Gradle BUILD SUCCESSFUL on re-run; result XMLs 354 app + 27 core per variant, 0 failures; `@Test` grep 381 across 32 files; was 381 counted and re-executed 2026-12-03 on the merged fix-audit-3 tree — 354 app + 27 core across 32 files, testDebugUnitTest 354/354 + testReleaseUnitTest 354/354 + core testDebugUnitTest 27/27 + testReleaseUnitTest 27/27, 0 failures; was 318 at main `0a1963f2`, fix-audit-2 Lane A — 303 app + 15 core; 295 at `41091d58` after the Lane 4C merge — 267 at the audit base `131210d4` plus 28 added by the Phase 4 Lane 4C Android fixes; `./gradlew testDebugUnitTest` BUILD SUCCESSFUL, 295 tests, 0 failures, at the Lane 4C tip).
+- Chain data: Android's own chain set above; never quote the web 95-chain registry for Android, and never hand-write chain data where the app's own records state it.
+- Engine: Trust Wallet Core 4.8.4 AAR in `apps/android/app/libs/` (SHA-256 pinned, `TWC-AAR.md`); on-device creation, import and restore are implemented with a vault.
+- Counts: 377 main Kotlin, 3,863 unit `@Test`, 1,358 androidTest `@Test`, 49 files in `ui/screens/`. Limits: ZEC receive-only, BTC broadcast unproven, no funded mainnet proof claimed for the merge. Build: JDK 17 + SDK 36.
 
-Listing 1 — counting the Android tests (run from the repo root; output is the count, nothing else):
+Listing 1 — starter-era record, superseded by the 2026-12-24 merge (counting the starter Android tests; the full wallet counts are 3,863 unit `@Test` and 1,358 androidTest `@Test`):
 
 ```sh
 grep -rho "@Test" apps/android --include="*.kt" | wc -l
@@ -695,7 +701,7 @@ grep -rho "@Test" apps/android --include="*.kt" | wc -l
 381
 ```
 
-The output is one number: 381 `@Test` annotations across the Android
+Starter-era output was one number: 381 `@Test` annotations across the starter Android
 tree (354 app + 27 core across 32 files at the `5752aa86` re-count).
 The Gradle executed-test counts per variant agree with the grep
 (354/354 + 27/27, 0 failures), so the count is a real test count, not
@@ -710,15 +716,15 @@ trust Gradle — an annotation can exist on a test Gradle never runs.
  out of scope"). Any Android watch-only work must resolve this with
  the owner first; do not thread devnet through watch-only silently.
 
-*Next: §2.7 is the history-indexer record — the 30 verified chains, the five still blocked, and the probe lesson that curl cannot see CORS.*
+*Next: §2.7 is the history-indexer record — 34 history-verified today, the dated 30/5 record superseded, and the probe lesson that curl cannot see CORS.*
 
-### §2.7 History indexers — the 30/5 split, Gnosis, and the five still blocked
+### §2.7 History indexers — 34 history-verified today; dated 30/5 record superseded
 
-- The 30 chains with verified history, pinned by test, and the exact five that stay blocked.
+- The 34 history-verified chains today; the dated 30-chain list below is superseded as a current count and kept as the record of how the set grew.
 - How each batch joined the verified set (Gnosis, the nine Blockscout v2 chains, Aptos + Starknet, BSC + Base) and what source each uses.
 - The per-chain probe reason for each blocked chain, and why every probe must include a browser fetch.
 
-**Status: 30 verified, 5 blocked (2026-12-04, BSC + Base payment-chain allowlist, BSC via NodeReal MegaNode, Base via the Ankr Advanced API; was 28 verified 2026-12-04, payment-chain allowlist expansion, Aptos + Starknet added; was 26 verified 2026-12-01, Phase 4 Lane 4E, the nine Phase 1A chains added; Base corrected to blocked 2026-12-02, fix-audit-2 Lane C, M-26; docs corrected fix-audit-3 Lane D).** The verified set is
+**Status today: 34 history-verified. The dated record that follows — 30 verified, 5 blocked at 2026-12-04 — is superseded as a current count. (2026-12-04, BSC + Base payment-chain allowlist, BSC via NodeReal MegaNode, Base via the Ankr Advanced API; was 28 verified 2026-12-04, payment-chain allowlist expansion, Aptos + Starknet added; was 26 verified 2026-12-01, Phase 4 Lane 4E, the nine Phase 1A chains added; Base corrected to blocked 2026-12-02, fix-audit-2 Lane C, M-26; docs corrected fix-audit-3 Lane D).** The verified set is
 pinned by test — `availableFor('history')` in
 `apps/web/src/wallet/chains.test.ts:452` lists exactly BTC, ETH, TRX, TON, SOL, BSC, MATIC, ARB, OP, Base, AVAX, LTC, DOGE, Gnosis, CELO, Linea, Mantle, Scroll, Aurora, Manta, Ronin, Fuse, Syscoin, Songbird, PulseChain, Ethereum Classic, Flare, ZetaChain, Aptos, Starknet (30). A chain outside that list has no working
 keyless history indexer and its history stays blocked, never faked. Read the "30 verified + 5 blocked" split in scope: it covers the 35 chains with a history entry. The other 60 chains have no history entry at all — 65 of the 95 chains in the registry have no verified history (`docs/wallet-build-skill/chains-providers.md` already says so). A builder reading "5 blocked" alone will conclude only 5 chains lack history; the true figure is 65.
@@ -1037,9 +1043,10 @@ obfuscation to pretend otherwise.
 - The address-poisoning guard on Send (Kenning) and its thresholds.
 
 - Offline signing and unsigned-transaction construction exist in the web
- starter (`apps/web/src/wallet/send.ts`); broadcast is implemented for EVM
- chains via the single Send tap (§0.1), and non-EVM chains still cannot
- broadcast.
+ starter (`apps/web/src/wallet/send.ts`); Send broadcast is implemented
+ on the 65 EVM chains via the single Send tap (§0.1), and BTC, TRX, TON
+ and SOL are sign-only for Send. Swap execution can also broadcast a
+ TON order through STON.fi.
  The "Nothing here broadcasts" comment is per signer, not one line: `send.ts:1783` (`signEvmOffline`, def `:1788`), `:2674` (`signTrxOffline`, def `:2676`), `:3869` (`signEvmCallOffline`, def `:3876`), `:4335` (`signTrc20Offline`, def `:4337`), `:4557` (`signJettonOffline`, def `:4559`); `signEvmCalldataOffline` (def `:4102`), `signTonOffline` (def `:2951`), `verifyEthSignedTx` (def `:1645`) and `verifyEvmCallSignedTx` (def `:3759`) carry no such comment. (Re-traced 2026-12-04 at main `a3a9a246`, docs-refresh-2 — the §0.1 values agree; the older §5 numbers predated the Phase 6 header shift.)
 - **Sign (local-sign verified): BTC, ETH, TRX.** TON local-sign is
  verified with two blocks: fee-quote is blocked (a TON fee depends on
@@ -1054,7 +1061,7 @@ obfuscation to pretend otherwise.
  `@solana/web3.js` instead. Broadcast stays disabled; native SOL and
  SPL USDC sign offline and verify in the browser.
 - **Other chains: a send builder exists — the "no adapter or send builder exists" claim was wrong.** The generalised EVM signer (`signEvmOffline`, `send.ts:1788`) covers all 65 EVM-transaction chains, and SOL offline signing exists (`signSolOffline`, `send.ts:4962`, stated in the bullet above). Beyond those builders, a capability the code does not verify stays blocked, and no capability is ever faked.
-- **Pre-send simulation shipped (G-02, 2026-12-04, §22).** `simulate` is no longer candidate-only: `apps/web/src/wallet/run-send-simulation.ts` runs a live preview + freshness check before every signing, and simulation is verified on 21 of the 22 curated chains — every chain with a mainnet adapter (the 60 EVM-transaction chains, SOL, LTC) except DOGE, whose preview refuses because its inputs are honestly unavailable (`simulateCovered`, `chains.ts:146`, 1A-F35). A chain without an adapter fails simulation closed (adapter-unavailable), so its `simulate` stays a candidate. Simulation is a pre-check, never confirmation.
+- **Pre-send simulation shipped (G-02, 2026-12-04, §22).** `simulate` is no longer candidate-only: `apps/web/src/wallet/run-send-simulation.ts` runs a live preview + freshness check before every signing, and simulation is verified on 21 of the 22 curated chains — every chain with a mainnet adapter (the 65 EVM-transaction chains, SOL, LTC) except DOGE, whose preview refuses because its inputs are honestly unavailable (`simulateCovered`, `chains.ts:146`, 1A-F35). A chain without an adapter fails simulation closed (adapter-unavailable), so its `simulate` stays a candidate. Simulation is a pre-check, never confirmation.
 - EVM send builder: generalised EVM signer (chainId 56 for BSC;
 ). The Receive/Send QR flow, the 22-button grid
  fix (single "Create wallet" button with a message saying what it is
@@ -4261,7 +4268,7 @@ no account to create and no password to reset.
 
 ### §32.2 Payment pages — creation, payer page, expiry, 33 payable chains
 
-- How a payment page is created, what the payer sees, the expiry options, and which 30 chains can be paid on — including BSC and Base, and how each was added.
+- How a payment page is created, what the payer sees, the expiry options, and which 33 chains can be paid on — including BSC and Base, and how each was added.
 - What the merchant list shows, and what it does not show.
 
 **Creation.** A merchant creates a payment page from the unlocked
@@ -4277,6 +4284,8 @@ control, new links carry no `exp` parameter and parse back with
 `exp` and expire exactly as encoded — expiry closes such a page
 only while it is underpaid, and a full or overpayment that lands
 after expiry still counts.
+
+**Signed payment links.** New payment links are Ed25519-signed: the signature proves link integrity and key consistency, not merchant identity, so anyone with a link can still open it and the merchant name on a page proves nothing. A tampered signed link hard-stops. Legacy unsigned links still work; no sunset date is set. A merchant can publish an identity record (name and recipient addresses bound to their signing key) where payers already trust them, and a payer device that pins it refuses unsigned or differently-signed claims to that identity.
 
 **The payer page.** The payer opens the link with no wallet, vault
 or account, sees the amount, the chains and tokens they can pay
@@ -4420,22 +4429,21 @@ gate that covers it.
  address, or a confirmation state for pages that have been paid.
  A merchant who wants to know whether a page was paid, and by
  whom, has no surface for it in the app today.
-3. **SPL / Jetton / TRC-20 and Aptos payments complete without a
- transaction hash (verified in code 2026-12-11).** On those
- four token paths the payment completes, the funds move, but no
- transaction hash is surfaced to the payer or the merchant. The
- mechanism matters: SPL, Jetton and TRC-20 payments are
- balance-watch paths (`payment-chains.ts` — watch is `balance`
- for sol, ton and trx), so "confirmation" on those paths is a
- balance delta, which is weaker evidence than a confirmed
- transaction — a delta proves funds arrived, not which
- transaction brought them — and the completed state links the
- explorer address, not a transaction. Aptos rows are hash-less
- (`hash === ''`, merge key falls back to amount plus timestamp),
- and `derivePaymentStatus` can reach `completed` / `overpaid`
- with a completing transaction whose hash is empty. Do not
- claim a hash is shown on those paths, and do not describe
- balance-delta confirmation as transaction confirmation.
+3. **SPL / Jetton / TRC-20 balance-watch payments never complete
+  on a balance delta; Aptos rows are hash-less.** SPL, Jetton and
+  TRC-20 payments are balance-watch paths (`payment-chains.ts` —
+  watch is `balance` for sol, ton and trx), so detection is a
+  balance delta, weaker evidence than a confirmed transaction — a
+  delta proves funds arrived, not which transaction brought them.
+  A balance-detected payment is therefore never marked complete
+  and never shown as Paid: the payer page shows "Detected — verify
+  on-chain", with no return redirect, and the merchant verifies
+  on-chain before fulfilling. Aptos rows are hash-less
+  (`hash === ''`, merge key falls back to amount plus timestamp),
+  and `derivePaymentStatus` can reach `completed` / `overpaid`
+  with a completing transaction whose hash is empty. Do not claim
+  a hash is shown on those paths, and do not describe
+  balance-delta detection as transaction confirmation.
 4. **Payer-page live-browser verification for Base and BSC — CLOSED 2026-12-11 (live re-check).** All five payer cases reach terminal success live: BSC native, BSC token (LITHO), Base native (B2 case), Base token (BX), and the Base old-payment D3/D4 case — with real Ankr / NodeReal history requests firing. The payer fixes B2/D2/D3/D4 are complete (DECISIONS §84, main `a56a47f3`). Do not re-raise this item as owed.
 5. **Per-phrase key rotation surface — EXISTS (corrected
  2026-12-11).** This item previously claimed there is no UI for
@@ -4698,12 +4706,12 @@ Unchecked by the live checks, named plainly: swap quote content, Send review + s
 ### §33.7 Still unchecked / pending (named plainly)
 
 - Citation drift is now measured by a landed checker, not by hand: `node scripts/check-guide-citations.mjs` (method pinned in its header; wired into the CI docs-checks job as a warning-count gate — broken or out-of-range citations fail, drifted/absent counts warn). At the 2026-12-11 Batch 5b pass it reported 440 `file:line` citations (shorthand `:line` tokens not counted), 0 broken, 0 out-of-range; of the 164 with a checkable identifier nearby (a camelCase, PascalCase or constant name in backticks within 140 characters), 123 land on or within 20 lines of the claimed code, 18 have drifted and 23 name something absent from the cited file (drifted+absent 41, down from 66 before the pass; the earlier hand count of 455/170/97/73 was method variance, not a different guide). The pass rewrote citations mechanically where the identifier has one definition site in the cited file, corrected the StarknetWarning render sites and a handful of genuine drifts by hand, and deliberately left dated re-trace records quoting old lines as history — rewriting those would falsify the record, and several count as drifted forever by design. Most of the absent bucket is neighbour-citation false positives (the identifier belongs to the citation beside it, or to a table row citing several files at once); rename-follow checks found the named identifiers alive elsewhere in the repo, not renamed away. Treat a file:line pointer as a starting point, not proof — verify the line says what the citation claims before building on it, and re-run the checker after any programme that moves code.
-- §32.5 item 3 is verified in code (2026-12-11): balance-watch completion and hash-less Aptos rows, with the balance-delta nuance now stated in §32.5. Items 1 and 5 are corrected there — the verification and rotation surfaces exist.
+- §32.5 item 3: balance-watch payments (SPL, Jetton, TRC-20) stay at "Detected — verify on-chain", never Paid and never complete, and Aptos rows are hash-less, with the balance-delta nuance stated in §32.5. Items 1 and 5 are corrected there — the verification and rotation surfaces exist.
 - The republish procedure is now recorded in full in `docs/BUILD-WITH-PROMPTS.md` and `docs/WALLET-BUILD-SKILL.md` Workflow 3 (rsync target form, key-file loader pattern without key values, keys-baked verification, CDN lag). The earlier "rsync target not recorded, needs the owner's word" state is closed by recording the form the landed republish actually used.
 - Auto-lock settability is settled (§33.4 item 13): works on a password vault, disabled with explanation without one. No re-probe is owed.
 - The `chains-expanded.ts` header comment now reads 73 verified expansion chains (corrected Lane G, 2026-12-11), with the dataset kept as the oracle and production facts shipping from `chains.ts`; decided 2026-12-11 (DECISIONS §90): neither wire nor drop, the oracle role is permanent.
 - The 2026-12-01 stopped programme stays stopped.
-- Decision-gated items (recorded only, not decided): gated wording; D2 history for 7 chains (blockers in DECISIONS §121; Sui live 2026-12-13); provider key values; Android first decisions and registry sync; dark theme. Decided and done 2026-12-12, not gated: price-feed CEX default-on, public-RPC permission for pool legs, memecoin Option A (no leg), Dependabot #9 tools-only.
+- Decision-gated items (recorded only, not decided): gated wording; D2 history for 7 chains (blockers in DECISIONS §121; Sui live 2026-12-13); provider key values. Android first decisions are decided by the 2026-12-24 merge (full wallet, planner accepts `create`, own chain set with no bundled registry export, Light/Dark/Night themes, certificate pins enforced for mainnet.base.org and arb1.arbitrum.io); web dark theme is a separate decision. Decided and done 2026-12-12, not gated: price-feed CEX default-on, public-RPC permission for pool legs, memecoin Option A (no leg), Dependabot #9 tools-only.
 
 - Wallet-core 4.10.0 web upgrade is ADOPTED and live (2026-12-13, enable-all Batch 2, DECISIONS §118): the 2026-12-12 qualification (branch `qualify/wallet-core-4.10.0` commit `af138f80`) found it runtime-compatible but not a drop-in — 79 type errors (77 TS18047 possibly-null) because 4.10.0 types return nullable wallet/key/signature values. Adoption added `requireWalletCore` nullable handling across core/send/stonfi-signing and their tests, the fresh WASM hash pin (10,360,198 bytes), registry/profile/pin-check updates, then full gates and live preview proof. Web and tools are both 4.10.0; Android AAR stays 4.8.4, untouched. The price/RPC/icon reference check of 2026-12-12 is recorded in `docs/PRICE-FEED.md` (reference addendum check), including the cryptofeed not-archived correction and the Binance host reconciliation.
 

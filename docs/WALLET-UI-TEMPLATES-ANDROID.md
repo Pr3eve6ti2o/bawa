@@ -1,10 +1,22 @@
 # Bawa ANDROID wallet — design templates
 
-- **Scope:** Android only — Jetpack Compose, Material 3, dark theme, phone form factor. Design document only. It changes no code.
+> **Superseded (2026-12-26):** the templates below are starter-era
+> design records (2026-12-07 baseline), not the current app.
+> `apps/android` is now the full self-custodial Bawa Android wallet
+> (create/import/restore, vault, Send, swap, history, prices, NFTs,
+> approvals, watch-only mode), with Light/Dark/Night themes,
+> 29 EVM built-ins plus custom networks and its non-EVM set, and
+> 49 files in `ui/screens/`. Starter-era gaps and has-vs-missing
+> rows below are history unless a row is marked HAS for the current
+> full wallet; recheck any other row against `apps/android` before
+> use. Canonical state: `apps/android/README.md`; canonical skill:
+> `.agents/skills/perfect-android-wallet/SKILL.md`.
+
+- **Scope:** Android only — Jetpack Compose, Material 3, Light/Dark/Night themes in the current full wallet (starter-era templates below were dark-only), phone form factor. Design document only. It changes no code.
 - **Date:** 2026-12-07.
 - **Android templates were explicitly out of scope for the web templates** (owner order: web first, Android later, ask before starting). The owner gave the word on 2026-12-07 ~18:33 IST ("Both").
 - **Sources:** `docs/android-wallet/ANDROID-GUIDE.md` §H (UI contract — the 14-screen contract, data boundary, forbidden set); `apps/android/` code read first-hand on the build VM at main `6be33eb9` (28 Kotlin files in `app/src/main`; 39 main sources across `apps/android`, 71 including tests); `~/workspace/bawa-wallet-ui-research/deep/REPORT.md` (deep research: 26 ranked patterns, per-screen patterns, design tokens, UX writing lessons); `~/workspace/bawa-wallet-ui-research/REPORT.md` (first research: 16 ranked patterns); `~/workspace/bawa-wallet-ui-research/deep/medium-text-recovery.md` (40 recovered Medium case studies); `docs/WALLET-UI-TEMPLATES.md` (T1–T27); `~/workspace/bawa-wallet-ui-templates/web-templates.md` (the model for this document's skeleton, 1,238 lines, 8 screens). Screenshots in `~/workspace/bawa-wallet-ui-research/deep/data/` (1,034 PNGs) are the evidence, not the report text alone.
-- **Bawa Android baseline verified first-hand** on the build VM (`~/workspace/bawa/apps/android`, main `6be33eb9`): single activity (`MainActivity.kt`), Jetpack Compose, Material 3 dark theme (`BawaTheme.kt`), 13 screens in the `Screen` enum (`WalletViewModel.kt:54-68`), stack navigation with **no bottom tab bar**, a fixed bottom action row on Portfolio, a sticky Send/Receive row on Asset Detail. **Watch-only only**: wallets are imported by extended public key (xpub); xprv/zprv are rejected; no mnemonic, seed or private key ever enters the app. **Sending is not implemented** on Android (the engine can sign a frozen payload, but no send flow calls it and there is no broadcast). No Swap, no NFTs, no Buy/Sell, no staking, no price alerts, no address book, no dApp connect, no biometrics. Chains: BTC, ETH, TRX for wallets; TON generation-only / not supported; 87 mainnet + 4 testnets in the Networks directory.
+- **Bawa Android baseline verified first-hand** on the build VM (`~/workspace/bawa/apps/android`, main `6be33eb9`): single activity (`MainActivity.kt`), Jetpack Compose, Material 3 Light/Dark/Night themes in the current full wallet (starter-era baseline: dark theme, `BawaTheme.kt`), 13 screens in the `Screen` enum (`WalletViewModel.kt:54-68`), stack navigation with **no bottom tab bar**, a fixed bottom action row on Portfolio, a sticky Send/Receive row on Asset Detail. **Starter-era watch-only only** (the current full wallet is self-custodial, with watch-only as a mode): wallets were imported by extended public key (xpub); xprv/zprv were rejected; no mnemonic, seed or private key entered the starter app. **Send is implemented in the current full wallet** (starter-era baseline: no send flow called the engine and there was no broadcast). The starter-era baseline had no Swap, NFTs, Buy/Sell, staking, price alerts, address book, dApp connect or biometrics; the current full wallet has swap, NFTs, approvals and biometric vault unlock (Buy/Sell, staking, price alerts, address book and dApp connect are not claimed here). Starter-era chains: BTC, ETH, TRX for wallets; TON generation-only / not supported; 87 mainnet + 4 testnets in the Networks directory. Current full wallet: 29 EVM built-ins plus custom networks and its non-EVM set (see banner).
 - **Pattern numbers:** #1–#16 = first research REPORT §6; #17–#26 = deep REPORT §5. Medium items: M#n = medium-text-recovery.md section n. T-numbers = `docs/WALLET-UI-TEMPLATES.md` templates (T1–T27). A-numbers = Android-only patterns introduced in this document (§8).
 - **How to read this document:** gap-driven, like the web doc. Each screen gives the job, layout, components, states, copy rules, a has-vs-missing table verified against the Android source at `6be33eb9` (HAS = found by reading the file with a file:line cite; MISSING = grep count 0 or absent in the named form; RESEARCH-ONLY = no Android counterpart in the code, grounded in the research and labelled as such), and evidence (wallet + pattern + screenshot path). Subsection numbers are per-screen (each screen restarts at §1), except §§0 and 8–10 where the numbering is global. What Bawa already has is recorded, not redesigned. Measurements are buildable specs in dp/sp (Android units), not px — 16dp gutters, 8dp grid, 48dp minimum touch targets.
 - **Unverified claims** are marked "unverified — needs a source check" in the has-vs-missing tables. They are not presented as established.
@@ -12,18 +24,18 @@
 
 ---
 
-## 0. Ranked missing-idea list — what Bawa Android lacks, in priority order
+## 0. Ranked missing-idea list — starter-era gaps (2026-12-07 baseline), in priority order
 
-The full ranked list. The top 8 are the build order for the next template-driven work; items 9–16 are the second wave. Each item names the screen section that specifies it and the evidence behind it. Items marked RESEARCH-ONLY have no Android counterpart in the code today — they are grounded in the research and labelled as such.
+Starter-era gaps, ranked at the 2026-12-07 baseline; this is not the current gap list. Send and Light/Dark/Night themes are implemented in the current full wallet (items 2 and 8); every other item must be rechecked against `apps/android` before use. The top 8 were the build order for the next template-driven work; items 9–16 were the second wave. Each item names the screen section that specifies it and the evidence behind it. Items marked RESEARCH-ONLY have no Android counterpart in the code today — they are grounded in the research and labelled as such.
 
 1. **Human-readable Activity sentences + the four transaction states kept distinct.** Every history row is one sentence answering what happened, who was involved, how much, and whether it succeeded; failed rows state plainly whether a fee was charged. Android already keeps the four statuses distinct (pending / included / confirmed / failed) — the gap is the sentence, not the state. — §6.3. Evidence: M#38; deep #19, #26.
-2. **Send, finished honestly: review risk rows become a real review, then a real send.** The Send screen already draws the review rows (chain, full recipient, amount, fee) — the template keeps that shape and adds the missing pieces in order: fee estimation, simulation outcome, hold-to-confirm, then broadcast. Until then the screen must keep saying plainly that sending is not implemented — never a successful-looking stub. — §5.3, §5.4. Evidence: deep #17, #25; ANDROID-GUIDE §G (draft, unbuilt).
+2. **Send — implemented in the current full wallet (starter-era gap).** The Send screen already draws the review rows (chain, full recipient, amount, fee) — the template keeps that shape and adds the missing pieces in order: fee estimation, simulation outcome, hold-to-confirm, then broadcast. That starter-era stub warning is history: current Send is implemented, and a successful-looking stub remains forbidden. — §5.3, §5.4. Evidence: deep #17, #25; ANDROID-GUIDE §G (draft, unbuilt).
 3. **Biometrics for unlock (RESEARCH-ONLY).** Android has no biometric unlock (0 mentions in the UI code) and the lock is a UI state only, explicitly not a security boundary. The pattern is Android BiometricPrompt (fingerprint / face) gating the unlock action, with a PIN/password fallback, and the lock state surviving process death. — §8.4. Evidence: deep §2 (mobile wins on biometrics); M#24.
 4. **Swap (RESEARCH-ONLY).** No Swap screen exists on Android (0 mentions). The pattern is the research swap anatomy: two stacked amount cards with a flip arrow, a searchable bottom-sheet token selector with per-token balances, quotes before confirm, slippage and price-impact warnings. — §9.1. Evidence: deep §1.4, #21; T11 (Buy/Sell) and the web Swap template §5.
 5. **Price alerts (RESEARCH-ONLY).** The web has a price-alerts screen (the owner's named 24th UX point); Android has none. The pattern is a bell entry on Asset Detail, an alert list with price/percent triggers, and a foreground notification on trigger. — §9.2. Evidence: T14; web §2.3.
 6. **Address book, name-first (RESEARCH-ONLY).** Android has no address book (0 mentions). The pattern is saved names first in the recipient field, recents below, "Save this address" offered after a send — the store is the same shape as the web's `wallet/address-book.ts`. — §9.3. Evidence: M#34; T13.
 7. **Pinned tabs on Asset Detail (Holdings / History / About).** Android Asset Detail is one long scroll (header → balance → actions → derivation → history note). The Trust pattern pins `Holdings \| History \| About` below the balance so no section needs endless scrolling. — §3.3. Evidence: deep #6; Trust coin detail.
-8. **Dark-mode theme switching (T24) + light theme.** Android is dark-only (a single `darkColorScheme`); there is no theme setting and no light theme. The pattern is a theme setting (System / Dark / Light) with the light scheme derived from the same Bawa tokens, both themes passing 4.5:1. — §8.2. Evidence: T24; deep §3.
+8. **Themes — implemented: Light/Dark/Night (starter-era gap).** The starter was dark-only (a single `darkColorScheme`, no theme setting, no light theme); the current full wallet has Light/Dark/Night themes. The starter-era pattern was a theme setting (System / Dark / Light) with the light scheme derived from the same Bawa tokens, both themes passing 4.5:1. — §8.2. Evidence: T24; deep §3.
 9. **NFTs (RESEARCH-ONLY).** No NFT screen exists on Android (0 mentions). The pattern is Phantom's NFT management: multi-chain collections, hide/show visibility controls for spam, integrated marketplaces. — §9.4. Evidence: deep §1.9; T10.
 10. **Staking / Earn (RESEARCH-ONLY).** No staking exists on Android. The pattern is the earning estimator as the hero element, risks beside rewards, Earn as a first-class destination. — §9.5. Evidence: deep #20, §1.8; T9.
 11. **Buy / Sell on-ramp (RESEARCH-ONLY).** No Buy/Sell exists on Android. The pattern is the provider picker with fee transparency, the on-ramp in under a minute, and the buy action surfaced on the empty-wallet and zero-holding states. — §9.6. Evidence: T11; M#26.
@@ -642,10 +654,10 @@ Verified by reading the Android source on the build VM, main `6be33eb9`.
 | Real backup procedure Card → MnemonicBackup | HAS | `ManagementScreens.kt` — "View backup procedure" → `Screen.MnemonicBackup` |
 | One wallet per chain (second import replaces the first) | HAS | `WelcomeScreens.kt` `ImportWalletScreen` — replace warning |
 | Security checklist leading Settings ("3 of 5 done") | **MISSING** | Security leads with a "does not do" card, not a checklist |
-| Token approvals list with revoke | **MISSING** | No approvals on Android (no token sends) |
+| Token approvals list with revoke | HAS | Current full wallet includes approvals (see banner); the starter-era table recorded no approvals (no token sends) |
 | Privacy toggles with plain explanations | **MISSING** | No privacy settings on Android |
-| Appearance / theme setting | **MISSING** | No theme setting; dark-only (see §8.2) |
-| PIN / password setting | **MISSING** (by design) | No vault, no PIN — stated in the "does not do" card |
+| Appearance / theme setting | HAS | Current full wallet has Light/Dark/Night themes (see §8.2); the starter was dark-only with no theme setting |
+| Vault / PIN / password + biometric unlock | HAS | Current full wallet vault (Argon2id, Keystore AES-GCM, biometric unlock, auto-lock); the starter had no vault and no PIN, as stated in its "does not do" card |
 
 ### 7.7 Evidence — Networks / Wallets / Security
 
@@ -662,16 +674,16 @@ Verified by reading the Android source on the build VM, main `6be33eb9`.
 
 ### 8.1 Material 3 + Bawa tokens (A1)
 
-- **Theme:** a single `darkColorScheme` (`BawaColors` in `BawaTheme.kt`). No light theme, no dynamic colour. The theme wrapper is `BawaTheme { }` around the app content.
+- **Theme:** Light/Dark/Night themes in the current full wallet. Starter-era baseline: a single `darkColorScheme` (`BawaColors` in `BawaTheme.kt`), no light theme, no dynamic colour. The theme wrapper was `BawaTheme { }` around the app content.
 - **Tokens (Bawa Balanced direction-04, adapted for the dark shell):** Background #0B1326, Surface #11172B, SurfaceRaised #243454, Border #263454, BorderStrong #334767, Text #EFF2FC, TextMuted #AAB5D1, TextSoft #C8D0E8, Accent #8B7CFF (primary on dark), AccentEnd #4F7CFF (secondary), PrimarySolid #6258D9 (filled controls, white text), SuccessText #94E1C3 on SuccessBackground #224F45, Error #EF5350. Chain tints (icon/avatar tints only, text glyphs, no copied assets): BTC #F7931A, ETH #627EEA, TRX #FF0013, TON #0098EA.
 - **Contrast rule:** #8B7CFF is the primary on dark because #6258D9 text on #0B1326 fails WCAG AA for normal text while #8B7CFF passes. Filled buttons keep #6258D9 with white text (the web's `--primary-solid` rule). Body text minimum 4.5:1 in both themes (deep §3).
 - **Typography:** Material 3 type scale — headlineMedium for screen totals and the app title, headlineSmall for chain balances, titleMedium for section headers, titleSmall for card titles and row names, bodyLarge for chevron-row labels, bodySmall (13sp) for muted lines, 11sp bold for badges. No custom font; the scale is the system.
 - **Shapes:** buttons 12dp radius; cards use the Material 3 card shape; badges 6dp radius; QR 16dp radius; chain avatars and logos are circles (CircleShape). Back button is a 34dp circle with a 1dp outline border.
 - **What to avoid:** do not introduce a second accent colour; do not use the old vendored WDK palette (light-blue #4FC3F7 on #121212) — it was replaced because Bawa's identity is the violet accent. Do not use chain brand colours for text — tints are for icons and avatars only.
 
-### 8.2 Dark mode + theme switching (T24, A2)
+### 8.2 Themes: Light/Dark/Night — implemented (T24, A2)
 
-- **Current state:** dark-only. One `darkColorScheme`, no setting, no light theme.
+- **Current state:** Light/Dark/Night themes in the current full wallet. Starter-era baseline: dark-only, one `darkColorScheme`, no setting, no light theme.
 - **Target pattern (T24):** a theme setting (System / Dark / Light) with the light scheme derived from the same Bawa tokens — Background paper, Surface white, Text ink, Accent #6258D9 (which passes on light), PrimarySolid unchanged. Both themes must pass 4.5:1 for body text. The setting lives in Security & backup (or a future Settings screen), not on Portfolio.
 - **Dark mode by default is a selling point** (Coinbase Wallet, deep §3) — keep dark as the default; the setting adds choice, it does not change the default.
 - **QR tile stays invariant:** white tile, dark modules, in both themes. The theme never touches the QR tile or its quiet zone.
@@ -717,7 +729,7 @@ Verified by reading the Android source on the build VM, main `6be33eb9`.
 
 ## 9. Templates with no Android counterpart (research-only)
 
-These templates exist in `docs/WALLET-UI-TEMPLATES.md` (T-numbers) and in the web templates, but the Android app has no screen for them. Each is grounded in the research and labelled as such. They are the build order when the Android app grows beyond watch-only.
+These templates exist in `docs/WALLET-UI-TEMPLATES.md` (T-numbers) and in the web templates; at the starter-era baseline the Android app had no screen for them. Each is grounded in the research and labelled as such. The current full wallet is self-custodial with watch-only as a mode, and swap, NFTs and approvals now exist — recheck each item below against `apps/android` before treating it as a gap.
 
 ### 9.1 Swap (T21 pattern, deep #21)
 
@@ -785,4 +797,4 @@ These templates exist in `docs/WALLET-UI-TEMPLATES.md` (T-numbers) and in the we
 - **Touch targets:** 48dp minimum for action buttons; 40dp minimum for overlay controls (scanner Close — the Material 3 `Button` default); the back chevron is 34dp (navigation, not a primary action).
 - **Copy (applies to every screen):** en-GB; fiat first, token second; one term consistently (Send / Receive / Activity / Portfolio / Transactions / Networks / Wallets / Security & backup); name the job before the term; state the consequence plainly; never colour-alone for gain/loss; never invent a balance, a price, a cost basis, or a chart. Honest-state sentences are complete: "Balance unavailable", "Price unavailable", "Not imported", "No deposit address is shown here — {reason}".
 - **Data boundary (ANDROID-GUIDE §H):** the ordinary UI receives only non-secret references, complete public addresses and transaction identifiers, balances, fee information, review summaries, and security/backup metadata without backup contents. The forbidden set — mnemonics, seeds, passphrases, private keys, key objects, secret-bearing buffers, encrypted secret containers, device credentials, biometric data, raw auth tokens, connectivity credentials — stays out of UI state, saved state, navigation arguments, intents, clipboard, logs, analytics, crash reports, notifications and diagnostic exports. The full xpub is never displayed (first 12 … last 8); public keys are not passed to presentation surfaces — use engine-issued addresses and references.
-- **What Bawa Android is not:** not a trading app (no Swap, no perps), not a dApp browser (no connect/signing), not a bank (no Buy/Sell on-ramp), not a vault (no mnemonic, no PIN, no biometrics — the lock is a UI state only). The templates describe the watch-only wallet that exists, and label every research-only pattern as such.
+- **What Bawa Android is:** the current full self-custodial wallet in `apps/android` — create/import/restore, vault with biometric unlock, Send, swap, NFTs, approvals, and watch-only as a mode — with Light/Dark/Night themes. No dApp connect/signing and no Buy/Sell on-ramp are claimed here. The templates above describe the starter-era watch-only wallet and label every research-only pattern as such; see the superseded banner at the top.

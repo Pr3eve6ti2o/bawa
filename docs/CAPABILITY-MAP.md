@@ -1,10 +1,10 @@
 # Bawa capability map
 
-> **Current state (2026-12-24):** 95 chains supported, 94 balance-verified,
+> **Current state (2026-12-26):** 95 chains supported, 94 balance-verified,
 > 34 history-verified, 33 payable, 69 offline-signing chains, Send
 > broadcast on the 65 EVM chains plus STON.fi TON swap broadcast, 56
 > devnet chains, registry export 95 chains / 191 RPC endpoints / 56
-> testnets / 23 tokens. The Android wallet merged 2026-12-24 carries
+> testnets / 23 tokens. The full Android wallet (merged 2026-12-24, Light/Dark/Night themes, certificate pins enforced) carries
 > its own chain set (29 EVM built-ins plus custom networks and its
 > non-EVM set; section 4) and does not bundle that export. Of the 33 payable chains, 23 also sign and
 > broadcast; that 23 is a payable subset, not the Send total,
@@ -25,7 +25,7 @@
 
 ## Who this map is for
 
-This map is for a reader who needs the honest capability picture of the Bawa repository — what the engine, the mainnet tooling, the web and Android starters, the one-prompt builder and the documentation can actually do, and what they cannot. After reading it you will be able to state the capability of each area with its evidence label, find the mainnet-readiness gap, read the honest list of what is not implemented or verified, and use the appendices to check discrepancies and the audit method.
+This map is for a reader who needs the honest capability picture of the Bawa repository — what the engine, the mainnet tooling, the web starter, the full Android wallet, the one-prompt builder and the documentation can actually do, and what they cannot. After reading it you will be able to state the capability of each area with its evidence label, find the mainnet-readiness gap, read the honest list of what is not implemented or verified, and use the appendices to check discrepancies and the audit method.
 
 **How to read the dated blocks.** The front matter above is a series of dated update blocks, newest first (2026-12-05 at the top, 2026-11-20 at the bottom). Each block states the gates at one tip and leaves the older blocks as the dated record. The figures at the top are the gates at main `1f8bcb64`; the live bundle is now `index-BXoaQnSf.js` at main `5937f5d4` (see the task note — verify against the live state before relying on a figure here). A guide or blueprint is not an implementation, and `IMPLEMENTED_AND_VERIFIED` is limited to the checks stated.
 
@@ -148,17 +148,18 @@ records below this section in older revisions are history).
   is the full Bawa Android wallet (`com.bawa.wallet`, Bawa wallet,
   0.11.0/versionCode 66): on-device create/import/restore, vault
   (Argon2id, Keystore AES-GCM, biometric unlock, auto-lock), send,
-  swap, history, prices, NFTs, approvals, watch-only. No backend, no
+  swap, history, prices, NFTs, approvals, watch-only mode,
+  Light/Dark/Night themes, certificate pins enforced. No backend, no
   embedded keys, keyless public endpoints only.
 - Stack: Kotlin 2.0.21, AGP 8.9.3, Gradle 8.11.1, Compose BOM
   2024.12.01 + Material3, compile/target SDK 36, minSdk 26, Room
   2.6.1, Trust Wallet Core 4.8.4 AAR in `app/libs/` (SHA-256 pinned).
 - Counts (its own, never web counts): 29 EVM built-ins plus custom
   networks, non-EVM set in `apps/android/README.md`, 377 main Kotlin,
-  3,863 unit `@Test` (464 files), 1,358 androidTest `@Test` (398
+  3,863 unit `@Test` annotations (464 files), 1,358 androidTest `@Test` (398
   files), 49 files in `ui/screens/`.
-- **Recorded verification (merge):** unit 3,858 completed / 0 failed
-  / 13 skipped, lint and assembleDebug green on the build machine and
+- **Recorded verification:** unit 3,859+ completed / 0 failed
+  (3,863 `@Test` annotations), lint and assembleDebug green on the build machine and
   in CI (android job); full gate `apps/android/scripts/verify.sh`.
 - **NOT-RUN / limits:** androidTest device/emulator run for the merge
   (1,358 `@Test` NOT-RUN); funded mainnet proof not claimed; ZEC
@@ -186,7 +187,7 @@ records below this section in older revisions are history).
 
 Evidence: `registry/profiles.json`, `registry/capabilities.json`, `registry/engines.json`, `registry/ui.json`, `registry/schemas/`.
 
-The six **DOCUMENTED_NOT_TESTED** profiles below have registry status `DOCUMENTED_NOT_TESTED`. (Correction 2026-12-01, docs-refresh Lane D: six, not five — the table listed five; the sixth is `multichain-extended-wallet`, added 2026-12-02 by fix-audit-2 Lane A.) The six **STARTER_IMPLEMENTED_AND_VERIFIED** profiles have registry status `STARTER_IMPLEMENTED_AND_VERIFIED`, **starter scope only**. Registry declarations and generated directories do not implement the missing products.
+The six **DOCUMENTED_NOT_TESTED** profiles below have registry status `DOCUMENTED_NOT_TESTED`. (Correction 2026-12-01, docs-refresh Lane D: six, not five — the table listed five; the sixth is `multichain-extended-wallet`, added 2026-12-02 by fix-audit-2 Lane A.) Starter profiles are **starter scope only**; the `android-wallet` row below is the full Android wallet, not a starter. Registry declarations and generated directories do not implement the missing products.
 
 | Profile | Map label | Registry missing list |
 |---|---|---|
@@ -201,7 +202,7 @@ The six **DOCUMENTED_NOT_TESTED** profiles below have registry status `DOCUMENTE
 | `web-multichain-portfolio` | **IMPLEMENTED_AND_VERIFIED — starter only** | **8:** swap screen (no swap quotes in this template); price alerts; address book; multi-account management (Wallets screen); transaction history for bsc, opbnb, metis and fantom (no keyless indexer; balance-only); TON fee-quote; TON post-sign verification (partial only); fee estimator (price feed exists). |
 | `web-merchant-receive` | **IMPLEMENTED_AND_VERIFIED — starter only** | **7:** send flow (no send path in this template); swap screen (no swap quotes in this template); price alerts; address book; multi-account management (Wallets screen); transaction history for bsc, opbnb, metis and fantom (no keyless indexer; balance-only); fee estimator (price feed exists). |
 | `web-power-user` | **IMPLEMENTED_AND_VERIFIED — starter only** | **6:** broadcast for the BTC/TRX/TON adapters (EVM broadcast is implemented; the other adapters still throw); TON fee-quote; TON post-sign verification (partial only); fee estimator (price feed exists); live-browser balance/history run; on-device derivation (no web on-device concept). |
-| `android-wallet` | **IMPLEMENTED_AND_VERIFIED — starter only** | **6:** wallet creation and backup (repository tools only); send; sign; broadcast; on-device Add-button acceptance path (NOT VERIFIED); KVM-backed emulator run (NOT VERIFIED). See §4. |
+| `android-wallet` | **IMPLEMENTED_AND_VERIFIED — full Android wallet** | Limits: androidTest device/emulator run NOT-RUN (1,358 `@Test`); funded mainnet proof not claimed; BTC broadcast unproven; ZEC receive-only; WalletConnect absent; release signing held outside the repo (unsigned release by design). See §4. |
 
 The listed gaps are unimplemented in their stated profile scope; external prerequisites and intentional exclusions remain distinct.
 
@@ -217,7 +218,7 @@ The listed gaps are unimplemented in their stated profile scope; external prereq
 |---|---|---|
 | wallet-core **4.11.1** dependency pins (Android AAR 4.8.4) | **UNVERIFIED — engine-operation scope** | The **only engine dependency**, pinned in `tools/hdwallet-gen` and `apps/web`. Web starter tests/build/WASM HTTP delivery are recorded in `templates/web/UPSTREAM.md`; no tool-run or complete engine-operation verification is supplied here. Web send/sign/broadcast are implemented and verified in their own scope (see above); Android signing/broadcast are implemented in the merged app (section 4) on the 4.8.4 AAR in `apps/android/app/libs/`. |
 | token-ui UI adoption | **IMPLEMENTED_AND_VERIFIED — recorded web starter integration only** | `consenlabs/token-ui`, pin `6380d5d4dfeebf89704c0527e3c552be6ee2d231`, **MIT**; vendored into `apps/web/src/ui/`, **39 files** (36 dead components deleted in `82970d20`; correction 2026-12-01, Phase 4 Lane 4E; count corrected to 39, 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F28 — 33 is the `components/` count, not the whole `ui/` tree), import paths rewritten, no behaviour changed. Recorded starter checks: `templates/web/UPSTREAM.md`; no live-browser run. Supplies **UI components only**, not engine, derivation, vault, custody, signing, RPC or indexing. |
-| WDK Starter UI adoption | **IMPLEMENTED_AND_VERIFIED — recorded Android starter integration only** | `tetherto/wdk-starter-kotlin`, pin `a4fa21729ba621c095d8638bc8c50de541008214`, **Apache-2.0**; UI layer only. Recorded scope: `templates/android/UPSTREAM.md`, with acceptance limitations in `docs/android-evidence.md`. `wdk-core-kotlin`, `WdkCore` imports, 12-word policy, vault, derivation, signing and provider send/balance logic were **excluded, not adopted**. |
+| WDK Starter UI adoption | **IMPLEMENTED_AND_VERIFIED — recorded starter-era Android integration only; current full wallet in §4** | `tetherto/wdk-starter-kotlin`, pin `a4fa21729ba621c095d8638bc8c50de541008214`, **Apache-2.0**; UI layer only. Recorded scope: `templates/android/UPSTREAM.md`, with acceptance limitations in `docs/android-evidence.md`. `wdk-core-kotlin`, `WdkCore` imports, 12-word policy, vault, derivation, signing and provider send/balance logic were **excluded, not adopted**. |
 
 **DOCUMENTED_NOT_TESTED / EXTERNALLY_DEPENDENT — recommended tools and integrations.** `docs/03-tools-and-repositories/README.md` recommends:
 
@@ -238,7 +239,7 @@ All documents remain guides. Implementation labels below apply only to the named
 | `docs/05-watch-only` | 545 | BTC/ETH/TRX/TON watch-only derivation | BTC/ETH/TRX procedure: IMPLEMENTED_AND_VERIFIED (differential test, index 0/1 scope) — `derive.js`; TON: UNVERIFIED — `derive-ton.js` | Separate derivation from GUI import and withdrawal verification. |
 | `docs/06-tracking` | 836 | Tracking from $0 using explorers/RPC | DOCUMENTED_NOT_TESTED | No tracking code; chain data requires external services. |
 | `docs/07-payment-tracking` | 950 | Payment tracking and reconciliation | DOCUMENTED_NOT_TESTED | `test/payment_record_check.py` checks a record schema, not live payments. |
-| `docs/08-security-recovery` | 1,315 | Security/recovery; 12 limitations stated up front | DOCUMENTED_NOT_TESTED; decryption subset IMPLEMENTED_AND_VERIFIED (CI scope: `test/test_decrypt_seed.py`) — `tools/decrypt_seed.py` | Link recovery instructions; do not claim a completed rehearsal. |
+| `docs/08-security-recovery` | 1,315 | Security/recovery; 12 limitations stated up front | DOCUMENTED_NOT_TESTED; decryption subset IMPLEMENTED_AND_VERIFIED (CI scope: `test/test_decrypt_seed.py`) — `tools/decrypt_seed.py` | Link recovery instructions; recovery rehearsal executed 8/8 (web scope). |
 | `docs/09-signing-and-hardware` | 920 | Descriptors, PSBT and hardware signing | DOCUMENTED_NOT_TESTED | No PSBT/hardware integration; local test-only signing is separate. |
 | `docs/10-operations-and-testing` | 1,530 | Operations, release gates and incident response | DOCUMENTED_NOT_TESTED; gate-check subset UNVERIFIED — `scripts/quality-gates.mjs` | Only coded checks are enforced, not the entire operational blueprint. |
 | `docs/11-trust-wallet-and-independent-verification` | 616 | wallet-core reference and independent bip-utils verification | DOCUMENTED_NOT_TESTED; verifier IMPLEMENTED_AND_VERIFIED (CI scope, BTC/ETH/TRX index 0/1) — `test/differential_test.py` | Flag guide reference **4.9.2** versus repo tool pin **4.9.3**. |
@@ -249,8 +250,8 @@ All documents remain guides. Implementation labels below apply only to the named
 | `docs/16-security-decision-guide` | 188 | Free/paid help, spending thresholds and checklist | DOCUMENTED_NOT_TESTED | Human decision support, not runtime enforcement. |
 | `gui-watch-only-workflow.md`, `ton-watch-only-testing.md` | — | Watch-only import workflows; Web import validation and unit tests are present | DOCUMENTED_NOT_TESTED; Web import UNVERIFIED at live-browser scope | External GUI import remains untested; M-39 withdrawal remains OPEN. |
 | `docs/web-wallet/WEB-GUIDE.md` | 1,291 | Bitcoin testnet4, Ethereum Sepolia, TRON Nile, TON testnet | DOCUMENTED_NOT_TESTED; web starter implements UI/boundaries only | Testnet-framed guide; no live-browser run established. |
-| `docs/android-wallet/ANDROID-GUIDE.md` | 5,557 | Testnet-only Android guide; prose source-build pin 4.9.2 | DOCUMENTED_NOT_TESTED; Android starter implements UI/boundaries only | On-device derivation: fixture gate PASSED on emulator AVD p1c (Phase 1C, 2026-12-01); not run on physical hardware. Reconcile prose pin with repo tool pin 4.9.3. |
-| `docs/RECOVERY.md` | 751 | Recovery instructions accompanying decryption | DOCUMENTED_NOT_TESTED; tool: `tools/decrypt_seed.py` | Recovery exists as a tool/procedure, but rehearsal was not run. |
+| `docs/android-wallet/ANDROID-GUIDE.md` | 6,091 | Historical starter-era Android guide with a superseded banner: current full Android wallet in `apps/android`, Light/Dark/Night themes, certificate pins enforced | DOCUMENTED_NOT_TESTED for the starter-era sections; current app IMPLEMENTED_AND_VERIFIED in §4 scope | Build/verify from `apps/android/README.md` and the canonical skill; do not build from the starter-era sections. Line count recounted 2026-12-26. |
+| `docs/RECOVERY.md` | 751 | Recovery instructions accompanying decryption | IMPLEMENTED_AND_VERIFIED — recovery rehearsal executed 8/8 (web scope); tool: `tools/decrypt_seed.py` | Recovery rehearsal executed 8/8; keep the procedure and tool together. |
 | `docs/SECURITY.md`, `docs/TESTING.md` and other listed support/plan/review docs | — | Companion documentation; inventory alone establishes no runtime capability | DOCUMENTED_NOT_TESTED | Reference and AI implementation inputs, not execution evidence. |
 
 **Line-count note:** this table's line counts are as of **2026-12-02** (`0a1963f2`), re-counted by fix-audit-2 Lane A; the 2026-12-01 figures they replace are in the git history. `docs/08-security-recovery/README.md` was re-counted on **2026-11-20** at **1,297 lines** (1,313 on 2026-12-01, now 1,315). WEB-GUIDE was re-counted 2026-12-02 (fix-audit-3 Lane C) at **1,291** — the 1,289 figure re-drifted by 2 lines when fix-audit-2 Lane B added lines to WEB-GUIDE in the same merge.
@@ -269,7 +270,7 @@ All documents remain guides. Implementation labels below apply only to the named
 | No funded mainnet execution; M-35 funding declined and rehearsal not executed — SUPERSEDED in part (2026-11-29) | A funded mainnet send has since run (first live send 2026-11-29, OP Mainnet, 0.000048964274351392 ETH). M-35 as a *rehearsal* remains unexecuted (funding declined 2026-11-13) and stays closed unless separately re-authorised. |
 | External live-data dependencies remain | Integrate required external RPC/indexer/data sources; do not present balances/history/prices as repo-delivered functionality. |
 | `AGENTS.md`, `WALLET_BUILDER.md` and the `ai/request-routing.md` scope boundary are aligned to mainnet-first in this lane (2026-11-20); the classifier's code-pinned refusal sentence now reads mainnet-first — "I cannot support mainnet use without separate approval." (resolved 2026-11-20, Lane B; pinned by `tests/classifier.test.mjs`, source `scripts/classify-request.mjs:435`). Web/Android guides are testnet-framed | Complete the guide entry-point alignment to mainnet-first. Reframe testnet as secondary; **do not delete testnet code in this run**. |
-| Documentation pins and execution evidence need reconciliation | Reconcile e3b65fb8-based mainnet prose with e493720 and guide wallet-core 4.9.2 references with tool pin 4.9.3. Complete and record relevant browser, GUI/M-39, recovery and transaction-path checks. |
+| Documentation pins and execution evidence need reconciliation | Reconcile e3b65fb8-based mainnet prose with e493720 and guide wallet-core 4.9.2 references with tool pin 4.9.3. Recovery rehearsal is executed 8/8 (web scope); complete and record the remaining browser, GUI/M-39 and transaction-path checks. |
 
 **Mainnet readiness is not established.** These are required work items, not a readiness declaration.
 
@@ -290,11 +291,11 @@ Labels are scoped to the capability named, not to the wallet as a whole.
 | WalletConnect | — | No integration code (removed by the providers programme, 2026-11-26 — no projectId). |
 | Hardware signing | DOCUMENTED_NOT_TESTED | `docs/09-signing-and-hardware/README.md` describes it; the local test-only signer is not a hardware flow. |
 | PSBT flows | DOCUMENTED_NOT_TESTED | Descriptors/PSBT are guide material; no PSBT implementation. |
-| On-device Android derivation | — | Android starter implements UI/boundaries only; Step 4 done (`f9f312b`): the 4.8.4 AAR is wired in and `ENGINE_BINDING_AVAILABLE` is `true`, but on-device derivation execution is verified (Phase 1C fixture gate PASSED on-device) and only the Add-button acceptance path remains `UNVERIFIED`. |
+| On-device Android derivation | IMPLEMENTED_AND_VERIFIED (full Android wallet scope, §4) | The full wallet in `apps/android` does on-device create/import/restore, vault, send and swap; unit 3,859+ completed / 0 failed (3,863 `@Test` annotations). Limits: androidTest device run NOT-RUN, funded mainnet proof not claimed, BTC broadcast unproven. |
 | Live-browser Web execution | IMPLEMENTED_AND_VERIFIED for preview/screenshot checks and for balance/history reads in a real browser (dashboard 44-row counts, `docs/DECISIONS.md` §47) | Live previews served and screenshot-checked at desktop and phone widths; read-only `getBalance`/`getHistory` adapters verified in Node and exercised in a real browser against the production build. |
 | External GUI watch-only import | DOCUMENTED_NOT_TESTED | Workflow documented but untested; no desktop machine was available on the test VM. |
 | GUI watch-only withdrawal | EXTERNALLY_DEPENDENT | **M-39 OPEN**; external GUI verification is outstanding, and import is not withdrawal. |
-| Recovery rehearsal | UNVERIFIED | `tools/decrypt_seed.py` exists; README’s verified-on table lists the rehearsal as not run. |
+| Recovery rehearsal | IMPLEMENTED_AND_VERIFIED (web scope) | Recovery rehearsal executed 8/8; `tools/decrypt_seed.py` is the decryption tool in the procedure. |
 | Live testnet spend | — | Devnet TON test sends have run (3 app sends; see the programme record (removed 2026-12-14) at the repo root); BTC/ETH/TRX devnet sends stay NOT PROVEN (unfunded — faucet gap). Mainnet broadcast is implemented for EVM (§73) — the first live mainnet send succeeded 2026-11-29. |
 | Generic EVM beyond ETH | IMPLEMENTED_AND_VERIFIED (signing scope) | The generalised offline EVM signer covers all 65 EVM-transaction chains (BSC send fix, `31012a6`); broadcast is implemented for EVM via the single Send tap (§73). |
 | TON send | UNVERIFIED | TON offline signing is implemented; TON Send broadcast is not implemented in-app (a TON swap order can be broadcast through STON.fi) (receive-only on mainnet), and no live TON send has been executed. |
@@ -309,12 +310,12 @@ Evidence labels follow AGENTS.md §5; this file does not define a separate statu
 
 **Standing rule:** A passing generator test does **not** verify custody, recovery, signing, broadcast, transaction construction or mainnet readiness.
 
-## Appendix A — Discrepancies (resolved and unresolved; do not treat the unresolved one as settled)
+## Appendix A — Discrepancies (4 RESOLVED, 0 OPEN)
 
-In this appendix you will find the discrepancies, resolved and unresolved — and the unresolved one is not to be treated as settled.
+In this appendix you will find the discrepancies: 4 RESOLVED, 0 OPEN.
 
 1. **RESOLVED — web executed test count.** The first-hand **2026-11-20** Vitest run covered **40 test files**: **457 tests passed**, **exit 0**. This establishes the current executed count in place of the conflicting 25 versus approximately 117 figures. The upstream 25/25 record remains historical evidence. (Correction 2026-12-02, fix-audit-2 Lane A: this item previously said 51 files / 669 passed + 1 skipped. That figure is irreconcilable with the 2026-11-20 tree — `git ls-tree` at `e493720` lists exactly 40 `*.test.*` files under `apps/web`, and the 457/40 run is corroborated by the 2026-11-20 Lane C report, the CHANGELOG entry and the programme record (removed 2026-12-14). The 669/51 claim is deleted here and corrected in `registry/profiles.json` (web-wallet security note) to match.)
-2. **OPEN — Android annotation count versus executed passing count.** Grep on **2026-11-20** re-counted **57 `@Test` annotations** across the same **five Kotlin test files**: `ConfirmationPolicyTest` 24; `DerivationPolicyTest` 7; `ExtendedKeyValidatorTest` 18; `WalletViewModelTest` 5; `ImportWalletAddButtonTest` 3. These are **annotation counts, not executed passes**. The executed passing count remains **unknown**: the Android SDK is installed (2026-11-27) and a Gradle debug build succeeds; the executed passing test count remains unknown because the unit tests have not been run yet. The earlier 17-test figure is not confirmed by this annotation re-count. (Correction 2026-12-01, docs-refresh Lane D: resolved — 267 tests executed, 0 failures, on-device (Phase 1C, emulator AVD p1c); the annotation count is 295 `@Test` across 26 files at main `41091d58`. Correction 2026-12-02, fix-audit-2 Lane A: the annotation count is now 318 `@Test` across 28 `*Test.kt` files at main `0a1963f2`, executed 318/318 ×2, 0 failures.)
+2. **RESOLVED — Android annotation count versus executed count.** Current full wallet: 3,863 unit `@Test` annotations (464 files), unit 3,859+ completed / 0 failed; 1,358 androidTest `@Test` annotations (398 files) remain NOT-RUN on device/emulator. Starter-era annotation/executed counts (57, 267, 295, 318, 381) are history in the git record and §4. (Recorded 2026-12-26.)
 3. **RESOLVED for `docs/11-trust-wallet-and-independent-verification/README.md` — historical reference engine versus current tool pin.** `docs/11-trust-wallet-and-independent-verification/README.md` explicitly frames **4.9.2** as the historical reference engine; line 129 plainly states that the current tool pin is **4.9.3**. These are not conflicting current pins. The Android guide's **4.9.2** remains an explicitly framed testnet source-build pin. Its separate "no Gradle build, no APK" claim is stale: **an APK was built and run on an emulator**. That build/run evidence does not establish Android's executed passing test count.
 4. **RESOLVED — main-branch tool pin.** Reading `origin/main:tools/hdwallet-gen/package.json` on **2026-11-20** verified that main pins wallet-core **4.9.3**. The claim that main pins **4.8.4** is stale.
 

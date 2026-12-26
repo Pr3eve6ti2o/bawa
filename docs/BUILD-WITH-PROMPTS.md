@@ -4,7 +4,9 @@
 > `apps/android` is now the full Bawa Android wallet — native
 > Kotlin/Compose, package `com.bawa.wallet`, app name **Bawa wallet**,
 > 0.11.0 / versionCode 66, self-custodial (create/import, vault, send,
-> swap, history, prices, NFTs, approvals, watch-only), no backend, no
+> swap, history, prices, NFTs, approvals, watch-only; Light/Dark/Night
+> themes; certificate pins enforced for mainnet.base.org and
+> arb1.arbitrum.io), no backend, no
 > embedded keys. It replaced the watch-only starter; starter-era
 > claims below (watch-only, no on-device creation, SDK 35, bundled
 > 95-chain registry copy, 381 tests) are history. Android counts are
@@ -113,7 +115,7 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 ### Prompt W5f — Payment pages: create and payer
 
 - **Input:** spec §32; `WALLET_BUILDER.md` payment-pages section.
-- **Prompt:** "Build payment-page creation and the payer page to spec §32: one derived API key per phrase, masked display, regeneration replaces the key (no server checks it, and links already shared keep working), and the payer page opening with live conversions across the payment chains. Detection on balance-watch paths is a balance delta, weaker than a confirmed transaction — never describe it as confirmation and never mark it complete; the page shows Detected — verify on-chain and the merchant verifies before fulfilling. Payment pages do not expire (owner order 2026-12-13, DECISIONS §117; this supersedes the §87 expiry default) and pay-create discoverability is a recorded decision: build what the spec states and record the rest as OPEN."
+- **Prompt:** "Build payment-page creation and the payer page to spec §32: one derived API key per phrase, masked display, regeneration replaces the key (no server checks it, and links already shared keep working), and the payer page opening with live conversions across the payment chains. New payment links are Ed25519-signed (the signature proves link integrity and key consistency, not merchant identity; a tampered signed link hard-stops); legacy unsigned links still work and no sunset date is set. Detection on balance-watch paths is a balance delta, weaker than a confirmed transaction — never describe it as confirmation and never mark it complete; the page shows Detected — verify on-chain and the merchant verifies before fulfilling. Payment pages do not expire (owner order 2026-12-13, DECISIONS §117; this supersedes the §87 expiry default) and pay-create discoverability is a recorded decision: build what the spec states and record the rest as OPEN."
 - **Expected output:** create flow end to end and a payer page that converts live.
 - **Gate:** generation completes end to end at 390 / 412 / 1280; the payer page opens with conversions; after regeneration the Security screen shows the new key and the old one is gone.
 
@@ -164,7 +166,7 @@ never the web registry's 95 chains.
 ### Prompt A1 — Read the canonical skill and state
 
 - **Input:** `.agents/skills/perfect-android-wallet/SKILL.md`; `apps/android/README.md`; `apps/android/AGENTS.md`.
-- **Prompt:** "Read the canonical Android skill and apps/android/README.md. State the app identity, stack, chain counts, limits and gates exactly as recorded there. Record anything not recorded as OPEN; do not borrow web counts or starter-era claims."
+- **Prompt:** "Read the canonical Android skill and apps/android/README.md. State the app identity, stack, chain counts, limits and gates exactly as recorded there, including the Light/Dark/Night themes and the certificate pins enforced for mainnet.base.org and arb1.arbitrum.io. Record anything not recorded as OPEN; do not borrow web counts or starter-era claims."
 - **Expected output:** a state summary with limits named (ZEC receive-only, BTC broadcast unproven, androidTest NOT-RUN for the merge, no funded mainnet proof claimed).
 - **Gate:** no starter-era claim (watch-only, no on-device creation, SDK 35, 381 tests) is repeated as current.
 
@@ -185,7 +187,7 @@ never the web registry's 95 chains.
 ### Prompt A4 — Verify
 
 - **Input:** `apps/android/scripts/verify.sh`; CI android job.
-- **Prompt:** "Run the full gate: cd apps/android && bash scripts/verify.sh (frozen four, secret scan with self-test, unit 3,863 @Test, lint, assemble, cert attestation). State the unit tally before the run and hit it exactly. Name androidTest (1,358 @Test, needs device/emulator) and funded mainnet proof as NOT-RUN until they run."
+- **Prompt:** "Run the full gate: cd apps/android && bash scripts/verify.sh (frozen four, secret scan with self-test, unit 3,863 @Test, lint, assemble, cert attestation). State the unit tally before the run and hit it exactly. Verify the Light/Dark/Night themes and that certificate pins are enforced for mainnet.base.org and arb1.arbitrum.io. Name androidTest (1,358 @Test, needs device/emulator) and funded mainnet proof as NOT-RUN until they run."
 - **Expected output:** gate output with counts, plus the NOT-RUN list.
 - **Gate:** no delivery without the gate; a unit pass is not device or funded proof.
 

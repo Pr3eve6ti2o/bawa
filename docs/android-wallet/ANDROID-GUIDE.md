@@ -2,15 +2,16 @@
 title: Building the Bawa Android wallet
 seoTitle: Build the Bawa Android wallet
 description: Historical Android guide (starter era). The current Bawa Android wallet is the full self-custodial app in apps/android merged 2026-12-24; canonical skill .agents/skills/perfect-android-wallet/SKILL.md, state/stack apps/android/README.md. Sections below describe the replaced watch-only starter and are history, not build instructions.
-last-updated: 2026-12-24
+last-updated: 2026-12-26
 ---
 
 > **Android — 2026-12-24 merge (canonical, supersedes starter text):**
 > `apps/android` is now the full Bawa Android wallet — native
 > Kotlin/Compose, package `com.bawa.wallet`, app name **Bawa wallet**,
 > 0.11.0 / versionCode 66, self-custodial (create/import, vault, send,
-> swap, history, prices, NFTs, approvals, watch-only), no backend, no
-> embedded keys. It replaced the watch-only starter; starter-era
+> swap, history, prices, NFTs, approvals, watch-only mode),
+> Light/Dark/Night themes, certificate pins enforced, no backend,
+> no embedded keys. It replaced the watch-only starter; starter-era
 > claims below (watch-only, no on-device creation, SDK 35, bundled
 > 95-chain registry copy, 381 tests) are history. Android counts are
 > its own: 29 EVM built-ins + custom networks, the non-EVM set in
@@ -5278,7 +5279,7 @@ Record the full commit ID. Stop if the revision differs or the status command re
 
 As of 2026-11-08, the Android project lives in the unpushed validation draft at `app-android/` in the working copy, not in that pinned Bawa checkout. Do not use the Bawa commit as the Android project's revision.
 
-**OPEN**. Android-project publication: Blocked pending OI-069, awaiting the owner's decision on whether and where to publish the validation draft.
+**CLOSED (OI-069)**. The Android project is in `apps/android` in this repository (full wallet merged 2026-12-24); the starter-era validation-draft publication question is history.
 
 Bawa contains no transaction construction or signing implementation. Keep signing in the built apps, via Trust Wallet Core 4.9.2.
 
@@ -5878,7 +5879,7 @@ No default or unit applies to this table.
 | OI-052 | Web runnable suite is not shipped in any repo. | Doc 2 §H | Builder | OPEN | W3 §H. |
 | OI-053 | Web differential test covers Bitcoin and Ethereum at index 0 only. | Doc 2 §H | Builder | OPEN | W3 §H. |
 | OI-055 | Web external security review: none has been scoped or run. | Doc 2 §I | Maintainers | OPEN | W3 §I; Android row OI-073. |
-| OI-056 | Web recovery rehearsal has not been executed. | Doc 2 §I | Builder | OPEN | W3 §I; Android row OI-072. |
+| OI-056 | Web recovery rehearsal executed 8/8. | Doc 2 §I | Builder | CLOSED (recovery rehearsal 8/8; recorded 2026-12-26) | W3 §I; Android row OI-072. |
 | OI-057 | Web CSP: verify only against the served build (Section J); do not treat a policy example as a deployed-build result. | Doc 2 §I | Builder | OPEN | W3 §I. |
 | OI-058 | Web release gates: no release gate has passed. | Doc 2 §J | Builder | OPEN | W3 §J. |
 | OI-059 | Web scanner names pending maintainer validation (dependency and secret scanning). | Doc 2 §J | Maintainers | OPEN | W3 §J; Android row OI-077. |
@@ -5891,7 +5892,7 @@ No default or unit applies to this table.
 | OI-066 | Android on-device fixture gate ran and PASSED (Phase 1C, emulator AVD p1c. ETH index-0 from the repo test xpub = published fixture 0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7); §I.4 criteria are met. | Doc 3 §I.4, §K | Builder | CLOSED (2026-12-02, fix-audit-3 C-H04. Phase 1C fixture gate PASSED on-device) | W5 OI-03. |
 | OI-067 | Ripple xpubs are bip-utils-derived; Core confirmation pending. TRX address part CLOSED: TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c Core-confirmed 2026-11-08 (V3: getAddressForCoin(tron)). The three xpubs remain pending. | Doc 3 §D, §I.3 | Builder | OPEN (TRX address part CLOSED) | W5 OI-06; W3 §C (Web row OI-043). |
 | OI-068 | Which extended-key prefix Bawa tools emit on testnet4 is unverified against tool output. | Doc 3 §D, §F, §I | Builder | OPEN | W5 OI-08. |
-| OI-069 | No Android project repository exists; no clone command can run. Publication awaits an owner decision. | Doc 3 §K.1 | Maintainers | OPEN | W5 OI-10. |
+| OI-069 | Android project is in `apps/android` (full Bawa Android wallet merged 2026-12-24); clone and build from this repository. | Doc 3 §K.1 | Maintainers | CLOSED (2026-12-24 merge; recorded 2026-12-26) | W5 OI-10. |
 | OI-070 | Draft defect: settings.gradle.kts sets FAIL_ON_PROJECT_REPOS while core/build.gradle.kts declares flatDir { dirs("libs") }. | Doc 3 §C.5, §K | Builder | CLOSED (2026-11-28, Step 4 f9f312b. FlatDir moved to settings.gradle.kts, where FAIL_ON_PROJECT_REPOS permits it; assembleDebug BUILD SUCCESSFUL) | W5 OI-11. |
 | OI-071 | Draft defect: the backup 3-word quiz does not satisfy full ordered 24-word re-entry, and the mnemonic reaches ViewModel state instead of staying inside the vault boundary. | Doc 3 §E.3, §H.4, §J | Builder | OPEN (draft defect) | W5 OI-13. |
 | OI-072 | Recovery rehearsal never executed (Android). | Doc 3 §I.5, §K.6 | Builder | OPEN | W5 OI-15; W3 §I (Web row OI-056). |

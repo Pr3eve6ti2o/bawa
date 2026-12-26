@@ -5,8 +5,8 @@ Load this when touching a price, balance, feed, poll, retry, chart, history load
 ## Current state (2026-12-12, UI-upgrade batches 0-16)
 
 - CEX price streaming is default-on: `VITE_PRICE_FEED_STREAM` unset/empty = `cex`, explicit `off` disables, `cex+pools` opt-in, a typo means off. Binance/Bybit/OKX sockets, ticks batched at most every 100 ms, hidden tab closes sockets after 60 s. Solana public default is PublicNode; pool legs need the public-RPC permission switch and an approved pool; no memecoin leg (Option A, $50k floor stays). REST polling stays the settled truth.
-- Hero shows one chip only: Loading… / Partial / Partial total / Unavailable. Zero with a failed balance is $0.00 with a Partial total chip (no '+' suffix); genuine zero is clean $0.00 with no chip; funded unpriced is No price. Day change is fiat-weighted from fresh quotes only, never 0% for stale holdings.
-- Visible vocabulary: Loading… / Partial / Unavailable / Retry (+ No price). Updating, Refreshing, Retrying, Price expired and Price unavailable are not visible copy; freshness detail is sr-only/title text.
+- Hero shows one chip only: Loading… / Unavailable; there is no Partial chip on Home and background loading is not displayed. A failed balance never produces a false $0.00 total (no '+' suffix); genuine zero is clean $0.00; funded unpriced is No price. Day change is fiat-weighted from fresh quotes only, never 0% for stale holdings.
+- Visible vocabulary: Loading… / Unavailable / Retry (+ No price); no Partial chip. Updating, Refreshing, Retrying, Price expired and Price unavailable are not visible copy; freshness detail is sr-only/title text.
 - Hide zero collapses failed balances to one count line naming the chains. Hide small hides only known fiat under $1. Polling timers skip while the tab is hidden (balances, prices, alerts, swap quote age, payment countdown and auto-poll).
 
 Older rules below that contradict this section are superseded; they stay as the dated record.

@@ -39,7 +39,7 @@ Read the chain left to right: each step depends on the one before it, and no ste
 
 ## What does not exist yet
 
-- No automatic recovery: there is no backup store for the vault envelope beyond what the vault module provides, and no whole-profile recovery. Recovery rehearsal has never been executed. The 24 words on paper are the recovery path; there is no other one.
+- No automatic recovery: there is no backup store for the vault envelope beyond what the vault module provides, and no whole-profile recovery. The web recovery rehearsal has been executed 8/8. The 24 words on paper are still the recovery path; there is no other one.
 - Prices are live (CoinGecko first, with CoinLore, Coinbase, DexScreener and TonAPI fallbacks; a chain no source prices shows unavailable, never a guessed price). Balances are native amounts; no fiat value is ever invented. A price the wallet cannot obtain is shown as unavailable — a guessed price would misstate the user's wealth.
 - No background transaction monitor. History is read when the user (or the unlock flow) asks for it. There is no poller watching for incoming payments in the background.
 

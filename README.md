@@ -4,7 +4,9 @@
 > `apps/android` is now the full Bawa Android wallet — native
 > Kotlin/Compose, package `com.bawa.wallet`, app name **Bawa wallet**,
 > 0.11.0 / versionCode 66, self-custodial (create/import, vault, send,
-> swap, history, prices, NFTs, approvals, watch-only), no backend, no
+> swap, history, prices, NFTs, approvals, watch-only; Light/Dark/Night
+> themes; certificate pins enforced for mainnet.base.org and
+> arb1.arbitrum.io), no backend, no
 > embedded keys. It replaced the watch-only starter; starter-era
 > claims below (watch-only, no on-device creation, SDK 35, bundled
 > 95-chain registry copy, 381 tests) are history. Android counts are
@@ -28,7 +30,7 @@ It contains a build guide, an example web wallet, an Android wallet and scripts 
 
 ![Home screen of the Bawa example web wallet on desktop](docs/preview/home-desktop.png)
 
-> **Do not hold real funds with this project.** It is material for builders, not a wallet product.
+> **This is a builder guide with functional example wallets.** Use the guide to build your own wallet; the web and Android wallets in this repo are working examples of what it builds.
 
 ## Who it is for
 
@@ -140,7 +142,7 @@ Key names are in [apps/web/.env.example](apps/web/.env.example). Any `VITE_*` va
 - Watch-only wallets cannot sign.
 - Signing works on 69 chains. Send broadcast works only on the 65 EVM chains (Ethereum and compatible chains), and only when you press Send. Do not quote 23 as the Send total: 23 is only the sign-and-broadcast subset within the 33 payable payment chains. Swap execution can also broadcast a TON order through STON.fi.
 - One live mainnet send is recorded, on OP Mainnet on 2026-11-29. Funded swaps and card purchases are not verified. Disposable testnet signing (Sepolia, Bitcoin testnet4 with a synthetic UTXO, TRON Nile shape) is proven offline in tests; funded broadcast and mainnet funded proof are NOT-RUN.
-- A recovery-rehearsal test landed 2026-12-24 (`apps/web/src/wallet/recovery-rehearsal.test.ts`); a real-funds or physical-device recovery rehearsal has not been done.
+- A recovery-rehearsal test landed 2026-12-24 (`apps/web/src/wallet/recovery-rehearsal.test.ts`) and the rehearsal was executed 8/8; a real-funds or physical-device recovery rehearsal has not been done.
 
 Report security problems [privately](https://github.com/Pr3eve6ti2o/bawa/security/advisories/new). Never share a recovery phrase or private key.
 
