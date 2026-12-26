@@ -12,6 +12,8 @@
 // is being created or imported, so it cannot lock anyone out of
 // a wallet that already exists, with or without a password.
 
+import { passwordRejectionReason } from './password-strength';
+
 export const MIN_VAULT_PASSWORD_LENGTH = 8;
 
 /** The acknowledgement shown beside the empty-password choice. */
@@ -25,7 +27,8 @@ export type VaultPasswordChoice =
   | { state: 'no-password-acknowledged' }
   | { state: 'no-password-unacknowledged'; error: string }
   | { state: 'too-short'; error: string }
-  | { state: 'mismatch'; error: string };
+  | { state: 'mismatch'; error: string }
+  | { state: 'rejected'; error: string };
 
 /**
  * Decide whether a create/import password pair may proceed.
@@ -52,6 +55,10 @@ export function vaultPasswordChoice(
       state: 'too-short',
       error: `Password must be at least ${MIN_VAULT_PASSWORD_LENGTH} characters, or leave both fields empty.`,
     };
+  }
+  const rejection = passwordRejectionReason(password);
+  if (rejection !== null) {
+    return { state: 'rejected', error: rejection };
   }
   if (password !== confirmPassword) {
     return { state: 'mismatch', error: 'Passwords do not match.' };

@@ -1354,6 +1354,36 @@ Exit checks — complete these seven checks BEFORE signing with any paid provide
 
 Paying does not remove risk: a paid service can reduce dependence on a single device, a household backup or one employee's knowledge; it cannot remove market risk, protocol risk, or the risk of a mistaken approval. A compromised seed still means a new wallet, moving everything, and retiring the old wallet — whatever you paid for.
 
+## Vault and import patterns to build in
+
+These patterns keep a builder's wallet consistent across web and
+Android and make restore behaviour easy to check:
+
+- **Authenticated vault envelope.** Encrypt the phrase with
+  AES-GCM and bind the envelope metadata (version, KDF name, hash,
+  iterations, salt, profile list, password flag and provenance) as
+  additional authenticated data. Keep a KDF whitelist with sensible
+  iteration bounds, and re-encrypt older envelopes into the current
+  version after a successful unlock.
+- **Passphrase handling.** Give the BIP-39 passphrase its own field
+  and keep its spaces exactly as typed. Normalise the passphrase to
+  NFKD before derivation on every platform, show a short note when
+  normalising changes the entered form, and check the preview
+  address together with the user.
+- **Scheme candidates at import.** Word counts overlap between
+  schemes (for example 24-word BIP-39, TON native and Cardano, and
+  25-word Monero). List the candidates a paste could belong to and
+  let the user confirm the scheme, so the choice is always theirs.
+- **Solana paths at import.** Derive and show both the wallet's own
+  Solana path and the Phantom-default path in the import preview,
+  labelled, so the user can recognise their address.
+- **Secret-export gates.** Ask for the vault password again before
+  revealing the phrase or creating backup shares; where no password
+  is set, use a typed confirmation step.
+- **Password setting and unlock pacing.** Refuse common, repeated
+  and sequential passwords when a new password is chosen, and add a
+  growing delay after repeated wrong unlock attempts.
+
 ## 24. Sources
 
 In this section you will find the sources for this chapter.

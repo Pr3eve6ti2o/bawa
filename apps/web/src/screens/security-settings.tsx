@@ -24,7 +24,7 @@ import {
   type StoragePersistenceStatus,
 } from "../wallet/storage-persistence";
 import { ApiKeySection } from "./api-key-section";
-import { passwordStrengthHint } from "../ui/password-strength";
+import { passwordRejectionReason, passwordStrengthHint } from "../ui/password-strength";
 
 // Keep in sync with apps/web/package.json ("version"); a test reads
 // the package version and expects this screen to show it.
@@ -253,6 +253,12 @@ export function SecuritySettingsScreen() {
       setChangeError(
         `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
       );
+      setChangeErrorField("new");
+      return;
+    }
+    const rejection = passwordRejectionReason(newPassword);
+    if (rejection !== null) {
+      setChangeError(rejection);
       setChangeErrorField("new");
       return;
     }

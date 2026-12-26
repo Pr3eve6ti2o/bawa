@@ -1,5 +1,7 @@
 package com.bawa.wallet.ui
 
+import java.text.Normalizer
+
 /**
  * BUGFIX B2 (CORE-025/103): the BIP39 passphrase in plain
  * words — the "extra word". One home for the copy so import,
@@ -53,4 +55,29 @@ object PassphrasePolicy {
      */
     fun confirmOk(passphrase: String, confirm: String): Boolean =
         passphrase.isEmpty() || passphrase == confirm
+
+    /**
+     * A005: BIP-39 seed derivation takes the passphrase in NFKD form,
+     * matching the web wallet and standard restores. New create and
+     * import entries are normalised before they are stored or derived,
+     * so the same extra word opens the same wallet on both apps.
+     * Spaces and case stay exactly as typed.
+     */
+    fun normalizeNfkd(passphrase: String): String =
+        Normalizer.normalize(passphrase, Normalizer.Form.NFKD)
+
+    /** True when normalising changes the entered form. */
+    fun needsNfkdWarning(passphrase: String): Boolean =
+        passphrase.isNotEmpty() && normalizeNfkd(passphrase) != passphrase
+
+    /**
+     * Shown when the entered extra word changes under NFKD, so the
+     * standard form is a choice the user sees, never a silent swap.
+     * A wallet made earlier with the composed form keeps its own
+     * addresses; this line says how to recognise that case.
+     */
+    const val NFKD_LINE: String =
+        "This extra word is used in its standard (NFKD) form, the " +
+            "same form the web wallet uses, so both open the same " +
+            "wallet. Check the address on the next screen is yours."
 }

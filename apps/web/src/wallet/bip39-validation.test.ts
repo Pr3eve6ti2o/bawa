@@ -3,6 +3,8 @@ import {
   BIP39_PBKDF2_ROUNDS,
   bip39SeedHex,
   generateBip39Mnemonic,
+  detectImportSchemes,
+  parseImportPhrase,
   splitMnemonicAndPassphrase,
   validateBip39Mnemonic,
 } from './bip39-validation';
@@ -381,5 +383,34 @@ describe('mnemonic normalisation at import', () => {
     expect(() => splitMnemonicAndPassphrase(japanese)).toThrow(
       'not a valid recovery phrase',
     );
+  });
+});
+
+
+describe('B03 byte-exact passphrase field and B11 scheme detection', () => {
+  const MNEMONIC_24 = `${'abandon '.repeat(23)}art`;
+  it('keeps passphrase spaces exactly as typed', () => {
+    expect(parseImportPhrase(MNEMONIC_24, '  two  spaces ')).toEqual({
+      mnemonic: MNEMONIC_24,
+      passphrase: '  two  spaces ',
+    });
+  });
+  it('exact-count phrase plus separate passphrase is not a trap', () => {
+    expect(parseImportPhrase(MNEMONIC_24, 'extra').passphrase).toBe('extra');
+  });
+  it('24-word paste lists BIP-39, TON and Cardano candidates', () => {
+    const detection = detectImportSchemes(MNEMONIC_24);
+    expect(detection.bip39Valid).toBe(true);
+    expect(detection.candidates).toContain('BIP-39');
+    expect(detection.candidates.join(' ')).toContain('TON');
+    expect(detection.candidates.join(' ')).toContain('Cardano');
+  });
+  it('25 words lists Monero and phrase-plus-passphrase', () => {
+    const detection = detectImportSchemes(MNEMONIC_24 + ' zoo');
+    expect(detection.candidates.join(' ')).toContain('Monero');
+  });
+  it('invalid checksum in wordlist names candidates in the error', () => {
+    const bad = `${'abandon '.repeat(23)}zoo`;
+    expect(() => splitMnemonicAndPassphrase(bad)).toThrow(/TON|Cardano/);
   });
 });

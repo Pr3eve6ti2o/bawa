@@ -105,6 +105,12 @@ class BugfixB2Test {
         assertFalse(PassphrasePolicy.confirmOk("word", "word "))
         assertTrue(PassphrasePolicy.IMPORT_LINE.contains("different wallet"))
         assertTrue(PassphrasePolicy.CREATE_LINE.contains("different"))
+        // A005: composed form normalises to decomposed NFKD, spaces kept.
+        assertTrue(PassphrasePolicy.needsNfkdWarning("caf\u00e9"))
+        assertFalse(PassphrasePolicy.needsNfkdWarning("cafe\u0301"))
+        assertTrue(
+            PassphrasePolicy.normalizeNfkd(" caf\u00e9 ") == " cafe\u0301 ",
+        )
     }
 
     private fun bip39SeedHex(mnemonic: String, passphrase: String): String {

@@ -112,8 +112,13 @@ export function splitMnemonicAndPassphrase(input: string): SplitMnemonic {
     if (validateBip39Mnemonic(candidate)) {
       return { mnemonic: candidate, passphrase: '' };
     }
+    const detection = detectImportSchemes(input);
+    const hint = detection.candidates.length > 0
+      ? ' This could be: ' + detection.candidates.join(', ') +
+        '. If it uses a passphrase, put the passphrase in its own field below and enter the exact phrase here.'
+      : '';
     throw new Error(
-      'That is not a valid recovery phrase. Check every word and try again.',
+      'That is not a valid recovery phrase (BIP-39). Check every word and try again.' + hint,
     );
   }
 
@@ -157,4 +162,83 @@ export function splitMnemonicAndPassphrase(input: string): SplitMnemonic {
   throw new Error(
     'That is not a valid recovery phrase. Check every word and try again.',
   );
+}
+
+/**
+ * B11: which recovery schemes a paste could belong to. Several schemes
+ * share word counts and wordlists, so a paste is never silently
+ * assigned to one: the import screen shows these candidates and the
+ * user confirms BIP-39 before anything is derived or saved.
+ */
+export interface ImportSchemeDetection {
+  wordCount: number;
+  bip39Valid: boolean;
+  candidates: string[];
+}
+
+export function detectImportSchemes(input: string): ImportSchemeDetection {
+  const words = input.trim().split(/\s+/u).filter((w) => w.length > 0)
+    .map((w) => w.toLowerCase());
+  const wordSet = new Set(wordlist);
+  const allInList = words.length > 0 && words.every((w) => wordSet.has(w));
+  const bip39Valid =
+    (MNEMONIC_WORD_COUNTS as readonly number[]).includes(words.length) &&
+    validateBip39Mnemonic(words.join(' '));
+  const candidates: string[] = [];
+  if (bip39Valid) candidates.push('BIP-39');
+  if (allInList && words.length === 24) {
+    candidates.push('TON native (24 words)', 'Cardano (24 words)');
+  }
+  if (allInList && words.length === 15) candidates.push('Cardano (15 words)');
+  if (words.length === 25) {
+    candidates.push('Monero (25 words)', 'BIP-39 phrase plus passphrase');
+  }
+  if (words.length === 13) {
+    candidates.push('Electrum (13 words)', 'Monero legacy (13 words)');
+  }
+  if (allInList && words.length === 12 && !bip39Valid) {
+    candidates.push('Electrum (12 words)');
+  }
+  if (!bip39Valid && allInList &&
+      (MNEMONIC_WORD_COUNTS as readonly number[]).includes(words.length) &&
+      candidates.length === 0) {
+    candidates.push('A non-BIP-39 scheme using the same wordlist');
+  }
+  return { wordCount: words.length, bip39Valid, candidates };
+}
+
+/**
+ * B03: parse the import form. When the separate passphrase field is
+ * used, its value is byte-exact — leading, trailing and repeated
+ * spaces are kept exactly as typed, matching how the passphrase was
+ * set at creation — and the phrase field must hold the exact
+ * recovery phrase on its own. With the field empty, the legacy
+ * single-field split still accepts a pasted extra word.
+ */
+export function parseImportPhrase(
+  phraseInput: string,
+  separatePassphrase: string,
+): SplitMnemonic {
+  if (separatePassphrase.length === 0) {
+    return splitMnemonicAndPassphrase(phraseInput);
+  }
+  const words = phraseInput.trim().split(/\s+/u).filter((w) => w.length > 0);
+  if (!(MNEMONIC_WORD_COUNTS as readonly number[]).includes(words.length)) {
+    throw new Error(
+      'With a passphrase in its own field, enter the exact 12-, 15-, 18-, 21- or 24-word recovery phrase on its own.',
+    );
+  }
+  const candidate = normalizeMnemonic(
+    words.map((w) => w.toLowerCase()).join(' '),
+  );
+  if (!validateBip39Mnemonic(candidate)) {
+    const detection = detectImportSchemes(phraseInput);
+    const hint = detection.candidates.length > 0
+      ? ' This could be: ' + detection.candidates.join(', ') + '.'
+      : '';
+    throw new Error(
+      'That is not a valid recovery phrase (BIP-39). Check every word and try again.' + hint,
+    );
+  }
+  return { mnemonic: candidate, passphrase: separatePassphrase };
 }

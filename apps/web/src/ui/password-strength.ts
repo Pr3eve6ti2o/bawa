@@ -58,3 +58,28 @@ export function passwordStrengthHint(password: string): string | null {
       return 'Strong.';
   }
 }
+
+/**
+ * A009: passwords that are refused when a NEW vault password is set.
+ * Common, repeated and sequential passwords are guessed first, so
+ * they are rejected outright rather than hinted at. Existing vaults
+ * are untouched — this runs only while a password is being chosen.
+ * Returns the refusal reason, or null when the password may be set.
+ */
+export function passwordRejectionReason(password: string): string | null {
+  if (password.length === 0) return null;
+  const lower = password.toLowerCase();
+  if (COMMON.has(lower)) {
+    return 'That password is on every guessing list. Choose a longer, less predictable one.';
+  }
+  if (/^(.)\1+$/.test(password)) {
+    return 'A repeated character is guessed first. Choose a longer, less predictable password.';
+  }
+  if (
+    '0123456789abcdefghijklmnopqrstuvwxyz'.includes(lower) ||
+    '9876543210zyxwvutsrqponmlkjihgfedcba'.includes(lower)
+  ) {
+    return 'A straight sequence is guessed first. Choose a longer, less predictable password.';
+  }
+  return null;
+}

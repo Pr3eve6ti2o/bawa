@@ -29,8 +29,9 @@ describe('vaultPasswordChoice', () => {
     expect(vaultPasswordChoice('1234567', '1234567', false).state).toBe(
       'too-short',
     );
+    // A009: 12345678 is refused as a common password now.
     expect(vaultPasswordChoice('12345678', '12345678', false).state).toBe(
-      'password-set',
+      'rejected',
     );
     // Acknowledging then typing a password is still just a password.
     expect(

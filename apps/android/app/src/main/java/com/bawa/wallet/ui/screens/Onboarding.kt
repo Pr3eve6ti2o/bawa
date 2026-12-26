@@ -782,7 +782,11 @@ fun OnboardingScreen(
                     ExtraWordSection(
                         value = extraWord,
                         onValueChange = { extraWord = it },
-                        line = PassphrasePolicy.IMPORT_LINE,
+                        line = if (PassphrasePolicy.needsNfkdWarning(extraWord)) {
+                            PassphrasePolicy.NFKD_LINE
+                        } else {
+                            PassphrasePolicy.IMPORT_LINE
+                        },
                         confirmValue = null,
                         onConfirmChange = {},
                         error = null,
@@ -852,7 +856,7 @@ fun OnboardingScreen(
                                 com.bawa.wallet.vault.WalletOrigin.IMPORTED
                             },
                             backupDeferred = backupDeferred,
-                            passphrase = if (createPath) "" else extraWord,
+                            passphrase = if (createPath) "" else PassphrasePolicy.normalizeNfkd(extraWord),
                         ) { }
                     },
                     onBack = {

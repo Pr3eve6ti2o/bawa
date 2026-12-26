@@ -186,6 +186,16 @@ async function verifyPassword(
   });
 }
 
+async function enterSharePassword(div: HTMLDivElement): Promise<void> {
+  const password = div.querySelector(
+    '#backup-shares-password',
+  ) as HTMLInputElement | null;
+  expect(password).not.toBeNull();
+  await act(async () => {
+    setInputValue(password!, TEST_PASSWORD);
+  });
+}
+
 function phrasePanel(div: HTMLDivElement): Element {
   const panel = div.querySelector('[role="tabpanel"]');
   expect(panel).not.toBeNull();
@@ -735,6 +745,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       await act(async () => {
         radio!.click();
       });
+      await enterSharePassword(div);
       await act(async () => {
         findButton(div, 'Create shares').click();
       });
@@ -799,6 +810,8 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     );
     const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
     try {
+      await waitForText(div, 'Create shares');
+      await enterSharePassword(div);
       await act(async () => {
         findButton(div, 'Create shares').click();
       });
@@ -813,6 +826,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     vi.mocked(checkBackupShares).mockResolvedValue({ ok: true });
     const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
     try {
+      await waitForText(div, 'Check shares');
       const boxes = [...div.querySelectorAll('textarea')].filter(
         (area) => area.id.startsWith('check-share-'),
       ) as HTMLTextAreaElement[];

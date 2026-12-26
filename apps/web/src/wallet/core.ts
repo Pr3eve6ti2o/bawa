@@ -645,6 +645,48 @@ export async function deriveAddressAt(
 }
 
 
+export interface SolanaImportCandidate {
+  path: string;
+  label: string;
+  address: string;
+  usedByBawa: boolean;
+}
+
+/**
+ * B12: both Solana derivation paths a restored phrase may carry —
+ * Bawa's account-0 path and the Phantom-default path — derived and
+ * shown at import so the user can recognise which address is theirs
+ * instead of seeing only one and concluding the wallet is empty.
+ */
+export async function deriveSolanaImportCandidates(
+  mnemonic: string,
+  passphrase: string,
+): Promise<SolanaImportCandidate[]> {
+  const { core, wallet } = await openWallet(mnemonic, passphrase);
+  try {
+    const coin = coinForChain(core, 'sol');
+    const paths = [
+      { path: "m/44'/501'/0'", label: 'Bawa account 1', usedByBawa: true },
+      { path: "m/44'/501'/0'/0'", label: 'Phantom default', usedByBawa: false },
+    ];
+    return paths.map(({ path, label, usedByBawa }) => {
+      const key = requireWalletCore(wallet.getKey(coin, path), 'derived key');
+      try {
+        const pubkey = key.getPublicKeyEd25519();
+        try {
+          return {
+            path, label, usedByBawa,
+            address: checkedAddress(core, 'sol',
+              core.CoinTypeExt.deriveAddressFromPublicKey(coin, pubkey)),
+          };
+        } finally { pubkey.delete(); }
+      } finally { key.delete(); }
+    });
+  } finally {
+    wallet.delete();
+  }
+}
+
 /**
  * TEMPORARY devnet derivation (owner order 2026-11-22). Same wallet,
  * test networks, account 0 index 0 by default:

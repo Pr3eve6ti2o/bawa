@@ -670,6 +670,16 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
     await act(async () => {
       setInputValue(input!, phrase);
     });
+    // B11: ambiguous word counts list scheme candidates and ask for
+    // an explicit BIP-39 confirmation before restoring.
+    const confirm = div.querySelector<HTMLInputElement>(
+      '#import-bip39-confirmation',
+    );
+    if (confirm !== null && !confirm.checked) {
+      await act(async () => {
+        confirm.click();
+      });
+    }
     await clickButton(div, 'Restore wallet');
   }
 
@@ -851,8 +861,9 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
     const { div, cleanup } = await mountImportScreen();
     try {
       await openPhraseMode(div);
-      // The separate passphrase field is gone: one field takes both forms.
-      expect(div.querySelector('#import-passphrase')).toBeNull();
+      // B03: a separate byte-exact passphrase field is offered in
+      // Advanced; the legacy 25-word single-field form still works.
+      expect(div.querySelector('#import-passphrase')).not.toBeNull();
       await restorePhrase(div, `${VALID_MNEMONIC} TREZOR`);
       await waitFor(div, () =>
         (div.textContent ?? '').includes('Check addresses'),

@@ -20,7 +20,9 @@ import { detectAddressFormat } from '../wallet/address-detection';
 import { useWallet } from '../state/wallet-context';
 import {
   deriveAddresses,
+  deriveSolanaImportCandidates,
   restoreWallet,
+  type SolanaImportCandidate,
   type WalletAddresses,
 } from '../wallet/core';
 import { accountName } from '../wallet/account-names';
@@ -40,7 +42,8 @@ import {
 } from '../wallet/passphrase';
 import {
   IMPORT_PHRASE_HINT,
-  splitMnemonicAndPassphrase,
+  detectImportSchemes,
+  parseImportPhrase,
   validateBip39Mnemonic,
 } from '../wallet/bip39-validation';
 import { chainConfig, profileFor, SUPPORTED_CHAINS } from '../wallet/chains';
@@ -69,7 +72,7 @@ import {
   SegmentedControl,
 } from '../ui/components/patterns';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
-import { passwordStrengthHint } from '../ui/password-strength';
+import { passwordRejectionReason, passwordStrengthHint } from '../ui/password-strength';
 import {
   MIN_VAULT_PASSWORD_LENGTH,
   NO_PASSWORD_ACKNOWLEDGEMENT,
@@ -405,6 +408,13 @@ export function ImportWalletScreen() {
   // phrase, if any — from the split, never typed separately. It is never
   // stored; it shapes the previewed addresses below.
   const [splitPassphrase, setSplitPassphrase] = useState('');
+  // B03: separate byte-exact passphrase field; spaces are significant.
+  const [passphraseField, setPassphraseField] = useState('');
+  // B11: scheme candidates for the current paste + explicit BIP-39 confirm.
+  const [schemeCandidates, setSchemeCandidates] = useState<string[]>([]);
+  const [bip39Confirmed, setBip39Confirmed] = useState(false);
+  // B12: both Solana paths, shown in the preview.
+  const [solanaCandidates, setSolanaCandidates] = useState<SolanaImportCandidate[]>([]);
   const [isRestoring, setIsRestoring] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   // Q3 (DECISIONS §61 follow-up): the restore path creates a vault
@@ -430,6 +440,7 @@ export function ImportWalletScreen() {
   // Clear the phrase when the screen unmounts.
   useEffect(() => () => {
     setPhrase('');
+    setPassphraseField('');
     setSplitPassphrase('');
     setNormalizedMnemonic(null);
   }, []);
@@ -450,10 +461,22 @@ export function ImportWalletScreen() {
     // where the rest is the BIP-39 passphrase (the 25-word form).
     // The input is cleared immediately: a rejected phrase must not linger.
     const pasted = phrase;
+    const separatePassphrase = passphraseField;
+    const detection = detectImportSchemes(pasted);
+    setSchemeCandidates(detection.candidates);
+    if (detection.candidates.length > 1 && !bip39Confirmed) {
+      setPhraseError(
+        'This phrase could belong to more than one scheme: ' +
+          detection.candidates.join(', ') +
+          '. Tick the BIP-39 confirmation below if it is a BIP-39 phrase, so the choice is yours and never guessed.',
+      );
+      return;
+    }
     setPhrase('');
+    setPassphraseField('');
     let split: { mnemonic: string; passphrase: string };
     try {
-      split = splitMnemonicAndPassphrase(pasted);
+      split = parseImportPhrase(pasted, separatePassphrase);
     } catch (cause) {
       setPhraseError(cause instanceof Error ? cause.message : IMPORT_PHRASE_HINT);
       return;
@@ -462,6 +485,9 @@ export function ImportWalletScreen() {
     try {
       const restored = await restoreWallet(split.mnemonic);
       const addresses = await deriveAddresses(restored, split.passphrase);
+      setSolanaCandidates(
+        await deriveSolanaImportCandidates(restored, split.passphrase),
+      );
       setNormalizedMnemonic(restored);
       setSplitPassphrase(split.passphrase);
       setDerived(addresses);
@@ -633,6 +659,11 @@ export function ImportWalletScreen() {
     setPkDraft('');
     if (!pkAcknowledged) {
       setPkError('Read the warnings and tick the acknowledgement first.');
+      return;
+    }
+    const pkRejection = passwordRejectionReason(pkPassword);
+    if (pkRejection !== null) {
+      setPkError(pkRejection);
       return;
     }
     if (pkPassword.length < MIN_VAULT_PASSWORD_LENGTH) {
@@ -966,6 +997,8 @@ export function ImportWalletScreen() {
                     onChange={(event) => {
                       setPhrase(event.target.value);
                       setPhraseError(null);
+                      setBip39Confirmed(false);
+                      setSchemeCandidates([]);
                     }}
                     onPaste={(event) => {
                       const pasted = event.clipboardData.getData('text');
@@ -1032,13 +1065,64 @@ export function ImportWalletScreen() {
                     </p>
                   )}
                   <Disclosure title="Advanced">
-                    <p className="text-sm leading-5 text-muted-foreground">
-                      BIP-39 passphrase (25th word): paste all 25 above.
-                      Never stored; a different passphrase = a different
-                      wallet (Cardano unchanged).{' '}
-                      {PASSPHRASE_NFKD_MIGRATION_WARNING}
-                    </p>
+                    <div className="space-y-3">
+                      <p className="text-sm leading-5 text-muted-foreground">
+                        BIP-39 passphrase: use its own field so spaces
+                        are kept exactly as set. Never stored; a
+                        different passphrase = a different wallet
+                        (Cardano unchanged).{' '}
+                        {PASSPHRASE_NFKD_MIGRATION_WARNING}
+                      </p>
+                      <div className="space-y-2" data-print-hide>
+                        <Label htmlFor="import-passphrase">
+                          Passphrase (only if this wallet uses one)
+                        </Label>
+                        <Input
+                          id="import-passphrase"
+                          type="password"
+                          value={passphraseField}
+                          onChange={(event) => {
+                            setPassphraseField(event.target.value);
+                            setPhraseError(null);
+                          }}
+                          autoComplete="off"
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          placeholder="Exact passphrase, spaces included"
+                        />
+                      </div>
+                    </div>
                   </Disclosure>
+                  {(schemeCandidates.length > 1 ||
+                    detectImportSchemes(phrase).candidates.length > 1) && (
+                    <div className="space-y-2">
+                      <p className="text-sm leading-5">
+                        This phrase could belong to:{' '}
+                        {(schemeCandidates.length > 1
+                          ? schemeCandidates
+                          : detectImportSchemes(phrase).candidates
+                        ).join(', ')}
+                        . Bawa restores
+                        BIP-39 phrases.
+                      </p>
+                      <label className="flex min-h-11 items-start gap-3 text-sm">
+                        <input
+                          id="import-bip39-confirmation"
+                          type="checkbox"
+                          className="mt-1 h-5 w-5 shrink-0"
+                          checked={bip39Confirmed}
+                          onChange={(event) =>
+                            setBip39Confirmed(event.target.checked)
+                          }
+                        />
+                        <span>
+                          This is a BIP-39 recovery phrase — restore it
+                          as BIP-39.
+                        </span>
+                      </label>
+                    </div>
+                  )}
                 </div>
                 <p className="bawa-print-only text-base">
                   Recovery phrase hidden in print.
@@ -1247,6 +1331,28 @@ export function ImportWalletScreen() {
               </Alert>
             )}
             <DerivedAddressesList derived={derived} copyable />
+            {solanaCandidates.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-sm font-medium">
+                  Solana addresses for this phrase
+                </h3>
+                <ul className="space-y-2">
+                  {solanaCandidates.map((candidate) => (
+                    <li key={candidate.path} className="rounded-lg border p-3">
+                      <p className="text-sm font-medium">
+                        {candidate.label} ({candidate.path})
+                        {candidate.usedByBawa
+                          ? ' — the address Bawa shows for account 1'
+                          : ' — shown so you can recognise it; add it as watch-only to follow it here'}
+                      </p>
+                      <p className="break-all font-mono text-xs">
+                        {candidate.address}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
              <Button
                type="button"
                variant="secondary"
