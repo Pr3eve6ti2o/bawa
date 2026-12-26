@@ -66,6 +66,8 @@ object DappSigning {
 data class DappRisk(val title: String, val detail: String, val requiresAck: Boolean)
 
 object DappRiskPolicy {
+    /** Canonical Permit2 verifying contract (same on every EVM chain). */
+    const val PERMIT2_CANONICAL = "0x000000000022D473030F116dDEE9F6B43aC78BA3"
     private val UINT256_MAX = BigInteger.ONE.shiftLeft(256) - BigInteger.ONE
     private val UINT160_MAX = BigInteger.ONE.shiftLeft(160) - BigInteger.ONE
 
@@ -244,8 +246,17 @@ object DappRiskPolicy {
      *  (bounded; values truncated, never hidden entirely). */
     fun typedDataLines(typed: Eip712.TypedData, maxLines: Int = 24): List<Pair<String, String>> {
         val lines = mutableListOf<Pair<String, String>>()
+        var truncated = false
         fun walk(prefix: String, element: kotlinx.serialization.json.JsonElement, depth: Int) {
-            if (lines.size >= maxLines || depth > 4) return
+            if (lines.size >= maxLines) {
+                truncated = true
+                return
+            }
+            if (depth > 4) {
+                // B19: depth truncation is shown, never silent.
+                lines += prefix to "(nested value — not shown in full)"
+                return
+            }
             when (element) {
                 is JsonObject -> for ((key, value) in element) {
                     walk(if (prefix.isEmpty()) key else "$prefix.$key", value, depth + 1)
@@ -253,12 +264,24 @@ object DappRiskPolicy {
                 is JsonArray -> element.forEachIndexed { index, value ->
                     walk("$prefix[$index]", value, depth + 1)
                 }
-                is JsonPrimitive -> lines += prefix to
-                    element.contentOrNull.orEmpty().take(120)
+                is JsonPrimitive -> {
+                    val text = element.contentOrNull.orEmpty()
+                    lines += prefix to if (text.length > 120) {
+                        // B19: value truncation is marked with
+                        // the full length, never silent.
+                        text.take(120) + "… (" + text.length + " characters in full)"
+                    } else {
+                        text
+                    }
+                }
                 else -> lines += prefix to "—"
             }
         }
         walk("", typed.message, 0)
+        if (truncated) {
+            lines += "…" to "More fields exist than are shown here. " +
+                "Only sign if you understand the full request."
+        }
         return lines
     }
 
@@ -270,6 +293,26 @@ object DappRiskPolicy {
     private fun uintWord(data: ByteArray, index: Int): BigInteger {
         val start = 4 + index * 32
         return BigInteger(1, data.copyOfRange(start, start + 32))
+    }
+
+    /**
+     * B18 (EIP-7702): risk for an account whose code is a
+     * delegation designator (0xef0100 + delegate), or null
+     * for ordinary code. Callers read eth_getCode for the
+     * sender/recipient and surface this before signing.
+     */
+    fun delegationRisk(codeHex: String?): DappRisk? {
+        if (codeHex == null) return null
+        val code = codeHex.removePrefix("0x").lowercase()
+        if (code.length != 46 || !code.startsWith("ef0100")) return null
+        val delegate = "0x" + code.substring(6)
+        return DappRisk(
+            "Delegated account (EIP-7702)",
+            "This account delegates to contract code at " +
+                short(delegate) + ". Signatures for it carry " +
+                "delegate-code risk.",
+            requiresAck = true,
+        )
     }
 
     fun short(address: String): String =

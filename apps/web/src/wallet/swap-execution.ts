@@ -67,12 +67,27 @@ export interface SwapExecutionExpectation {
   toAmountMinBaseUnits?: string;
   /** Reviewed recipient (calldata presence re-check, EVM only). */
   recipient?: string;
+  /**
+   * A037: the reviewed maximum network fee (gasPrice x
+   * gasLimit, wei). A fresh transaction whose maximum fee
+   * exceeds the reviewed maximum is refused, so a re-quote
+   * cannot quietly sign at a higher fee than was reviewed.
+   */
+  maxFeeBaseUnits?: string;
 }
 
 /** Smallest gas limit a swap transaction may carry (a plain transfer). */
 export const SWAP_MIN_GAS_LIMIT = 21_000n;
 /** Largest gas limit a swap transaction may carry (above any real swap). */
 export const SWAP_MAX_GAS_LIMIT = 10_000_000n;
+/**
+ * A037: largest gas price a provider swap transaction may
+ * carry (1,000 gwei). Above every sustained mainnet/L2 fee
+ * market; a provider figure past it is a defect or an
+ * attack, never a fee to sign. The reviewed-maximum compare
+ * (maxFeeBaseUnits) is the tighter, per-swap bound.
+ */
+export const SWAP_MAX_GAS_PRICE_WEI = 1_000_000_000_000n;
 
 function isEvmAddress(value: unknown): value is string {
   return typeof value === 'string' && /^0x[0-9a-fA-F]{40}$/.test(value);
@@ -117,6 +132,20 @@ export function normalizeSwapExecution(
   expected?: SwapExecutionExpectation,
 ): ExecutableSwapTx | null {
   if (!isRecord(request)) return null;
+  // B18 (EIP-7702): a type-4 transaction or an authorisation
+  // list delegates the account to contract code with one
+  // signature. Swap execution never builds one, and a
+  // provider request carrying either is refused whole.
+  const authList = ownValue(request, 'authorizationList');
+  const txType = ownValue(request, 'type');
+  if (
+    (Array.isArray(authList) && authList.length > 0) ||
+    txType === 4 ||
+    txType === '0x4' ||
+    txType === 'eip7702'
+  ) {
+    return null;
+  }
   const to = ownValue(request, 'to');
   const data = ownValue(request, 'data');
   if (!isEvmAddress(to) || !isHexData(data)) return null;
@@ -188,6 +217,23 @@ export function normalizeSwapExecution(
     return null;
   }
   const gasPrice = asDecimalString(ownValue(request, 'gasPriceBaseUnits'));
+  if (gasPrice !== null) {
+    let gasPriceBig: bigint;
+    try {
+      gasPriceBig = BigInt(gasPrice);
+    } catch {
+      return null;
+    }
+    if (gasPriceBig <= 0n || gasPriceBig > SWAP_MAX_GAS_PRICE_WEI) {
+      return null;
+    }
+    if (expected?.maxFeeBaseUnits !== undefined) {
+      if (!/^\d+$/.test(expected.maxFeeBaseUnits)) return null;
+      if (gasPriceBig * gasLimitBig > BigInt(expected.maxFeeBaseUnits)) {
+        return null;
+      }
+    }
+  }
   return {
     to,
     valueBaseUnits: value,
@@ -400,4 +446,93 @@ export async function waitForSwapConfirmation(
     }
   }
   return 'unknown';
+}
+
+export type SwapSimulationResult =
+  | { status: 'ok' }
+  | { status: 'reverted'; reason: string }
+  | { status: 'unavailable'; reason: string };
+
+interface SwapSimulationDeps {
+  /** Injectable RPC client (tests); otherwise the chain's client. */
+  evmClient?: ReturnType<typeof evmClientForChain>;
+}
+
+/**
+ * A038: simulate the exact swap (or approval) transaction
+ * with eth_call before signing. A revert means the chain
+ * would refuse it — signing would only burn gas — so the
+ * caller refuses and asks for a fresh quote. An RPC that
+ * cannot answer is `unavailable`, never a silent pass: the
+ * caller treats it the same way, because a simulation that
+ * did not run proves nothing. eth_call does not check gas
+ * payment; it checks execution, which is the part the
+ * provider calldata controls.
+ */
+export async function simulateSwapTransaction(
+  input: {
+    chain: ChainId;
+    from: string;
+    to: string;
+    valueBaseUnits: string;
+    data: string;
+  },
+  deps: SwapSimulationDeps = {},
+): Promise<SwapSimulationResult> {
+  if (
+    !isEvmAddress(input.from) ||
+    !isEvmAddress(input.to) ||
+    !isHexData(input.data) ||
+    !/^\d+$/.test(input.valueBaseUnits)
+  ) {
+    return {
+      status: 'unavailable',
+      reason: 'The swap could not be simulated before signing.',
+    };
+  }
+  const client = deps.evmClient ?? evmClientForChain(input.chain);
+  try {
+    await client.request({
+      method: 'eth_call',
+      params: [
+        {
+          from: input.from,
+          to: input.to,
+          value: `0x${BigInt(input.valueBaseUnits).toString(16)}`,
+          data: input.data,
+        },
+        'latest',
+      ],
+    });
+    return { status: 'ok' };
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : String(error);
+    if (/revert|execution reverted|insufficient/i.test(message)) {
+      return {
+        status: 'reverted',
+        reason:
+          'Simulation shows this swap would fail on-chain, so it was not signed. Fetch a fresh quote and review again.',
+      };
+    }
+    return {
+      status: 'unavailable',
+      reason:
+        'The swap could not be simulated before signing, so it was not signed. Check your connection and try again.',
+    };
+  }
+}
+
+/**
+ * B18 (EIP-7702): true when an account's code is a 7702
+ * delegation designator (0xef0100 + delegate address). A
+ * delegated account's signatures carry delegate-code risk
+ * the review must surface; callers check the sender (and
+ * recipient) code with eth_getCode and warn on a match.
+ */
+export function isEip7702DelegationCode(code: unknown): boolean {
+  return (
+    typeof code === 'string' &&
+    /^0xef0100[0-9a-fA-F]{40}$/.test(code)
+  );
 }

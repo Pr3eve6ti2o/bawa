@@ -47,6 +47,8 @@ const BASE_URL = 'https://mempool.space/api';
 // (mempool-only), so the fee read shape-falls-back per endpoint.
 const FALLBACK_URL = 'https://blockstream.info/api';
 const DECIMALS = 8;
+/** A037: a reported BTC fee rate above this is refused, never signed at. */
+const MAX_BTC_SAT_PER_VBYTE = 2_000;
 /** How long a failed identity check is re-served without re-probing
     (S10, polish lane F1 — see requireNetwork below). */
 const IDENTITY_FAILURE_CACHE_MS = 60_000;
@@ -231,7 +233,11 @@ export function createBtcAdapter(
       // 1A-F46: clamp to at least 1 sat/vB like the Esplora fallback
       // below — a zero/negative rate would show a zero fee.
       if (typeof fastest === 'number' && Number.isFinite(fastest)) {
-        return Math.max(1, Math.trunc(fastest));
+        const rate = Math.max(1, Math.trunc(fastest));
+        if (rate > MAX_BTC_SAT_PER_VBYTE) {
+          throw new Error('Invalid response: fee rate above ceiling');
+        }
+        return rate;
       }
     } catch (error: unknown) {
       if (messageOf(error) !== 'HTTP 404') throw error;
@@ -239,7 +245,11 @@ export function createBtcAdapter(
     const raw = await transport.request(`${base}/fee-estimates`);
     const one = isRecord(raw) ? raw['1'] : undefined;
     if (typeof one === 'number' && Number.isFinite(one)) {
-      return Math.max(1, Math.ceil(one));
+      const rate = Math.max(1, Math.ceil(one));
+      if (rate > MAX_BTC_SAT_PER_VBYTE) {
+        throw new Error('Invalid response: fee rate above ceiling');
+      }
+      return rate;
     }
     throw new Error('Invalid response: expected a fee rate');
   };
@@ -257,10 +267,11 @@ export function createBtcAdapter(
   const readFeeTiersFor = async (
     base: string,
   ): Promise<{ fast: number; standard: number; slow: number }> => {
-    const rate = (value: unknown): number | null =>
-      typeof value === 'number' && Number.isFinite(value)
-        ? Math.max(1, Math.ceil(value))
-        : null;
+    const rate = (value: unknown): number | null => {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+      const rounded = Math.max(1, Math.ceil(value));
+      return rounded > MAX_BTC_SAT_PER_VBYTE ? null : rounded;
+    };
     try {
       const raw = await transport.request(`${base}/v1/fees/recommended`);
       if (isRecord(raw)) {

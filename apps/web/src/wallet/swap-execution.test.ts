@@ -270,3 +270,96 @@ describe('unbounded execution fields (iter49)', () => {
     expect(allowanceCovers('100', '9'.repeat(1_001))).toBe(false);
   });
 });
+
+describe('A037/B18/A038 fee cap, 7702 refusal, simulation', () => {
+  const request = {
+    to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+    valueBaseUnits: '0',
+    data: '0x736eac0b0000000000000000000000000000000000000000000000000000000000000001',
+    gasLimitBaseUnits: '200000',
+    gasPriceBaseUnits: '100000000000',
+    chainId: 1,
+    from: OWNER,
+  };
+
+  it('refuses a provider gas price above the cap (50000 gwei shape)', () => {
+    expect(
+      normalizeSwapExecution({
+        ...request,
+        gasPriceBaseUnits: '50000000000000',
+      }),
+    ).toBeNull();
+    expect(normalizeSwapExecution(request)).not.toBeNull();
+  });
+
+  it('refuses a fresh max fee above the reviewed maximum', () => {
+    const reviewedMax = (100000000000n * 200000n).toString();
+    expect(
+      normalizeSwapExecution(request, { maxFeeBaseUnits: reviewedMax }),
+    ).not.toBeNull();
+    expect(
+      normalizeSwapExecution(
+        { ...request, gasPriceBaseUnits: '200000000000' },
+        { maxFeeBaseUnits: reviewedMax },
+      ),
+    ).toBeNull();
+  });
+
+  it('refuses type-4 / authorisation-list provider requests', () => {
+    expect(
+      normalizeSwapExecution({ ...request, type: 4 } as never),
+    ).toBeNull();
+    expect(
+      normalizeSwapExecution({
+        ...request,
+        authorizationList: [{ address: OWNER }],
+      } as never),
+    ).toBeNull();
+  });
+
+  it('detects EIP-7702 delegation code', async () => {
+    const { isEip7702DelegationCode } = await import('./swap-execution');
+    expect(
+      isEip7702DelegationCode(
+        '0xef0100742d35cc6634c0532925a3b844bc454e4438f44e',
+      ),
+    ).toBe(true);
+    expect(isEip7702DelegationCode('0x')).toBe(false);
+    expect(isEip7702DelegationCode('0x60806040')).toBe(false);
+  });
+
+  it('simulation: ok, reverted and unavailable are distinct', async () => {
+    const { simulateSwapTransaction } = await import('./swap-execution');
+    const input = {
+      chain: 'eth' as const,
+      from: OWNER,
+      to: request.to,
+      valueBaseUnits: '0',
+      data: request.data,
+    };
+    const okClient = {
+      request: async () => '0x',
+    } as never;
+    expect(
+      (await simulateSwapTransaction(input, { evmClient: okClient })).status,
+    ).toBe('ok');
+    const revertClient = {
+      request: async () => {
+        throw new Error('execution reverted: STF');
+      },
+    } as never;
+    expect(
+      (await simulateSwapTransaction(input, { evmClient: revertClient }))
+        .status,
+    ).toBe('reverted');
+    const downClient = {
+      request: async () => {
+        throw new Error('fetch failed');
+      },
+    } as never;
+    expect(
+      (await simulateSwapTransaction(input, { evmClient: downClient }))
+        .status,
+    ).toBe('unavailable');
+  });
+});

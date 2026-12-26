@@ -79,6 +79,11 @@ vi.mock('../wallet/swap-execution', async (importOriginal) => {
       status: 'ok' as const,
       allowanceBaseUnits: '0',
     })),
+    // A038: simulation passes in screen tests; the real
+    // eth_call behaviour is pinned in swap-execution.test.ts.
+    simulateSwapTransaction: vi.fn(async () => ({
+      status: 'ok' as const,
+    })),
   };
 });
 
@@ -413,7 +418,7 @@ function stubGasZipFetch(): void {
         headers: { 'content-type': 'application/json' },
       });
     }
-    return new Response(JSON.stringify(LIFI_OK_FIXTURE), {
+    return new Response(JSON.stringify(withLifiAction(LIFI_OK_FIXTURE, target)), {
       status: 200,
       headers: { 'content-type': 'application/json' },
     });
@@ -444,7 +449,7 @@ function stubGasZipFetchFresh(): void {
         headers: { 'content-type': 'application/json' },
       });
     }
-    return new Response(JSON.stringify(LIFI_OK_FIXTURE), {
+    return new Response(JSON.stringify(withLifiAction(LIFI_OK_FIXTURE, target)), {
       status: 200,
       headers: { 'content-type': 'application/json' },
     });
@@ -515,11 +520,59 @@ function setPrices(): void {
   } as unknown as ReturnType<typeof usePrices>);
 }
 
+
+// A031: the real LI.FI response echoes the request identity
+// in its action block, and the quote parser now binds it.
+// The fixture predates that field, so the stubs synthesise
+// the echo from the request URL, exactly as the provider
+// does, plus the approval spender for token sources.
+function withLifiAction(body: unknown, url: string): unknown {
+  if (typeof body !== 'object' || body === null) return body;
+  const record = body as Record<string, unknown>;
+  if (!('estimate' in record) || 'action' in record) return body;
+  let params: URLSearchParams;
+  try {
+    params = new URL(url).searchParams;
+  } catch {
+    return body;
+  }
+  const fromChain = Number(params.get('fromChain'));
+  const toChain = Number(params.get('toChain'));
+  if (!Number.isFinite(fromChain) || !Number.isFinite(toChain)) return body;
+  const estimate = record.estimate as Record<string, unknown>;
+  const txRequest = record.transactionRequest as
+    | Record<string, unknown>
+    | undefined;
+  return {
+    ...record,
+    action: {
+      fromToken: {
+        address: params.get('fromToken'),
+        chainId: fromChain,
+        symbol: 'FROM',
+        decimals: 18,
+      },
+      toToken: {
+        address: params.get('toToken'),
+        chainId: toChain,
+        symbol: 'TO',
+        decimals: 6,
+      },
+      fromAmount: params.get('fromAmount'),
+      toAddress: params.get('toAddress'),
+    },
+    estimate: {
+      ...estimate,
+      approvalAddress: estimate.approvalAddress ?? txRequest?.to,
+    },
+  };
+}
+
 function stubFetch(body: unknown, status = 200): string[] {
   const seen: string[] = [];
   const fn = (async (url: unknown) => {
     seen.push(String(url));
-    return new Response(JSON.stringify(body), {
+    return new Response(JSON.stringify(withLifiAction(body, String(url))), {
       status,
       headers: { 'content-type': 'application/json' },
     });
@@ -1276,7 +1329,7 @@ describe('SwapScreen', () => {
     const seen: string[] = [];
     const fn = (async (url: unknown) => {
       seen.push(String(url));
-      return new Response(JSON.stringify(LIFI_OK_FIXTURE), {
+      return new Response(JSON.stringify(withLifiAction(LIFI_OK_FIXTURE, String(url))), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       });
@@ -2316,7 +2369,7 @@ describe('SwapScreen', () => {
     const fn = (async (url: unknown) => {
       const target = String(url);
       if (target.includes('li.quest')) return lifiPromise;
-      return new Response(JSON.stringify(LIFI_OK_FIXTURE), {
+      return new Response(JSON.stringify(withLifiAction(LIFI_OK_FIXTURE, String(url))), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       });
@@ -2929,6 +2982,12 @@ describe('SwapScreen one page (Batch C)', () => {
       transactionRequest: {
         ...LIFI_OK_FIXTURE.transactionRequest,
         value: '0x0',
+        // A031: calldata carries the reviewed source amount
+        // (10 USDC = 10000000 base units) and the minimum.
+        data: LIFI_OK_FIXTURE.transactionRequest.data.replace(
+          '16345785d8a0000'.padStart(64, '0'),
+          (10000000).toString(16).padStart(64, '0'),
+        ),
       },
     });
     const mounted = await mountScreen();

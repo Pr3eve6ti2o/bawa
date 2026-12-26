@@ -43,6 +43,26 @@ data class FeeQuote(
 object FeeOracle {
 
     /**
+     * A037: hard fee ceiling (1,000 gwei). An RPC reporting
+     * above it is clamped, never amplified into a tier the
+     * user signs at; the review shows the capped figure.
+     */
+    val MAX_FEE_PER_GAS_WEI: BigInteger =
+        BigInteger.valueOf(1_000_000_000_000L)
+
+    private fun capped(quote: FeeQuote): FeeQuote {
+        val maxFee = minOf(quote.maxFeePerGas, MAX_FEE_PER_GAS_WEI)
+        val priority = minOf(quote.maxPriorityFeePerGas, maxFee)
+        return if (maxFee == quote.maxFeePerGas &&
+            priority == quote.maxPriorityFeePerGas
+        ) {
+            quote
+        } else {
+            quote.copy(maxPriorityFeePerGas = priority, maxFeePerGas = maxFee)
+        }
+    }
+
+    /**
      * BUGFIX B2 (CORE-379): the last quote read per chain +
      * tier, so the send FORM can show a labelled draft
      * estimate before anything is prepared. Only quotes this
@@ -75,8 +95,9 @@ object FeeOracle {
             val gasPrice = rpc.gasPrice()
             FeeQuote(gasPrice, gasPrice, gasPrice)
         }
-        recordQuote(rpc.chain.chainId, tier, quote)
-        return quote
+        val bounded = capped(quote)
+        recordQuote(rpc.chain.chainId, tier, bounded)
+        return bounded
     }
 
     /**
@@ -104,10 +125,11 @@ object FeeOracle {
                 FeeQuote(gasPrice, gasPrice, gasPrice)
             }
         }
-        result.forEach { (tier, quote) ->
+        val bounded = result.mapValues { (_, quote) -> capped(quote) }
+        bounded.forEach { (tier, quote) ->
             recordQuote(rpc.chain.chainId, tier, quote)
         }
-        return result
+        return bounded
     }
 
     /**
@@ -184,10 +206,12 @@ object FeeOracle {
         }
         val multiplierTimes2 = when (tier) { FeeTier.SLOW -> 3L; FeeTier.NORMAL -> 4L; FeeTier.FAST -> 5L }
         val maxFee = baseFee * BigInteger.valueOf(multiplierTimes2) / BigInteger.valueOf(2L) + priority
-        return FeeQuote(
-            maxPriorityFeePerGas = priority,
-            maxFeePerGas = maxFee,
-            baseFeePerGas = baseFee,
+        return capped(
+            FeeQuote(
+                maxPriorityFeePerGas = priority,
+                maxFeePerGas = maxFee,
+                baseFeePerGas = baseFee,
+            ),
         )
     }
 

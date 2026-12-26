@@ -1,4 +1,9 @@
 import { createHash } from 'node:crypto';
+// B15: prevout verification is pinned in btc-prevout.test.ts;
+// here it passes so the fee-planning cases stay focused.
+vi.mock('./btc-prevout', () => ({
+  verifyBtcPrevouts: vi.fn(async () => ({ status: 'ok' as const })),
+}));
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   bytesToHex,
@@ -1836,7 +1841,7 @@ describe('simulateSend BTC', () => {
   // returned total must be amount + re-planned fee, not the stale
   // preview total. (The type does not expose totalBaseUnits, but
   // the runtime object carries it.)
-  it('recomputes the total from the re-planned fee, not the preview fee', async () => {
+  it('A037: refuses when the re-planned fee materially exceeds the preview fee', async () => {
     let estimateCalls = 0;
     const changingFee: ChainAdapter = {
       ...simStub('btc', '100000', fee, inputs),
@@ -1863,15 +1868,14 @@ describe('simulateSend BTC', () => {
     };
     registerAdapter(changingFee);
 
+    // A037: a doubled fee is a material rise — the send is
+    // refused for a fresh review instead of signing at the
+    // higher figure the user never saw.
     const result = await simulateSend('btc', from, to, '0.0005');
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.feeBaseUnits).toBe('2820');
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.reason).toContain('fee rose since review');
     }
-    const totalBaseUnits = (
-      result as unknown as { totalBaseUnits?: string }
-    ).totalBaseUnits;
-    expect(totalBaseUnits).toBe('52820');
   });
 
   it('returns fee-unavailable when getTxInputs is unavailable', async () => {

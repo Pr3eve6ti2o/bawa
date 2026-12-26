@@ -861,7 +861,15 @@ class DappSession(
         val account = requireConnectedAccount(origin, claimed)
         val typed = Eip712.parse(obj)
         val domainChain = Eip712.domainChainId(typed)
-        if (domainChain != null && domainChain != _state.value.chainId) {
+        // B19: typed data with no domain chainId is replayable
+        // across networks; it is blocked, not ack-warned.
+        if (domainChain == null) {
+            val reason = "This typed data does not name a network, so the " +
+                "signature could be replayed on other networks. It was blocked."
+            notice(reason)
+            throw DappError(4901, reason)
+        }
+        if (domainChain != _state.value.chainId) {
             val reason = "This typed data is for a different network " +
                 "(chain $domainChain) than the connected one. It was blocked."
             notice(reason)

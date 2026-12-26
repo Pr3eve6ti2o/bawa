@@ -17,7 +17,7 @@ const GOOD = `0x736eac0b${word(RECIPIENT)}${word(BigInt(FROM_AMOUNT))}`;
 describe('isBoundSwapCalldata', () => {
   it('accepts a selector plus argument words bound to amount and recipient', () => {
     expect(
-      isBoundSwapCalldata(GOOD, {
+      isBoundSwapCalldata(`${GOOD}${word(BigInt(TO_MIN))}`, {
         fromAmountBaseUnits: FROM_AMOUNT,
         toAmountMinBaseUnits: TO_MIN,
         recipient: RECIPIENT,
@@ -26,15 +26,44 @@ describe('isBoundSwapCalldata', () => {
     expect(swapCalldataWords(GOOD)).toHaveLength(2);
   });
 
-  it('accepts the minimum-out word when the source amount is absent', () => {
-    const data = `0x736eac0b${word(RECIPIENT)}${word(BigInt(TO_MIN))}`;
+  it('A031: refuses when only one of source/minimum words is present', () => {
+    const minOnly = `0x736eac0b${word(RECIPIENT)}${word(BigInt(TO_MIN))}`;
     expect(
-      isBoundSwapCalldata(data, {
+      isBoundSwapCalldata(minOnly, {
+        fromAmountBaseUnits: FROM_AMOUNT,
+        toAmountMinBaseUnits: TO_MIN,
+        recipient: RECIPIENT,
+      }),
+    ).toBe(false);
+    const fromOnly = `0x736eac0b${word(RECIPIENT)}${word(BigInt(FROM_AMOUNT))}`;
+    expect(
+      isBoundSwapCalldata(fromOnly, {
+        fromAmountBaseUnits: FROM_AMOUNT,
+        toAmountMinBaseUnits: TO_MIN,
+        recipient: RECIPIENT,
+      }),
+    ).toBe(false);
+    const both = `0x736eac0b${word(RECIPIENT)}${word(BigInt(FROM_AMOUNT))}${word(BigInt(TO_MIN))}`;
+    expect(
+      isBoundSwapCalldata(both, {
         fromAmountBaseUnits: FROM_AMOUNT,
         toAmountMinBaseUnits: TO_MIN,
         recipient: RECIPIENT,
       }),
     ).toBe(true);
+  });
+
+  it('A031: refuses setApprovalForAll / safeTransferFrom / Permit2 selectors, nested too', () => {
+    for (const selector of ['a22cb465', '42842e0e', 'b88d4fde', '87517c45']) {
+      const data = `0x736eac0b${word(RECIPIENT)}${word(BigInt(FROM_AMOUNT))}${selector}${word(RECIPIENT)}`;
+      expect(
+        isBoundSwapCalldata(data, {
+          fromAmountBaseUnits: FROM_AMOUNT,
+          recipient: RECIPIENT,
+        }),
+        selector,
+      ).toBe(false);
+    }
   });
 
   it('refuses empty and selector-only payloads', () => {
@@ -76,13 +105,22 @@ describe('isBoundSwapCalldata', () => {
     ).toBe(false);
   });
 
-  it('skips the recipient word check for a non-EVM recipient', () => {
+  it('A031: a Solana-shaped recipient must appear as raw bytes', () => {
+    // 32 x '1' is the all-zero public key; its 32 raw bytes
+    // are one zero word.
+    const withRecipient = `${GOOD}${word(0n)}`;
+    expect(
+      isBoundSwapCalldata(withRecipient, {
+        fromAmountBaseUnits: FROM_AMOUNT,
+        recipient: '11111111111111111111111111111111',
+      }),
+    ).toBe(true);
     expect(
       isBoundSwapCalldata(GOOD, {
         fromAmountBaseUnits: FROM_AMOUNT,
         recipient: '11111111111111111111111111111111',
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it('H2: refuses a nested ERC-20 drain hiding behind decoy words', () => {

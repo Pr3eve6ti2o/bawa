@@ -181,7 +181,7 @@ describe('fetchSwapQuote', () => {
         ...LIFI_OK_FIXTURE,
         transactionRequest: {
           to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
-          data: '0x736eac0b000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000000000000000000000000000016345785d8a0000',
+          data: '0x736eac0b000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000000000000000000000000000016345785d8a00000000000000000000000000000000000000000000000000000000000009e77273',
           value: '0x16345785d8a0000',
           gasPrice: '0x5f5e100',
           gasLimit: '0x30d40',
@@ -195,7 +195,7 @@ describe('fetchSwapQuote', () => {
     expect(result.quote.execution).toEqual({
       to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
       valueBaseUnits: '100000000000000000',
-      data: '0x736eac0b000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000000000000000000000000000016345785d8a0000',
+      data: '0x736eac0b000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000000000000000000000000000016345785d8a00000000000000000000000000000000000000000000000000000000000009e77273',
       gasLimitBaseUnits: '200000',
       gasPriceBaseUnits: '100000000',
       from: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
@@ -249,6 +249,67 @@ describe('fetchSwapQuote', () => {
     expect(result.status).toBe('ok');
     if (result.status !== 'ok') return;
     expect(result.quote.execution).toBeNull();
+  });
+
+  it('A031: refuses a quote whose action identity differs from the request', async () => {
+    const variants = [
+      { ...LIFI_OK_FIXTURE.action, fromAmount: '200000000000000000' },
+      { ...LIFI_OK_FIXTURE.action, toAddress: '0x1111111111111111111111111111111111111111' },
+      {
+        ...LIFI_OK_FIXTURE.action,
+        toToken: { ...LIFI_OK_FIXTURE.action.toToken, address: '0x1111111111111111111111111111111111111111' },
+      },
+      {
+        ...LIFI_OK_FIXTURE.action,
+        fromToken: { ...LIFI_OK_FIXTURE.action.fromToken, chainId: 137 },
+      },
+    ];
+    for (const action of variants) {
+      const result = await fetchSwapQuote(INPUT, {
+        fetchFn: fetchJson({ ...LIFI_OK_FIXTURE, action }),
+      });
+      expect(result.status).toBe('unavailable');
+    }
+    const noAction = await fetchSwapQuote(INPUT, {
+      fetchFn: fetchJson({ ...LIFI_OK_FIXTURE, action: undefined }),
+    });
+    expect(noAction.status).toBe('unavailable');
+  });
+
+  it('A031: ERC-20 source without approvalAddress is display-only', async () => {
+    const tokenInput: SwapQuoteInput = {
+      ...INPUT,
+      fromToken: {
+        kind: 'token',
+        contract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        symbol: 'USDC',
+        decimals: 6,
+      },
+      fromAmountBaseUnits: '100000000',
+    };
+    const fixture = {
+      ...LIFI_OK_FIXTURE,
+      action: {
+        ...LIFI_OK_FIXTURE.action,
+        fromToken: { address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', chainId: 1, symbol: 'USDC', decimals: 6 },
+        fromAmount: '100000000',
+      },
+      estimate: { ...LIFI_OK_FIXTURE.estimate, approvalAddress: undefined },
+      transactionRequest: {
+        to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
+        data:
+          '0x736eac0b' +
+          '742d35cc6634c0532925a3b844bc454e4438f44e'.padStart(64, '0') +
+          (100000000).toString(16).padStart(64, '0') +
+          (166163059).toString(16).padStart(64, '0'),
+        value: '0x0',
+        gasLimit: '0x30d40',
+        chainId: 1,
+      },
+    };
+    const result = await fetchSwapQuote(tokenInput, { fetchFn: fetchJson(fixture) });
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') expect(result.quote.execution).toBeNull();
   });
 
   it('reports no-route when LI.FI says there is none, never a guessed quote', async () => {

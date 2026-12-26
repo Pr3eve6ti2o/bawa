@@ -169,3 +169,22 @@ describe('review-time intent sequence (A-7)', () => {
     ).toThrow('Signing intent mismatch: amountBaseUnits.');
   });
 });
+
+describe('B27 message domain separation', () => {
+  it('BTC/TRX/TON hashes differ per chain and from plain SHA-256', async () => {
+    const { hashPartialSignerMessage } = await import('./signing-intent');
+    const { sha256 } = await import('viem');
+    const message = new TextEncoder().encode('hello');
+    const btc = hashPartialSignerMessage('btc', message);
+    const trx = hashPartialSignerMessage('trx', message);
+    const ton = hashPartialSignerMessage('ton', message);
+    const plain = sha256(message);
+    const hex = (bytes: Uint8Array) =>
+      [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+    expect(hex(btc)).not.toBe(hex(trx));
+    expect(hex(btc)).not.toBe(hex(ton));
+    expect(`0x${hex(btc)}`).not.toBe(plain);
+    // Deterministic for the same chain and message.
+    expect(hex(hashPartialSignerMessage('btc', message))).toBe(hex(btc));
+  });
+});

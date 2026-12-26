@@ -284,6 +284,19 @@ These connectors and paths belong to the original agent environment. They are no
 - If a gate cannot run because a tool is missing, record it as SKIP with the reason. A SKIP is not a PASS and not a failure. (chat 2026-11-12)
 - If a pointer's source is unclear, say so in the file rather than stating it as fact. Do not invent pointers. (task brief)
 
+## Swap and signing safety build rules
+
+Build these into every swap, approval and signing path, web and Android:
+
+- Bind each provider response to the request: source and destination chains, source and destination tokens, source amount and recipient all match before a quote is shown as executable. An approval spender is named and pinned for token sources.
+- Decode before signing. EVM swap calldata carries both the source amount and the minimum-received words, and never an approve, transfer, approval-for-all, NFT-transfer or Permit2 selector at any nesting level. Solana provider transactions decode instruction by instruction: the fee payer is the account, authority-changing instructions refuse, native and token outflows stay within the reviewed quote, and the prioritisation fee is capped. TON order payloads decode to their jetton amount and destination, every message target is bound, and expiry is capped at one hour; the STON.fi path is opt-in gated while decode coverage grows.
+- Simulate the exact transaction before signing — swap, approval and provider-built Solana transactions alike — and refuse on revert or when simulation cannot run.
+- Cap fees at the source: gas price and UTXO rate ceilings, a reviewed-maximum compare at execution, and a fresh review when the fee rises materially. Bitcoin plans at the picked tier, verifies every prevout against its previous transaction, and keeps a hard fee ceiling.
+- Keep approvals exact-amount, show the current allowance amount at review, and treat a pre-existing larger allowance as a review fact.
+- Refuse EIP-7702 type-4 transactions and authorisation lists; surface a delegated account (0xef0100 code) before signing.
+- Typed-data signing requires the domain chain id to match the connected network, names the verifying contract (canonical Permit2 for Permit2 grants), flags unlimited and long-lived permits, and marks truncated fields as truncated.
+- Message signing is domain-separated per chain; a raw-digest signer is reachable only from reviewed transaction intents inside the wallet.
+
 ## Verification checklist
 
 - Live preview checked at 390, 412 and 1280.

@@ -24,7 +24,13 @@ export interface PartialSigner {
   /** Exactly 32 bytes; returns raw 65-byte secp256k1 or 64-byte ed25519 signatures. */
   signDigest(digest: Uint8Array): Promise<Uint8Array>;
 
-  /** ETH uses EIP-191; other chains use SHA-256 before signing. */
+  /**
+   * ETH uses EIP-191; other chains use a chain-domain-
+   * separated SHA-256 (B27) before signing. Internal
+   * callers only: no dApp/WalletConnect surface may reach
+   * this capability, and signDigest is for digests this
+   * wallet computed from a reviewed transaction intent.
+   */
   signMessage(message: Uint8Array): Promise<Uint8Array>;
 }
 
@@ -161,6 +167,16 @@ export function assertPartialSignerDigest(digest: Uint8Array): void {
   if (!(digest instanceof Uint8Array) || digest.byteLength !== 32) {
     throw new Error('signDigest requires exactly 32 bytes');
   }
+  // B18: an EIP-7702 authorisation hash is
+  // keccak256(0x05 || rlp([chainId, address, nonce])) — the
+  // digest itself carries no magic byte, so this guard
+  // cannot detect one. The refusal lives at construction:
+  // no code path here builds a type-4 transaction or an
+  // authorisation list, and provider requests carrying
+  // either are refused in swap-execution. This comment is
+  // the contract for future callers: signDigest must only
+  // ever receive a digest computed inside this wallet from
+  // a reviewed SigningIntent, never caller-supplied bytes.
 }
 
 export function partialSignerSignatureLength(chain: ChainId): 64 | 65 {
@@ -177,10 +193,23 @@ export function hashPartialSignerMessage(
 
   const bytes = Uint8Array.from(message);
   // EIP-191 personal_sign is chain-agnostic: every EVM chain hashes a
-  // message the same way. BTC/TRX/TON keep the plain SHA-256 hash.
-  return hexToBytes(
-    isEvmTxChain(chain) ? hashMessage({ raw: bytes }) : sha256(bytes),
+  // message the same way.
+  if (isEvmTxChain(chain)) {
+    return hexToBytes(hashMessage({ raw: bytes }));
+  }
+  // B27 (2026-12-26): BTC/TRX/TON message signing is domain
+  // separated per chain — a length-prefixed, chain-named
+  // prefix means a signature made for one chain (or for a
+  // raw SHA-256 digest elsewhere) can never be replayed as
+  // another chain's message signature. Plain SHA-256 of
+  // the bare message is no longer signed anywhere.
+  const prefix = new TextEncoder().encode(
+    `Bawa signed message (${chain}):\n${bytes.length}\n`,
   );
+  const framed = new Uint8Array(prefix.length + bytes.length);
+  framed.set(prefix, 0);
+  framed.set(bytes, prefix.length);
+  return hexToBytes(sha256(framed));
 }
 
 

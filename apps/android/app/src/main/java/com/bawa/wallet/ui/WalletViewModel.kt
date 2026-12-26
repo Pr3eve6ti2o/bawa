@@ -6229,6 +6229,40 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                         val raw = android.util.Base64.decode(
                             prepared.transactionBase64, android.util.Base64.DEFAULT,
                         )
+                        // AR01/B21 decode-before-sign: the
+                        // provider transaction must be shaped
+                        // like the reviewed swap (fee payer,
+                        // no authority-theft instructions,
+                        // outflows within the quoted input,
+                        // prioritisation fee capped), and it
+                        // must simulate cleanly, before any
+                        // signature is made.
+                        val reviewedQuote = quote
+                            ?: throw IllegalStateException(
+                                "This swap has no reviewed quote. Get a new quote.",
+                            )
+                        val nativeInput = reviewedQuote.inputMint ==
+                            "So11111111111111111111111111111111111111112"
+                        val rentAllowance = java.math.BigInteger.valueOf(20_000_000L)
+                        com.bawa.wallet.nonevm.ExternalTransactionSigner
+                            .assertSafeToSign(
+                                raw,
+                                com.bawa.wallet.nonevm.SolanaKeys.publicKey(seed),
+                                maxNativeOutLamports = if (nativeInput) {
+                                    reviewedQuote.inAmount + rentAllowance
+                                } else {
+                                    rentAllowance
+                                },
+                                maxTokenOutRaw = reviewedQuote.inAmount,
+                            )
+                        val simulation = app.solService.simulateTransaction(
+                            prepared.transactionBase64,
+                        )
+                        if (simulation.error != null) {
+                            throw IllegalStateException(
+                                "Simulation shows this swap would fail, so it was not signed. Get a new quote.",
+                            )
+                        }
                         val signed = com.bawa.wallet.nonevm.ExternalTransactionSigner
                             .sign(raw, seed)
                         val signature = app.solService.sendTransaction(

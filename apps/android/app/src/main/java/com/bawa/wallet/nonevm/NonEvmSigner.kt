@@ -166,8 +166,12 @@ object NonEvmSigner {
         // B25 decode-before-sign guards (UTXO families incl.
         // LTC/DOGE): refuse shapes a review screen cannot
         // meaningfully show before any key is derived.
+        // A037/B15: hard rate ceiling before planning.
         require(amountSats > 0) { "amount must be positive" }
         require(feeRateSatPerVb > 0) { "fee rate must be positive" }
+        require(feeRateSatPerVb in 1..2_000) {
+            "fee rate above the safety ceiling"
+        }
         require(utxos.isNotEmpty()) { "no inputs to spend" }
         require(utxos.all { it.valueSats > 0 && it.vout >= 0 }) {
             "every input needs a positive value and a valid index"
@@ -219,6 +223,16 @@ object NonEvmSigner {
             check(plan.error == Common.SigningError.OK) {
                 "${chain.symbol} planning failed: ${plan.error}"
             }
+            // B15 hard fee ceiling: a planned fee above the
+            // amount sent (over the dust-scale floor) means
+            // the input values cannot be trusted — legacy
+            // sighash (DOGE/DASH) does not commit the input
+            // amount, so this bound is the last check before
+            // signing. Prevout verification against the
+            // explorer remains the fuller fix.
+            check(
+                amountSats <= 100_000 || plan.fee <= amountSats,
+            ) { "${chain.symbol} planned fee is above the safety ceiling" }
             val signed = AnySigner.sign(
                 builder.setPlan(plan).build(), chain.coin, Bitcoin.SigningOutput.parser(),
             )

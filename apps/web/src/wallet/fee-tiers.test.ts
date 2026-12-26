@@ -324,3 +324,40 @@ describe('iter60 formatGwei sign', () => {
     expect(formatGwei('-50000000000')).toBe('-50');
   });
 });
+
+describe('A037 fee ceilings', () => {
+  it('refuses an RPC max fee above 1000 gwei instead of amplifying it', () => {
+    expect(() =>
+      deriveFeeTiers(
+        {
+          maxFeePerGasWei: '50000000000000',
+          maxPriorityFeePerGasWei: '1000000000',
+        },
+        21000n,
+      ),
+    ).toThrow(/ceiling/);
+  });
+
+  it('clamps a priority fee above the tier max fee', () => {
+    const tiers = deriveFeeTiers(
+      {
+        maxFeePerGasWei: '1000000000',
+        maxPriorityFeePerGasWei: '5000000000',
+      },
+      21000n,
+    );
+    for (const tier of tiers) {
+      expect(BigInt(tier.maxPriorityFeePerGasWei)).toBeLessThanOrEqual(
+        BigInt(tier.maxFeePerGasWei),
+      );
+    }
+  });
+
+  it('refuses UTXO rates above 2000 sat/vB', () => {
+    expect(() =>
+      deriveUtxoFeeTiers({
+        satPerVByte: { fast: '5000', standard: '100', slow: '10' },
+      }),
+    ).toThrow();
+  });
+});

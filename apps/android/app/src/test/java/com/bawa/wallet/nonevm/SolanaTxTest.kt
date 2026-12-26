@@ -271,4 +271,146 @@ class SolanaTxTest {
             // expected
         }
     }
+
+    // ---------- AR01/B21 external-transaction guard ----------
+
+    private fun externalTx(
+        owner: ByteArray,
+        instructions: List<SolanaInstruction>,
+        feePayer: ByteArray = owner,
+    ): ByteArray {
+        val compiled = SolanaMessageCompiler.compile(
+            feePayer = feePayer,
+            instructions = instructions,
+            recentBlockhash = ByteArray(32) { 7 },
+        )
+        return Shortvec.encode(compiled.signerCount) +
+            ByteArray(compiled.signerCount * 64) + compiled.bytes
+    }
+
+    private fun meta(key: ByteArray, signer: Boolean = false, writable: Boolean = true) =
+        AccountMeta(key, signer, writable)
+
+    @Test
+    fun guard_acceptsSwapShapedAndRefusesAuthorityTheftShapes() {
+        val seed = ByteArray(32) { 21 }
+        val owner = SolanaKeys.publicKey(seed)
+        val stranger = ByteArray(32) { 33 }
+        val big = java.math.BigInteger.valueOf(10_000_000_000L)
+
+        // System transfer within bound: accepted.
+        val transfer = SolanaInstruction(
+            SolanaPrograms.SYSTEM,
+            listOf(meta(owner, signer = true), meta(stranger)),
+            LeWriter.u32(2) + LeWriter.u64(1_000_000),
+        )
+        ExternalTransactionSigner.assertSafeToSign(
+            externalTx(owner, listOf(transfer)), owner, big, big,
+        )
+
+        // Assign (1) and AdvanceNonceAccount (4): refused.
+        for (discriminator in listOf(1L, 4L, 7L)) {
+            val ix = SolanaInstruction(
+                SolanaPrograms.SYSTEM,
+                listOf(meta(owner, signer = true), meta(stranger)),
+                LeWriter.u32(discriminator) + ByteArray(32),
+            )
+            try {
+                ExternalTransactionSigner.assertSafeToSign(
+                    externalTx(owner, listOf(ix)), owner, big, big,
+                )
+                fail("expected refusal for system discriminator $discriminator")
+            } catch (e: IllegalArgumentException) {
+                // expected
+            }
+        }
+
+        // Token Approve (4) and SetAuthority (6): refused.
+        for (discriminator in listOf(4, 6, 8)) {
+            val ix = SolanaInstruction(
+                SolanaPrograms.TOKEN,
+                listOf(meta(stranger), meta(stranger), meta(owner, signer = true)),
+                byteArrayOf(discriminator.toByte()) + LeWriter.u64(1),
+            )
+            try {
+                ExternalTransactionSigner.assertSafeToSign(
+                    externalTx(owner, listOf(ix)), owner, big, big,
+                )
+                fail("expected refusal for token discriminator $discriminator")
+            } catch (e: IllegalArgumentException) {
+                // expected
+            }
+        }
+
+        // CloseAccount paying a stranger: refused; paying owner: ok.
+        val closeToStranger = SolanaInstruction(
+            SolanaPrograms.TOKEN,
+            listOf(meta(stranger), meta(stranger), meta(owner, signer = true)),
+            byteArrayOf(9),
+        )
+        try {
+            ExternalTransactionSigner.assertSafeToSign(
+                externalTx(owner, listOf(closeToStranger)), owner, big, big,
+            )
+            fail("expected refusal for close-to-stranger")
+        } catch (e: IllegalArgumentException) {
+            // expected
+        }
+        val closeToOwner = SolanaInstruction(
+            SolanaPrograms.TOKEN,
+            listOf(meta(stranger), meta(owner), meta(owner, signer = true)),
+            byteArrayOf(9),
+        )
+        ExternalTransactionSigner.assertSafeToSign(
+            externalTx(owner, listOf(closeToOwner)), owner, big, big,
+        )
+
+        // Foreign fee payer: refused.
+        try {
+            ExternalTransactionSigner.assertSafeToSign(
+                externalTx(owner, listOf(transfer), feePayer = stranger),
+                owner, big, big,
+            )
+            fail("expected refusal for foreign fee payer")
+        } catch (e: IllegalArgumentException) {
+            // expected
+        }
+
+        // Native outflow above bound: refused.
+        try {
+            ExternalTransactionSigner.assertSafeToSign(
+                externalTx(owner, listOf(transfer)), owner,
+                java.math.BigInteger.valueOf(999_999), big,
+            )
+            fail("expected refusal for native outflow above bound")
+        } catch (e: IllegalArgumentException) {
+            // expected
+        }
+
+        // Prioritisation fee above cap: refused.
+        // price 100_000_000 micro-lamports x limit 200_000
+        // = 20_000_000 lamports, above the 1_000_000 cap.
+        val computeBudget = Base58.decode(
+            "ComputeBudget111111111111111111111111111111",
+        )
+        val priceIx = SolanaInstruction(
+            computeBudget,
+            emptyList(),
+            byteArrayOf(3) + LeWriter.u64(100_000_000),
+        )
+        val limitIx = SolanaInstruction(
+            computeBudget,
+            emptyList(),
+            byteArrayOf(2) + LeWriter.u32(200_000),
+        )
+        try {
+            ExternalTransactionSigner.assertSafeToSign(
+                externalTx(owner, listOf(limitIx, priceIx, transfer)),
+                owner, big, big,
+            )
+            fail("expected refusal for prioritisation fee above cap")
+        } catch (e: IllegalArgumentException) {
+            // expected
+        }
+    }
 }

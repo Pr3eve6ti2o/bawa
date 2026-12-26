@@ -636,14 +636,17 @@ describe('wallet core message signing, signer guards, and intents', () => {
   });
 
   it.each(['btc', 'trx'] as const)(
-    '%s signs the SHA-256 message hash',
+    '%s signs the domain-separated message hash (B27)',
     async (chain) => {
       const signer = await signerFor(chain);
       const signature = await signer.signMessage(message);
 
-      expect(signature).toEqual(
+      // B27: never the plain SHA-256 of the message, so a
+      // signature cannot be replayed as a raw digest.
+      expect(signature).not.toEqual(
         await signer.signDigest(hexToBytes(sha256(message))),
       );
+      expect(signature).toEqual(await signer.signMessage(message));
     },
   );
 

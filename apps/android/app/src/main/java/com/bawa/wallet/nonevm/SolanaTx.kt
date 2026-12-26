@@ -345,6 +345,208 @@ object ExternalTransactionSigner {
         return ParsedTransaction(sigCount, messageOffset, keys, required, versioned)
     }
 
+
+    /** One decoded instruction of an external transaction. */
+    data class DecodedInstruction(
+        val programId: ByteArray,
+        val accountIndexes: List<Int>,
+        val data: ByteArray,
+    )
+
+    /**
+     * AR01/B21 decode-before-sign: parse every instruction of
+     * a legacy or v0 message. Program ids must be static keys
+     * (a program reached through a lookup table cannot be
+     * identified here and is refused by the guard below);
+     * account indexes may point into lookup tables.
+     */
+    fun decodeInstructions(transaction: ByteArray): List<DecodedInstruction> {
+        val parsed = parse(transaction)
+        var cursor = parsed.messageOffset
+        if (parsed.isVersioned) cursor++
+        cursor += 3 // header
+        val (keyCount, keyLen) = Shortvec.decode(transaction, cursor)
+        cursor += keyLen + keyCount * 32 + 32 // keys + blockhash
+        val (ixCount, ixLen) = Shortvec.decode(transaction, cursor)
+        cursor += ixLen
+        require(ixCount in 1..64) { "external transaction instruction count out of range" }
+        val instructions = ArrayList<DecodedInstruction>(ixCount)
+        repeat(ixCount) {
+            require(cursor < transaction.size) { "instruction truncated" }
+            val programIndex = transaction[cursor].toInt() and 0xff
+            cursor++
+            require(programIndex < parsed.staticKeys.size) {
+                "instruction program is not a static key"
+            }
+            val (accountCount, accountLen) = Shortvec.decode(transaction, cursor)
+            cursor += accountLen
+            require(accountCount <= 64 && cursor + accountCount <= transaction.size) {
+                "instruction accounts truncated"
+            }
+            val accounts = (0 until accountCount).map {
+                transaction[cursor + it].toInt() and 0xff
+            }
+            cursor += accountCount
+            val (dataLen, dataLenBytes) = Shortvec.decode(transaction, cursor)
+            cursor += dataLenBytes
+            require(dataLen <= 1232 && cursor + dataLen <= transaction.size) {
+                "instruction data truncated"
+            }
+            instructions += DecodedInstruction(
+                programId = parsed.staticKeys[programIndex],
+                accountIndexes = accounts,
+                data = transaction.copyOfRange(cursor, cursor + dataLen),
+            )
+            cursor += dataLen
+        }
+        if (parsed.isVersioned) {
+            // Address table lookups must at least parse cleanly.
+            val (lookupCount, lookupLen) = Shortvec.decode(transaction, cursor)
+            cursor += lookupLen
+            require(lookupCount <= 64) { "lookup table count out of range" }
+            repeat(lookupCount) {
+                require(cursor + 32 <= transaction.size) { "lookup table truncated" }
+                cursor += 32
+                repeat(2) {
+                    val (count, len) = Shortvec.decode(transaction, cursor)
+                    cursor += len + count
+                    require(cursor <= transaction.size) { "lookup indexes truncated" }
+                }
+            }
+        }
+        require(cursor == transaction.size) { "external transaction has trailing bytes" }
+        return instructions
+    }
+
+    private fun u32Le(data: ByteArray, offset: Int): Long {
+        require(offset + 4 <= data.size) { "instruction data too short" }
+        var value = 0L
+        for (i in 0 until 4) value = value or ((data[offset + i].toLong() and 0xff) shl (8 * i))
+        return value
+    }
+
+    private fun u64Le(data: ByteArray, offset: Int): java.math.BigInteger {
+        require(offset + 8 <= data.size) { "instruction data too short" }
+        var value = java.math.BigInteger.ZERO
+        for (i in 7 downTo 0) {
+            value = value.shiftLeft(8)
+                .add(java.math.BigInteger.valueOf(data[offset + i].toLong() and 0xff))
+        }
+        return value
+    }
+
+    /**
+     * AR01/B21: refuse an external (provider-built) Solana
+     * transaction that is not shaped like the reviewed swap:
+     * foreign fee payer, durable-nonce/Assign/SetAuthority/
+     * Approve/Burn/Mint/Freeze instructions, a CloseAccount
+     * paying anyone but the owner, native/token outflows
+     * above the reviewed bounds, or a prioritisation fee
+     * above the cap. DEX program instructions themselves are
+     * not allowlisted (venues vary per route); simulation
+     * before signing is the other half of this guard, wired
+     * at the Jupiter call site.
+     */
+    fun assertSafeToSign(
+        transaction: ByteArray,
+        ownerPubkey: ByteArray,
+        maxNativeOutLamports: java.math.BigInteger,
+        maxTokenOutRaw: java.math.BigInteger,
+        maxPrioritizationFeeLamports: Long = 1_000_000L,
+    ) {
+        val parsed = parse(transaction)
+        require(parsed.staticKeys.isNotEmpty() &&
+            parsed.staticKeys[0].contentEquals(ownerPubkey)) {
+            "external transaction fee payer is not this account"
+        }
+        val ownerIndex = parsed.staticKeys.indexOfFirst { it.contentEquals(ownerPubkey) }
+        require(ownerIndex >= 0 && ownerIndex < parsed.requiredSignatures) {
+            "our key is not a required signer of this transaction"
+        }
+        fun accountIsOwner(index: Int): Boolean =
+            index < parsed.staticKeys.size &&
+                parsed.staticKeys[index].contentEquals(ownerPubkey)
+        var nativeOut = java.math.BigInteger.ZERO
+        var tokenOut = java.math.BigInteger.ZERO
+        var computeUnitLimit: Long? = null
+        var computeUnitPrice: java.math.BigInteger? = null
+        for (ix in decodeInstructions(transaction)) {
+            when {
+                ix.programId.contentEquals(SolanaPrograms.SYSTEM) -> {
+                    // Only Transfer (2) is swap-shaped. Assign,
+                    // AdvanceNonceAccount (durable nonce),
+                    // AuthorizeNonceAccount, Allocate and the
+                    // seed variants all refuse.
+                    require(u32Le(ix.data, 0) == 2L) {
+                        "external transaction carries a non-transfer system instruction"
+                    }
+                    if (ix.accountIndexes.isNotEmpty() &&
+                        accountIsOwner(ix.accountIndexes[0])
+                    ) {
+                        nativeOut += u64Le(ix.data, 4)
+                    }
+                }
+                ix.programId.contentEquals(SolanaPrograms.TOKEN) ||
+                    ix.programId.contentEquals(SolanaPrograms.TOKEN_2022) -> {
+                    require(ix.data.isNotEmpty()) { "token instruction has no discriminator" }
+                    when (ix.data[0].toInt() and 0xff) {
+                        3, 12 -> { // Transfer / TransferChecked
+                            val authorityIndex = if (ix.data[0].toInt() == 3) 2 else 3
+                            if (ix.accountIndexes.size > authorityIndex &&
+                                accountIsOwner(ix.accountIndexes[authorityIndex])
+                            ) {
+                                tokenOut += u64Le(ix.data, 1)
+                            }
+                        }
+                        9 -> { // CloseAccount: wSOL unwrap shape only
+                            require(
+                                ix.accountIndexes.size >= 3 &&
+                                    accountIsOwner(ix.accountIndexes[1]) &&
+                                    accountIsOwner(ix.accountIndexes[2]),
+                            ) { "external transaction closes an account to a stranger" }
+                        }
+                        17 -> Unit // SyncNative (wrap SOL)
+                        else -> throw IllegalArgumentException(
+                            "external transaction carries a refused token instruction",
+                        )
+                    }
+                }
+                ix.programId.contentEquals(SolanaPrograms.STAKE) ->
+                    throw IllegalArgumentException(
+                        "external transaction carries a stake instruction",
+                    )
+                Base58.encode(ix.programId) == COMPUTE_BUDGET_PROGRAM -> {
+                    require(ix.data.isNotEmpty()) { "compute budget instruction is empty" }
+                    when (ix.data[0].toInt() and 0xff) {
+                        2 -> computeUnitLimit = u32Le(ix.data, 1)
+                        3 -> computeUnitPrice = u64Le(ix.data, 1)
+                        else -> Unit
+                    }
+                }
+                else -> Unit // DEX/venue program: simulation-bound
+            }
+        }
+        require(nativeOut <= maxNativeOutLamports) {
+            "external transaction native outflow exceeds the reviewed amount"
+        }
+        require(tokenOut <= maxTokenOutRaw) {
+            "external transaction token outflow exceeds the reviewed amount"
+        }
+        val price = computeUnitPrice
+        if (price != null) {
+            val limit = computeUnitLimit ?: 200_000L
+            val feeLamports = price
+                .multiply(java.math.BigInteger.valueOf(limit))
+                .divide(java.math.BigInteger.valueOf(1_000_000L))
+            require(feeLamports <= java.math.BigInteger.valueOf(maxPrioritizationFeeLamports)) {
+                "external transaction prioritisation fee exceeds the cap"
+            }
+        }
+    }
+
+    private const val COMPUTE_BUDGET_PROGRAM =
+        "ComputeBudget111111111111111111111111111111"
+
     /**
      * Returns the transaction with our signature inserted. Refuses
      * when our pubkey is not a required signer of the message, or

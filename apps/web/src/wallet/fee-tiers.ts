@@ -152,11 +152,25 @@ export type FeeTierBase = {
   l1FeeUnavailable?: boolean;
 };
 
+/**
+ * A037: hard fee ceilings. An RPC reporting a max fee above
+ * 1,000 gwei, or a UTXO rate above 2,000 sat/vB, is treated
+ * as a defective/lying source and refused — tiers are never
+ * derived by amplifying an unbounded figure (x1.5/x2).
+ */
+export const MAX_FEE_PER_GAS_WEI = 1_000_000_000_000n;
+export const MAX_UTXO_SAT_PER_VBYTE = 2_000n;
+
 export function deriveFeeTiers(
   base: FeeTierBase,
   gasLimit: bigint,
 ): FeeTier[] {
   const maxFee = BigInt(base.maxFeePerGasWei);
+  if (maxFee > MAX_FEE_PER_GAS_WEI) {
+    throw new Error(
+      'Fee-tier base fee is above the 1000 Gwei ceiling: the network reported an implausible gas price.',
+    );
+  }
   // A zero max fee is never a tier: a 0 Gwei fee would never confirm,
   // and a zero here means the gas-price read failed or the RPC lied.
   // Reject it loudly instead of deriving three 0 Gwei tiers from it —
@@ -183,7 +197,11 @@ export function deriveFeeTiers(
     const def = TIER_DEFS[id];
     const tierMaxFee =
       (maxFee * def.maxFeeNumerator) / def.maxFeeDenominator;
-    const tierPriority = priority / def.priorityDivisor;
+    // A priority fee above the tier max fee can never be
+    // paid as quoted; clamp it to the max fee.
+    const rawPriority = priority / def.priorityDivisor;
+    const tierPriority =
+      rawPriority > tierMaxFee ? tierMaxFee : rawPriority;
     return {
       id,
       label: def.label,
@@ -222,7 +240,11 @@ export function deriveUtxoFeeTiers(data: {
   return FEE_TIER_ORDER.map((id) => {
     const def = UTXO_TIER_DEFS[id];
     const rate = data.satPerVByte[id];
-    if (!/^[0-9]+$/.test(rate) || BigInt(rate) === 0n) {
+    if (
+      !/^[0-9]+$/.test(rate) ||
+      BigInt(rate) === 0n ||
+      BigInt(rate) > MAX_UTXO_SAT_PER_VBYTE
+    ) {
       throw new Error(
         `UTXO fee-tier rate for ${id} is not a positive whole sat/vB value: ${rate}`,
       );

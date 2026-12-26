@@ -71,6 +71,7 @@ import {
 import { CHAIN_DECIMALS, decimalToBaseUnits, tryBigInt } from './chain-amount-format';
 import { isEnsName, resolveEnsName } from './ens';
 import { formatGwei, type FeeTierSelection } from './fee-tiers';
+import { verifyBtcPrevouts } from './btc-prevout';
 import { isTestVault } from './vault';
 import {
   fetchTokenBalance,
@@ -539,6 +540,9 @@ async function planBtcFee(
   const amountInt = toSafeInt(amount);
   if (
     feeRate === null ||
+    // A037/B15: hard rate ceiling — never plan at an
+    // implausible sat/vB figure an indexer reported.
+    feeRate > 2_000 ||
     amountInt === null ||
     !isValidBtcUtxoSet(utxos)
   ) {
@@ -585,6 +589,22 @@ async function planBtcFee(
     );
     if (plan.error !== TW.Common.Proto.SigningError.OK) {
       return planFailure(plan.error, '');
+    }
+    // B15: hard fee ceiling. A planned fee above 0.02 BTC,
+    // or above the amount being sent (for sends over the
+    // dust-scale floor), means the input values or rate
+    // cannot be trusted — refuse instead of burning the
+    // difference as fee.
+    const plannedFee = BigInt(String(plan.fee));
+    if (
+      plannedFee > 2_000_000n ||
+      (BigInt(amountInt) > 100_000n && plannedFee > BigInt(amountInt))
+    ) {
+      return {
+        ok: false,
+        code: 'plan-failed',
+        reason: 'BTC planned fee is above the safety ceiling.',
+      };
     }
     return { ok: true, feeBaseUnits: String(plan.fee) };
   } catch {
@@ -1322,14 +1342,49 @@ export async function simulateSend(
           );
         }
 
-        const feeEstimate = await adapter.estimateFee();
-        if (feeEstimate.status !== 'ok') {
-          return simulationFailed(
-            chain,
-            feeEstimate,
-            'fee-unavailable',
-            'The live BTC sat/vB fee rate is unavailable.',
+        // B15: verify every prevout (txid, vout value,
+        // address) against its previous transaction before
+        // the fee is planned from those values. Mainnet
+        // only — devnet inputs live on a different network.
+        if (!devnet) {
+          const prevouts = await verifyBtcPrevouts(
+            inputs.data.utxos,
+            from,
           );
+          if (prevouts.status !== 'ok') {
+            return simulationFailed(
+              chain,
+              undefined,
+              'fee-unavailable',
+              prevouts.reason,
+            );
+          }
+        }
+
+        // A037: plan at the rate the user picked at review
+        // when one was carried in; only fall back to the
+        // live fastest rate when no tier was picked. The
+        // sign-time re-fetch must not override the reviewed
+        // tier with the fastest rate.
+        const pickedRate =
+          options?.feeRateSatPerVB !== undefined &&
+          /^[0-9]+$/.test(options.feeRateSatPerVB) &&
+          BigInt(options.feeRateSatPerVB) > 0n &&
+          BigInt(options.feeRateSatPerVB) <= 2_000n
+            ? options.feeRateSatPerVB
+            : null;
+        let feeRateSatPerVB = pickedRate;
+        if (feeRateSatPerVB === null) {
+          const feeEstimate = await adapter.estimateFee();
+          if (feeEstimate.status !== 'ok') {
+            return simulationFailed(
+              chain,
+              feeEstimate,
+              'fee-unavailable',
+              'The live BTC sat/vB fee rate is unavailable.',
+            );
+          }
+          feeRateSatPerVB = feeEstimate.data.feeBaseUnits;
         }
 
         // The BTC fee quote is a sat/vB RATE in feeBaseUnits (see
@@ -1338,7 +1393,7 @@ export async function simulateSend(
           from,
           to,
           preview.amountBaseUnits,
-          feeEstimate.data.feeBaseUnits,
+          feeRateSatPerVB,
           inputs.data.utxos,
           devnet,
         );
@@ -1348,6 +1403,24 @@ export async function simulateSend(
             plan,
             'fee-unavailable',
             'Unable to plan a fee using the live BTC inputs and rate.',
+          );
+        }
+
+        // A037: a materially higher re-planned fee than the
+        // reviewed preview fee needs a fresh review, not a
+        // silent sign at the higher figure.
+        if (
+          preview.feeBaseUnits !== undefined &&
+          /^[0-9]+$/.test(preview.feeBaseUnits) &&
+          BigInt(preview.feeBaseUnits) > 0n &&
+          BigInt(plan.feeBaseUnits) >
+            (BigInt(preview.feeBaseUnits) * 125n) / 100n + 546n
+        ) {
+          return simulationFailed(
+            chain,
+            undefined,
+            'fee-unavailable',
+            'The Bitcoin fee rose since review, so the send was not signed. Review the new fee and try again.',
           );
         }
 

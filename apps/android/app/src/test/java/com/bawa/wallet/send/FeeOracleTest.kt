@@ -122,4 +122,19 @@ class FeeOracleTest {
         assertEquals(BigInteger.ZERO, quote.maxPriorityFeePerGas)
         assertEquals(BigInteger.valueOf(16), quote.baseFeePerGas)
     }
+
+    @Test
+    fun a037FeeCeilingCapsImplausibleRpcFees() {
+        // 50,000 gwei base fee: every tier caps at 1,000 gwei.
+        val huge = BigInteger.valueOf(50_000_000_000_000L)
+        val history = history(
+            "{\"baseFeePerGas\":[\"0x" + huge.toString(16) + "\"]," +
+                "\"reward\":[[\"0x1\",\"0x1\",\"0x1\"]]}",
+        )
+        for (tier in FeeTier.entries) {
+            val quote = FeeOracle.quoteFromHistory(history, tier)
+            assertTrue(quote.maxFeePerGas <= FeeOracle.MAX_FEE_PER_GAS_WEI)
+            assertTrue(quote.maxPriorityFeePerGas <= quote.maxFeePerGas)
+        }
+    }
 }

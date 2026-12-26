@@ -170,6 +170,7 @@ import {
   buildErc20ApproveData,
   fetchErc20Allowance,
   normalizeSwapExecution,
+  simulateSwapTransaction,
   waitForSwapConfirmation,
   type ExecutableSwapTx,
 } from '../wallet/swap-execution';
@@ -1929,6 +1930,13 @@ export function SwapScreen() {
             intent: stonfiIntent,
             recipient: recipient.trim(),
             expectedFromAddress: fromAddress,
+            expectedTargets: built.orderTx.messages.map(
+              (message) => message.targetAddress,
+            ),
+            maxJettonAmountBaseUnits:
+              fromToken.kind === 'token'
+                ? stonfiQuotedFromAmount
+                : undefined,
           },
         ),
       );
@@ -3147,6 +3155,22 @@ export function SwapScreen() {
         });
         return null;
       }
+      // A038: simulate the exact approval before signing it.
+      const approvalSimulation = await simulateSwapTransaction({
+        chain: fromChain,
+        from: fromAddress,
+        to: fromToken.contract,
+        valueBaseUnits: '0',
+        data: approveData,
+      });
+      if (approvalSimulation.status !== 'ok') {
+        toastHandle.failed();
+        setExecState({
+          status: 'error',
+          reason: approvalSimulation.reason,
+        });
+        return null;
+      }
       let signed: Awaited<ReturnType<typeof signEvmCalldataOffline>>;
       try {
         signed = await withMnemonicAsync((mnemonic) =>
@@ -3389,6 +3413,17 @@ export function SwapScreen() {
           fromAmountBaseUnits: amountBaseUnits,
           toAmountMinBaseUnits,
           recipient: recipient.trim(),
+          // A037: fresh maximum fee may rise at most 25% over
+          // the reviewed maximum before a re-review is needed.
+          maxFeeBaseUnits:
+            exec.gasPriceBaseUnits === null
+              ? undefined
+              : (
+                  (BigInt(exec.gasPriceBaseUnits) *
+                    BigInt(exec.gasLimitBaseUnits) *
+                    125n) /
+                  100n
+                ).toString(),
         });
         freshMin = fresh.quote.toAmountMinBaseUnits;
       }
@@ -3423,6 +3458,15 @@ export function SwapScreen() {
             fromAmountBaseUnits: amountBaseUnits,
             toAmountMinBaseUnits,
             recipient: recipient.trim(),
+            maxFeeBaseUnits:
+              exec.gasPriceBaseUnits === null
+                ? undefined
+                : (
+                    (BigInt(exec.gasPriceBaseUnits) *
+                      BigInt(exec.gasLimitBaseUnits) *
+                      125n) /
+                    100n
+                  ).toString(),
           });
           freshMin = fresh.quote.toAmountMinBaseUnits;
         }
@@ -3453,6 +3497,38 @@ export function SwapScreen() {
         status: 'error',
         reason: humanReasonMessage(inputs.reason, 'general'),
       });
+      return;
+    }
+    // A037: the fee actually signed (provider price or live
+    // tier) must not materially exceed the reviewed maximum.
+    if (
+      exec.gasPriceBaseUnits !== null &&
+      BigInt(inputs.gasPriceBaseUnits) *
+        BigInt(freshExec.gasLimitBaseUnits) >
+        (BigInt(exec.gasPriceBaseUnits) *
+          BigInt(exec.gasLimitBaseUnits) *
+          125n) /
+          100n
+    ) {
+      toastHandle.failed();
+      setExecState({
+        status: 'error',
+        reason:
+          'The network fee rose since review, so the swap was not signed. Fetch a fresh quote and review again.',
+      });
+      return;
+    }
+    // A038: simulate the exact transaction before signing.
+    const simulation = await simulateSwapTransaction({
+      chain: fromChain,
+      from: fromAddress,
+      to: freshExec.to,
+      valueBaseUnits: freshExec.valueBaseUnits,
+      data: freshExec.data,
+    });
+    if (simulation.status !== 'ok') {
+      toastHandle.failed();
+      setExecState({ status: 'error', reason: simulation.reason });
       return;
     }
     let signed: Awaited<ReturnType<typeof signEvmCalldataOffline>>;
@@ -4912,7 +4988,18 @@ export function SwapScreen() {
               )}
               {execState.allowance.kind === 'covered' && (
                 <p>
-                  Allowance OK.
+                  Current allowance:{' '}
+                  {formatDisplayAmount(
+                    execState.allowance.allowanceBaseUnits,
+                    fromToken.decimals,
+                    fromToken.symbol,
+                  )}{' '}
+                  {fromToken.symbol}.
+                  {amountBaseUnits !== null &&
+                  BigInt(execState.allowance.allowanceBaseUnits) >
+                    BigInt(amountBaseUnits)
+                    ? ' That is more than this swap needs.'
+                    : ''}
                 </p>
               )}
               <div className="flex flex-wrap gap-2">

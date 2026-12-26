@@ -875,6 +875,14 @@ is no server of ours. Each line: required behaviour + proof shape.
   (plan+sign on fabricated UTXO only). History bounded + labelled.
 - **Swap:** LI.FI keyless + KyberSwap, Jupiter (Solana); multi-route
   net-of-gas ranking, itemised fees, exact-amount approvals default.
+  Provider-built Solana transactions decode instruction by
+  instruction before signing (fee payer is the account,
+  authority-changing instructions refuse, outflows within the
+  reviewed quote, prioritisation fee capped) and simulate
+  cleanly first. Typed-data signing requires a domain chain id
+  matching the connected network and names the verifying
+  contract; EIP-7702 authorisations refuse and a delegated
+  account is surfaced at review.
   **Quote reachable over-balance** (0.9.5 fix: disabled quote CTA
   was the phone "Swap not working"); confirm still blocked
   over-balance/invalid. Quote ≠ execution; tiny/huge/leading-zero/

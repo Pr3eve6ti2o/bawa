@@ -248,6 +248,8 @@ function parseExecutionRequest(
     toAmountBaseUnits: string;
     toAmountMinBaseUnits: string;
     recipient: string;
+    /** ERC-20 from-token: approvalAddress must be named and pinned. */
+    requireApprovalAddress: boolean;
   },
 ): SwapExecutionRequest | null {
   if (!isRecord(raw)) return null;
@@ -276,6 +278,16 @@ function parseExecutionRequest(
     approvalAddress !== null &&
     (!isEvmAddress(approvalAddress) ||
       !isPinnedLifiDiamond(fromChainId, approvalAddress))
+  ) {
+    return null;
+  }
+  // A031 (2026-12-26): an ERC-20 source token needs an
+  // approval spender; when the response does not name one,
+  // execution is refused rather than assuming the diamond.
+  // (Velora already required its spender; LI.FI now matches.)
+  if (
+    bound.requireApprovalAddress &&
+    (approvalAddress === undefined || approvalAddress === null)
   ) {
     return null;
   }
@@ -369,8 +381,43 @@ function sumUsdCosts(costs: unknown): string | null {
 function parseQuote(
   raw: unknown,
   fromChainId: number,
-  bound: { fromAmountBaseUnits: string; recipient: string },
+  bound: {
+    fromAmountBaseUnits: string;
+    recipient: string;
+    toChainId: number;
+    fromTokenAddress: string;
+    toTokenAddress: string;
+    requireApprovalAddress: boolean;
+  },
 ): SwapQuote | null {
+  // A031 (2026-12-26): bind the response identity to the
+  // request. The action block must name the same source and
+  // destination chains, the same source and destination
+  // tokens, the same source amount and the same recipient
+  // the user asked for — a response for a different swap is
+  // not a quote for this one, however well-formed its
+  // amounts look. Native tokens compare by the placeholder
+  // address LI.FI itself uses for them.
+  const action = isRecord(raw) ? ownValue(raw, 'action') : null;
+  if (!isRecord(action)) return null;
+  const actionFromToken = ownValue(action, 'fromToken');
+  const actionToToken = ownValue(action, 'toToken');
+  if (!isRecord(actionFromToken) || !isRecord(actionToToken)) return null;
+  const sameAddress = (a: unknown, b: string): boolean =>
+    typeof a === 'string' &&
+    (isEvmAddress(a) && isEvmAddress(b)
+      ? a.toLowerCase() === b.toLowerCase()
+      : a === b);
+  if (
+    ownValue(actionFromToken, 'chainId') !== fromChainId ||
+    ownValue(actionToToken, 'chainId') !== bound.toChainId ||
+    !sameAddress(ownValue(actionFromToken, 'address'), bound.fromTokenAddress) ||
+    !sameAddress(ownValue(actionToToken, 'address'), bound.toTokenAddress) ||
+    asBaseUnits(ownValue(action, 'fromAmount')) !== bound.fromAmountBaseUnits ||
+    !sameAddress(ownValue(action, 'toAddress'), bound.recipient)
+  ) {
+    return null;
+  }
   if (!isRecord(raw)) return null;
   const estimate = ownValue(raw, 'estimate');
   if (!isRecord(estimate)) return null;
@@ -408,6 +455,7 @@ function parseQuote(
         toAmountBaseUnits: toAmount,
         toAmountMinBaseUnits: toAmountMin,
         recipient: bound.recipient,
+        requireApprovalAddress: bound.requireApprovalAddress,
       },
     ),
   };
@@ -485,6 +533,10 @@ export async function fetchSwapQuote(
   const quote = parseQuote(raw, fromChainId, {
     fromAmountBaseUnits: input.fromAmountBaseUnits,
     recipient: input.toAddress,
+    toChainId,
+    fromTokenAddress: lifiTokenAddress(input.fromChain, input.fromToken),
+    toTokenAddress: lifiTokenAddress(input.toChain, input.toToken),
+    requireApprovalAddress: input.fromToken.kind === 'token',
   });
   // A 200 whose body does not parse is a provider hiccup, not proof
   // that no route exists — Relay maps the same case to unavailable,

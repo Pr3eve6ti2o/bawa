@@ -25,12 +25,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 beforeEach(() => {
   vi.stubEnv('VITE_ENABLE_UNVERIFIED_PATHS', '1');
 });
+// A033: sign/broadcast provenance checks fail closed; this
+// file signs with a test-vector mnemonic and no stored
+// vault, so provenance reads as not-testing here. The
+// test-provenance refusal itself is pinned in
+// stonfi-gating.test.ts.
+vi.mock('./vault', () => ({ isTestVault: vi.fn(() => false) }));
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
 import { deriveAddressesAt, requireWalletCore } from './core';
-import { Cell, beginCell } from '@ton/core';
+import { Address, Cell, beginCell } from '@ton/core';
 import { ed25519 } from '@noble/curves/ed25519';
 import { loadCore } from '../engine/boundary';
 import { pathFor } from './chains';
@@ -38,6 +44,7 @@ import { createTransactionIntent } from './signing-intent';
 import {
   STONFI_TON_MAX_MESSAGES,
   broadcastStonfiOrderTon,
+  decodeStonfiOrderPayload,
   signStonfiOrderTonOffline as signStonfiOrderTonOfflineRaw,
 } from './stonfi-signing';
 
@@ -247,19 +254,21 @@ describe('signStonfiOrderTonOffline (live-shape order)', () => {
   });
 
   it('signs a two-message order with a stateInit, all cells embedded', async () => {
-    const payloadA = beginCell()
-      .storeUint(0x12345678, 32)
-      .storeUint(0n, 64)
-      .endCell()
-      .toBoc()
-      .toString('hex');
-    const payloadB = beginCell()
-      .storeUint(0x0f8a7ea5, 32)
-      .storeUint(0n, 64)
-      .storeCoins(1000000n)
-      .endCell()
-      .toBoc()
-      .toString('hex');
+    // A033: payloads must decode as TEP-74 jetton transfers
+    // before signing, so both fixtures carry that shape.
+    const jettonPayload = (amount: bigint) =>
+      beginCell()
+        .storeUint(0x0f8a7ea5, 32)
+        .storeUint(0n, 64)
+        .storeCoins(amount)
+        .storeAddress(
+          Address.parse('EQDybO88l2lrrAmALRUqpmgEE_tuxk510F4Yd4xjbQZxC9IA'),
+        )
+        .endCell()
+        .toBoc()
+        .toString('hex');
+    const payloadA = jettonPayload(500000n);
+    const payloadB = jettonPayload(1000000n);
     const stateInit = beginCell()
       .storeUint(0xabcdef01, 32)
       .storeBuffer(Buffer.from('jetton-wallet-state', 'utf8'))
@@ -622,5 +631,52 @@ describe('broadcastStonfiOrderTon', () => {
     });
     expect(result.status).toBe('error');
     expect(called).toBe(false);
+  });
+});
+
+describe('A033 decode-before-sign', () => {
+  it('decodes the captured jetton amount and destination', () => {
+    const decoded = decodeStonfiOrderPayload(LIVE_ORDER_MESSAGE.payload);
+    expect(decoded?.opcode).toBe(0x0f8a7ea5);
+    expect(decoded?.jettonAmountBaseUnits).toBe('1000000');
+    expect(decoded?.jettonDestination).toBeTruthy();
+  });
+
+  it('refuses an undecodable payload and an over-bound jetton amount', async () => {
+    const badPayload = beginCell()
+      .storeUint(0x12345678, 32)
+      .storeUint(0n, 64)
+      .endCell()
+      .toBoc()
+      .toString('hex');
+    const bad = await signStonfiOrderTonOffline(
+      TEST_MNEMONIC,
+      '',
+      {
+        messages: [{ ...LIVE_ORDER_MESSAGE, payload: badPayload }],
+      },
+      7,
+      {},
+    );
+    expect(bad.ok).toBe(false);
+    const over = await signStonfiOrderTonOffline(
+      TEST_MNEMONIC,
+      '',
+      { messages: [LIVE_ORDER_MESSAGE] },
+      7,
+      { maxJettonAmountBaseUnits: '999999' },
+    );
+    expect(over.ok).toBe(false);
+  });
+
+  it('caps validUntil at one hour in the library', async () => {
+    const result = await signStonfiOrderTonOffline(
+      TEST_MNEMONIC,
+      '',
+      { messages: [LIVE_ORDER_MESSAGE] },
+      7,
+      { validUntil: Math.floor(Date.now() / 1000) + 7200 },
+    );
+    expect(result.ok).toBe(false);
   });
 });

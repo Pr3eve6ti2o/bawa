@@ -43,6 +43,23 @@ function lifiBody(
 ): Record<string, unknown> {
   return {
     tool: 'across',
+    // A031: provider echoes the request identity.
+    action: {
+      fromToken: {
+        address: '0x0000000000000000000000000000000000000000',
+        chainId: 1,
+        symbol: 'ETH',
+        decimals: 18,
+      },
+      toToken: {
+        address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
+        chainId: 137,
+        symbol: 'USDC',
+        decimals: 6,
+      },
+      fromAmount: INPUT.fromAmountBaseUnits,
+      toAddress: INPUT.toAddress,
+    },
     estimate: {
       toAmount: '167627101',
       toAmountMin: '165950830',
@@ -51,7 +68,7 @@ function lifiBody(
     },
     transactionRequest: {
       to,
-      data: '0x736eac0b000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000000000000000000000000000016345785d8a0000',
+      data: '0x736eac0b000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000000000000000000000000000016345785d8a00000000000000000000000000000000000000000000000000000000000009e4356e',
       value: '0x16345785d8a0000',
       gasPrice: '0x5f5e100',
       gasLimit: '0x30d40',
@@ -143,9 +160,12 @@ describe('lifi quote execution pinning', () => {
 
   it('refuses execution from a chain with no pinned diamond', async () => {
     // Fantom (250): Bawa supports it, LI.FI publishes no diamond.
+    const body = lifiBody(CANONICAL, { chainId: 250 });
+    (body.action as { fromToken: { chainId: number } }).fromToken.chainId =
+      250;
     const result = await fetchSwapQuote(
       { ...INPUT, fromChain: 'fantom' },
-      { fetchFn: quoteFetch(lifiBody(CANONICAL, { chainId: 250 })) },
+      { fetchFn: quoteFetch(body) },
     );
     expect(result.status).toBe('ok');
     if (result.status !== 'ok') return;

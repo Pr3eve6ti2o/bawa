@@ -47,6 +47,15 @@ const FORBIDDEN_SELECTORS: ReadonlySet<string> = new Set([
   '39509351', // increaseAllowance(address,uint256)
   'd505accf', // permit(address,address,uint256,uint256,uint8,bytes32,bytes32)
   '261a9f42', // permit(address,address,uint256,uint256,bytes) (DAI-style variants share the name; selector differs per token, this is the common one)
+  // A031 (2026-12-26): approval-for-all and NFT transfer
+  // selectors are the same drain shape as ERC-20 transferFrom
+  // for collectibles, and Permit2 approve grants a standing
+  // allowance through a different contract — none of them is
+  // a swap facet call, at any nesting level.
+  'a22cb465', // setApprovalForAll(address,bool)
+  '42842e0e', // safeTransferFrom(address,address,uint256)
+  'b88d4fde', // safeTransferFrom(address,address,uint256,bytes)
+  '87517c45', // Permit2 approve(address,address,uint160,uint48)
 ]);
 
 export interface SwapCalldataExpectation {
@@ -125,17 +134,47 @@ export function isBoundSwapCalldata(
     if (body.includes(selector)) return false;
   }
   const head = swapCalldataWords(data).slice(0, SWAP_CALLDATA_HEAD_WORDS);
-  const amountWords = [
-    expected.fromAmountBaseUnits,
+  // A031 (2026-12-26): when the review names both the source
+  // amount and a minimum/quoted received amount, BOTH must
+  // appear, in distinct head words. Either-one presence let a
+  // payload carrying only a decoy minimum (built for a
+  // different source amount) or only the source amount (with
+  // no minimum the facet enforces) pass. Captured LI.FI and
+  // Velora payloads carry both words (see the captured-payload
+  // tests), so requiring both refuses only payloads that
+  // cannot be the reviewed swap.
+  const fromWord =
+    expected.fromAmountBaseUnits === undefined
+      ? null
+      : amountWord(expected.fromAmountBaseUnits);
+  if (expected.fromAmountBaseUnits !== undefined && fromWord === null) {
+    return false;
+  }
+  const receivedWords = [
     expected.toAmountMinBaseUnits,
     expected.toAmountBaseUnits,
   ]
     .map((amount) => (amount === undefined ? null : amountWord(amount)))
     .filter((word): word is string => word !== null);
-  let amountIndex = -1;
-  if (amountWords.length > 0) {
-    amountIndex = head.findIndex((word) => amountWords.includes(word));
-    if (amountIndex === -1) return false;
+  if (
+    (expected.toAmountMinBaseUnits !== undefined ||
+      expected.toAmountBaseUnits !== undefined) &&
+    receivedWords.length === 0
+  ) {
+    return false;
+  }
+  const usedIndexes = new Set<number>();
+  if (fromWord !== null) {
+    const index = head.findIndex((word) => word === fromWord);
+    if (index === -1) return false;
+    usedIndexes.add(index);
+  }
+  if (receivedWords.length > 0) {
+    const index = head.findIndex(
+      (word, i) => receivedWords.includes(word) && !usedIndexes.has(i),
+    );
+    if (index === -1) return false;
+    usedIndexes.add(index);
   }
   const recipient = expected.recipient;
   if (
@@ -149,9 +188,53 @@ export function isBoundSwapCalldata(
     // A different word than the amount: one word cannot be both
     // the reviewed amount and the reviewed recipient.
     const recipientIndex = head.findIndex(
-      (word, index) => word === recipientWord && index !== amountIndex,
+      (word, index) => word === recipientWord && !usedIndexes.has(index),
     );
     if (recipientIndex === -1) return false;
+  } else if (recipient !== undefined) {
+    // A031 (2026-12-26): a Solana-shaped recipient (base58,
+    // 32 decoded bytes) is carried by bridge calldata as the
+    // raw public key — require those bytes in the payload
+    // instead of skipping the recipient check entirely.
+    // Other non-EVM forms (BTC/TON) have no single raw-byte
+    // encoding in EVM calldata and still skip only this check.
+    const recipientBytes = decodeBase58(recipient);
+    if (recipientBytes !== null && recipientBytes.length === 32) {
+      const recipientHex = [...recipientBytes]
+        .map((byte) => byte.toString(16).padStart(2, '0'))
+        .join('');
+      if (!body.includes(recipientHex)) return false;
+    }
   }
   return true;
+}
+
+const BASE58_ALPHABET =
+  '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+/** Base58 decode, or null on a non-alphabet character. */
+function decodeBase58(text: string): Uint8Array | null {
+  if (text.length === 0 || text.length > 64) return null;
+  const bytes: number[] = [0];
+  for (const char of text) {
+    const digit = BASE58_ALPHABET.indexOf(char);
+    if (digit === -1) return null;
+    let carry = digit;
+    for (let i = 0; i < bytes.length; i += 1) {
+      carry += 58 * (bytes[i] as number);
+      bytes[i] = carry & 0xff;
+      carry >>= 8;
+    }
+    while (carry > 0) {
+      bytes.push(carry & 0xff);
+      carry >>= 8;
+    }
+  }
+  let leadingZeros = 0;
+  while (leadingZeros < text.length && text[leadingZeros] === '1') {
+    leadingZeros += 1;
+  }
+  const body =
+    bytes.length === 1 && bytes[0] === 0 ? [] : bytes.reverse();
+  return new Uint8Array([...new Array(leadingZeros).fill(0), ...body]);
 }
