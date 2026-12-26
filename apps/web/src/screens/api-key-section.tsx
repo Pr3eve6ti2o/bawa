@@ -207,6 +207,17 @@ export function ApiKeySection() {
               <p className="text-sm leading-5 text-muted-foreground">
                 Created {formatCreatedAt(issued.createdAt)}
               </p>
+              {/* Audit A014: state the generation rule where the key
+                  is shown. The key is derived from the recovery
+                  phrase, so wiping this wallet and importing the
+                  same phrase re-issues the first key; regenerating
+                  after a re-import is what retires a shared key. */}
+              <p className="text-sm leading-5 text-muted-foreground">
+                Derived from your recovery phrase: wiping this wallet
+                and importing the same phrase again re-issues the
+                first key. Regenerate after re-importing to retire a
+                key you shared.
+              </p>
               <div className="flex items-center gap-2">
                 <code
                   data-api-key-value

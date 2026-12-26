@@ -210,7 +210,7 @@ file is not a pass — CI is the pass evidence.
 | Canary secrets | `tests/build-wallet-canary.test.mjs`, `scripts/secret-scan.mjs` in CI | Present |
 | Dependency canary | `scripts/check-pinned-dependencies.js`, `scripts/check-lockfiles.mjs`, npm audit steps in CI (web, root, captcha) | Present; captcha/root audit added 2026-12-26 |
 | Lying RPC provider | `apps/web/src/wallet/rpc-quorum.test.ts` (2-of-3 quorum, disagreement fails closed) | Landed 2026-12-26 |
-| Wycheproof / fuzz / property | Toolchain recorded in `docs/SECURITY-AUDIT-TOOLCHAIN.md`; no fuzzer in CI yet | Open |
+| Wycheproof / fuzz / property | `apps/web/src/wallet/signing-wycheproof.test.ts` — Wycheproof-style invalid secp256k1/Ed25519 cases (malleation, out-of-range, small-order, bit flips) + seeded property loops (200+200 sign/verify, BIP-39 mutation) with expected-count assertions | Landed 2026-12-26 wave 2; coverage-guided fuzzing remains a toolchain choice |
 | Android MASTG / MobSF | MobSF pinned in `docs/SECURITY-AUDIT-TOOLCHAIN.md`; not run in CI | Open |
 
 The CI workflow is `.github/workflows/ci.yml`.

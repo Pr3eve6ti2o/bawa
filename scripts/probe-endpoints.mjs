@@ -36,6 +36,29 @@ export function probeTargets(chains, onlyIds) {
   return targets;
 }
 
+/**
+ * Bounded-concurrency map preserving input order. The registry has
+ * ~191 endpoints; probing sequentially at an 8s timeout can outrun
+ * the scheduled workflow window, so the schedule runs 12 at a time
+ * (wave 2, A053). Order is preserved so reports diff cleanly.
+ */
+export async function mapWithConcurrency(items, limit, worker) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+  const runners = Array.from(
+    { length: Math.max(1, Math.min(limit, items.length)) },
+    async () => {
+      while (nextIndex < items.length) {
+        const index = nextIndex;
+        nextIndex += 1;
+        results[index] = await worker(items[index], index);
+      }
+    },
+  );
+  await Promise.all(runners);
+  return results;
+}
+
 async function probeOne(target, timeoutMs) {
   const signal = AbortSignal.timeout(timeoutMs);
   let allowOrigin = null;
@@ -102,10 +125,12 @@ async function main(argv) {
   const parsed = JSON.parse(readFileSync(registryPath, 'utf8'));
   const chains = Array.isArray(parsed) ? parsed : parsed.chains;
   const targets = probeTargets(chains, onlyIds).slice(0, limit);
-  const results = [];
-  for (const target of targets) {
-    results.push(await probeOne(target, timeoutMs));
-  }
+  const concurrency = Number(value('--concurrency') ?? 12);
+  const results = await mapWithConcurrency(
+    targets,
+    Number.isSafeInteger(concurrency) && concurrency > 0 ? concurrency : 12,
+    (target) => probeOne(target, timeoutMs),
+  );
   const failed = results.filter((result) => !result.ok);
   if (args.includes('--json')) {
     console.log(JSON.stringify({ probed: results.length, failed: failed.length, results }, null, 2));

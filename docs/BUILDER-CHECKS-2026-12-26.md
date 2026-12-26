@@ -159,3 +159,28 @@ rows marked "your build" are decisions and checks for a new build.
   attestation sentence for the exact origin
   (`CAPTCHA_OWNERSHIP_ATTESTATION`). Builder check: keep both
   gates, default-deny, per run.
+
+## Wave 2 closures (2026-12-26)
+
+- **Endpoint probing scheduled (A053, A060, A054).** The
+  `endpoint-probe` workflow runs `scripts/probe-endpoints.mjs`
+  weekly and on dispatch, with bounded concurrency and a 30-day
+  report artefact; drift fails the scheduled run.
+- **Signing-path inventory gated (A029, A027).**
+  `docs/SIGNING-PATHS.md` lists every exported signer with its
+  broadcast route; `tests/signing-paths-inventory.test.mjs` fails
+  when code and table drift apart.
+- **Tools inventory gated (A082).** `tools/README.md` inventories
+  every tracked tool file with input, output and secret handling;
+  `tests/tools-inventory.test.mjs` keeps it current.
+- **API key generation rule shown (A014).** The API-key screen
+  states that wiping and re-importing the same phrase re-issues
+  the first key, and regenerating after re-import retires a
+  shared key.
+- **AAR checksums in CI (A104).** The Android CI job verifies the
+  Wallet Core AAR/JAR against the PROVENANCE.md SHA-256 pins on
+  every run.
+- **Wycheproof-style + property slice (B81, B78, H06).**
+  `signing-wycheproof.test.ts` pins invalid-signature rejection
+  and seeded property loops with expected-count assertions; see
+  the required test matrix in `docs/TESTING.md`.

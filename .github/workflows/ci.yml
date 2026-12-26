@@ -678,6 +678,15 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
+      # Audit A104 (wave 2): the committed Wallet Core AAR/JAR are
+      # verified against the SHA-256 pins in PROVENANCE.md on every
+      # CI run, not only before release builds by hand.
+      - name: Verify Wallet Core AAR checksums
+        run: |
+          cd apps/android/app/libs
+          echo "0a231bfe938c63d79cefe9e65e82819f5f04e785c7ecec7c9044d2f307ee055b  wallet-core-4.8.4.aar" | sha256sum -c -
+          echo "0c3c00d142885cfeae216d5b6b7002e1c564c982c73093e3b083c8095e0c7df3  wallet-core-proto-4.8.4.jar" | sha256sum -c -
+
       - name: Android unit tests
         working-directory: apps/android
         run: ./gradlew testDebugUnitTest

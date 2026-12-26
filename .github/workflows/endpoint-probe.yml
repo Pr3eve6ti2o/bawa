@@ -1,0 +1,46 @@
+# Scheduled endpoint + browser-CORS probe (audit A053/A060/A054,
+# 2026-12-26 wave 2). scripts/probe-endpoints.mjs probes every
+# registry RPC endpoint for liveness and access-control-allow-origin
+# and exits non-zero on drift, so a dead or CORS-blocked endpoint
+# surfaces on a schedule instead of in a dated one-off probe.
+# Weekly plus manual dispatch; it never runs on push/PR and cannot
+# block merges. No keys, no credentials, dummy origin only.
+name: Endpoint probe (scheduled)
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Mondays 05:17 UTC.
+    - cron: '17 5 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: endpoint-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # checkout@v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # setup-node@v7.2.0
+        with:
+          node-version: '22.23.4'
+
+      - name: Probe registry endpoints (liveness + CORS)
+        run: node scripts/probe-endpoints.mjs --json > endpoint-probe.json
+
+      - name: Upload probe report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # upload-artifact@v7.0.2
+        with:
+          name: endpoint-probe-report
+          path: endpoint-probe.json
+          if-no-files-found: ignore
+          retention-days: 30
