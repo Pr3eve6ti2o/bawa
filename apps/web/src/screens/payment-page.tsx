@@ -53,6 +53,7 @@ import {
   checkPaymentIdentityPin,
   checkPaymentLinkSignature,
   rememberPaymentIdentityPin,
+  forgetPaymentIdentityPins,
 } from '../wallet/payment-link-signing';
 import {
   PAYMENT_FIRST_CHECK_DEADLINE_MS,
@@ -80,6 +81,9 @@ import {
   paymentSetTxs,
   paymentSymbol,
   paymentTxHashKey,
+  consumedPaymentHashesFor,
+  markPaymentHashConsumed,
+  paymentInvoiceKey,
   type PaymentIncomingTx,
   type PaymentPageParams,
   type PaymentStatusResult,
@@ -287,6 +291,23 @@ export function PaymentPageScreen() {
           <SupportLine
             supportContact={(searchParams.get('support') ?? '').trim().slice(0, 200) || undefined}
           />
+          {identityBlocked && (
+            <p className="text-base leading-6 text-ink">
+              If you have checked with the merchant that their key
+              changed, you can forget the saved key for this
+              merchant on this device and open the link again.{' '}
+              <button
+                type="button"
+                className="font-semibold underline"
+                onClick={() => {
+                  forgetPaymentIdentityPins(searchParams);
+                  window.location.reload();
+                }}
+              >
+                Forget saved merchant key
+              </button>
+            </p>
+          )}
           {!reason.includes('Ask the merchant for a new link') && (
             <p className="text-base leading-6 text-muted-foreground">
               Ask the merchant for a new link.
@@ -459,7 +480,7 @@ function PayerPage({
                     config.historyExplorerBase != null
                       ? `${config.historyExplorerBase.replace(/\/$/, '')}/tx/0xa1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90`
                       : null,
-                  timestamp: null,
+                  timestamp: Date.now(),
                 },
               ];
         setIncoming(fixture);
@@ -658,7 +679,7 @@ function PayerPage({
       // fetched (BTC/EVM/TRX/TON); a failed fetch leaves the
       // verdict `unavailable`, which derive treats fail-closed
       // (settling) — never an adapter-status fall-back.
-      const preliminary = derivePaymentStatus(params, nextIncoming, Date.now());
+      const preliminary = derivePaymentStatus(params, nextIncoming, Date.now(), new Map(), consumedPaymentHashesFor(paymentInvoiceKey(params)));
       // A6: verdicts are fetched for counted partials and settling
       // payments too, not only at the full threshold — a reverted
       // partial was credited (Remaining understated, remainder QR
@@ -764,10 +785,21 @@ function PayerPage({
   const status: PaymentStatusResult = useMemo(
     // C-M07/P3: verdicts always supplied; derive fails closed on
     // chain-view chains until a settlement-eligible verdict lands.
-    () => derivePaymentStatus(params, incoming, nowMs, verdicts),
+    () => derivePaymentStatus(params, incoming, nowMs, verdicts, consumedPaymentHashesFor(paymentInvoiceKey(params))),
     [params, incoming, nowMs, verdicts],
   );
   statusKindRef.current = status.status;
+  // A001: record the completing hash against this invoice so the
+  // same transfer cannot complete a second invoice on this device.
+  useEffect(() => {
+    if (
+      (status.status === 'completed' || status.status === 'overpaid') &&
+      status.completingTx !== null &&
+      status.completingTx.hash !== ''
+    ) {
+      markPaymentHashConsumed(status.completingTx.hash, paymentInvoiceKey(params));
+    }
+  }, [status.status, status.completingTx, params]);
   balanceDetectedRef.current = status.balanceDetected;
   // Prof iter5: paidLateObserved/receivedLate are clock-derived
   // when the transfer timestamp is unknown, so a payment this

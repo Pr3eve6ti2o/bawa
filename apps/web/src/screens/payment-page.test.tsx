@@ -143,6 +143,8 @@ async function mount(initialEntry: string) {
 }
 
 beforeEach(() => {
+  // A001: consumed-hash registry is per-device state; isolate tests.
+  localStorage.removeItem('bawa-payment-consumed-hashes:v1');
   vi.useFakeTimers();
   vi.mocked(ensureAdapters).mockResolvedValue({} as never);
   // B2: the deep scan is unavailable by default, so existing tests
@@ -642,6 +644,9 @@ describe('payer page', () => {
     vi.mocked(getRecentActivity).mockResolvedValue(
       okHistory([
         historyTx({
+          // A001: a distinct hash — the BTC part's completing
+          // hash is consumed and cannot complete this invoice.
+          hash: 'e4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16',
           chain: 'eth',
           amountBaseUnits: '10000000000000000',
         }),
@@ -736,7 +741,7 @@ describe('payer page', () => {
     );
     try {
       expect(document.body.textContent).toContain('Paid');
-      expect(document.body.textContent).toContain('Confirmed on-chain. Do not send more');
+      expect(document.body.textContent).toMatch(/Confirmed on-chain( on [^.]+)?\. Do not send more/);
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
       expect(vi.mocked(getRecentActivity)).not.toHaveBeenCalled();
     } finally {

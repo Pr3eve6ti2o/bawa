@@ -393,6 +393,15 @@ export const PAYMENT_POLL_BUDGET_MS = 60_000;
  * budget: no money is in flight yet.
  */
 export const PAYMENT_POLL_EXTENDED_BUDGET_MS = 15 * 60_000;
+
+/**
+ * A001: how far before a link's creation time a transfer may be
+ * timestamped and still count for that link. Two minutes absorbs
+ * ordinary clock skew and block-timestamp granularity; the former
+ * fifteen minutes let a transfer that paid an earlier invoice
+ * also complete a second invoice created within the window.
+ */
+export const PAYMENT_IAT_SKEW_MS = 2 * 60_000;
 /**
  * Iter17: bound on the B-01 first-check gate. Each history fetch
  * times out at 10 s, but a check chains several (deep-scan pages,
@@ -1339,6 +1348,49 @@ export function paymentSetTxs(
 }
 
 /**
+ * A003: a verdict binds the transfer it assessed, not just its
+ * hash. When the verdict carries the recipient, amount or token
+ * it observed, each must match this invoice and this row —
+ * including the amount actually received, so a transfer-tax
+ * token that delivers less than the event figure cannot settle
+ * the full invoice amount. Absent fields are unbound (older
+ * verdict producers), never a mismatch.
+ */
+function verdictBindsTransfer(
+  verdict: PaymentPolicyVerdict,
+  tx: PaymentIncomingTx,
+  params: PaymentPageParams,
+): boolean {
+  if (
+    verdict.recipient !== undefined &&
+    verdict.recipient !== null &&
+    verdict.recipient !== '' &&
+    !sameAddress(params.chain, verdict.recipient, params.address)
+  ) {
+    return false;
+  }
+  if (
+    verdict.amountBaseUnits !== undefined &&
+    verdict.amountBaseUnits !== null &&
+    verdict.amountBaseUnits !== tx.amountBaseUnits
+  ) {
+    return false;
+  }
+  if (verdict.tokenContract !== undefined) {
+    const expectedToken = params.tokenContract ?? null;
+    if (expectedToken === null) {
+      if (verdict.tokenContract !== null) return false;
+    } else if (
+      verdict.tokenContract === null ||
+      !sameContract(params.chain, verdict.tokenContract, expectedToken)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Derive the payment status from the incoming transfers to the fresh
  * address. Pure: the watcher supplies the transfers, this decides.
  *
@@ -1367,8 +1419,14 @@ export function paymentSetTxs(
  * one) is detection, not confirmation: it can make a payment
  * partial or settling, never completed/overpaid, and never
  * auto-redirects, whatever status the watcher stamped on it.
- * Omitting `verdicts` entirely is the
- * preliminary/counting call only; it must not render a paid state.
+ * `verdicts` is a required argument (A003): the preliminary/
+ * counting call passes an empty map, which fails closed exactly
+ * like a verdict fetch that has not landed — it must not render
+ * a paid state. `consumedHashes` (A001) names transfer hashes
+ * already consumed by a DIFFERENT invoice on this device; they
+ * never count again here, so one transfer cannot complete two
+ * invoices. The completing hash of THIS invoice is excluded by
+ * the caller (see consumedPaymentHashesFor).
  *
  * D3: confirmation is judged on the PAYMENT SET only — the counted
  * transfers up to and including the completing transfer
@@ -1386,8 +1444,13 @@ export function derivePaymentStatus(
   params: PaymentPageParams,
   incoming: readonly PaymentIncomingTx[],
   nowMs: number,
-  verdicts?: ReadonlyMap<string, PaymentPolicyVerdict>,
+  verdicts: ReadonlyMap<string, PaymentPolicyVerdict>,
+  consumedHashes?: ReadonlySet<string>,
 ): PaymentStatusResult {
+  // Runtime backstop for untyped callers: a missing verdict map
+  // is an empty one (fail-closed), never an adapter fall-back.
+  const verdictMap: ReadonlyMap<string, PaymentPolicyVerdict> =
+    verdicts ?? new Map();
   const expected = paymentExpectedBaseUnits(params);
   if (expected === null) throw new Error('Invalid payment amount.');
   const onThisInvoice = (tx: PaymentIncomingTx): boolean => {
@@ -1416,8 +1479,8 @@ export function derivePaymentStatus(
     }
     return true;
   };
-  // A24: a transfer timestamped before this link existed is an
-  // earlier payment to a reused address. The 15-minute margin
+  // A24/A001: a transfer timestamped before this link existed is
+  // an earlier payment to a reused address. The two-minute margin
   // absorbs merchant/payer clock skew and block-timestamp
   // granularity for a payment made straight after creation.
   // Timestamp-less balance-watch rows cannot be placed either
@@ -1436,7 +1499,7 @@ export function derivePaymentStatus(
   const isEarlierTx = (tx: PaymentIncomingTx): boolean =>
     !unknownAge &&
     tx.timestamp !== null &&
-    tx.timestamp < (params.createdAtMs as number) - 15 * 60_000;
+    tx.timestamp < (params.createdAtMs as number) - PAYMENT_IAT_SKEW_MS;
   // A26: a zero-amount row moved no money. It must not join the
   // payment set (a pending 0-value transfer vetoed Paid forever),
   // nor read as an earlier/failed payment.
@@ -1461,7 +1524,8 @@ export function derivePaymentStatus(
           !isEarlierTx(tx) &&
           tx.status !== 'failed' &&
           tx.hash !== '' &&
-          verdicts?.get(paymentTxHashKey(tx.hash))?.state !== 'reverted' &&
+          !(consumedHashes?.has(paymentTxHashKey(tx.hash)) ?? false) &&
+          verdictMap.get(paymentTxHashKey(tx.hash))?.state !== 'reverted' &&
           isValidProviderBaseUnits(tx.amountBaseUnits) &&
           !isZeroAmount(tx),
       )
@@ -1475,7 +1539,7 @@ export function derivePaymentStatus(
         !isZeroAmount(tx) &&
         !(tx.hash !== '' && countedKeys.has(incomingTxMergeKey(tx))) &&
         (tx.status === 'failed' ||
-          (tx.hash !== '' && verdicts?.get(paymentTxHashKey(tx.hash))?.state === 'reverted')),
+          (tx.hash !== '' && verdictMap.get(paymentTxHashKey(tx.hash))?.state === 'reverted')),
     )
     .filter((tx, index, all) =>
       tx.hash === ''
@@ -1486,6 +1550,11 @@ export function derivePaymentStatus(
     );
   const counted = incoming
     .filter(onThisInvoice)
+    .filter(
+      (tx) =>
+        tx.hash === '' ||
+        !(consumedHashes?.has(paymentTxHashKey(tx.hash)) ?? false),
+    )
     .filter((tx) => !isEarlierTx(tx))
     // A21: bound provider amounts before BigInt sums them — a
     // million-digit string is a broken/compromised provider,
@@ -1502,7 +1571,7 @@ export function derivePaymentStatus(
       // The hash guard keeps hash-less rows (Aptos has no chain view,
       // so no verdict) out of the verdict lookup.
       if (tx.hash === '') return true;
-      return verdicts?.get(paymentTxHashKey(tx.hash))?.state !== 'reverted';
+      return verdictMap.get(paymentTxHashKey(tx.hash))?.state !== 'reverted';
     })
     .slice()
     .sort((a, b) => {
@@ -1613,20 +1682,25 @@ export function derivePaymentStatus(
     // Lane B: a hash-less balance-watch row is not confirmation
     // on an unknown-age link (see isEarlierTx note above).
     !(unknownAge && paymentSet.some((tx) => tx.hash === '')) &&
+    // A001: a hashed row with no timestamp cannot be placed
+    // against this link's creation time, so it can be detected
+    // and counted toward settling/partial, never confirmed.
+    !paymentSet.some((tx) => tx.hash !== '' && tx.timestamp === null) &&
     paymentSet.every((tx) => {
       if (isBalanceDetected(tx)) return false;
-      if (verdicts !== undefined && chainViewRequired && tx.hash !== '') {
-        const verdict = verdicts.get(paymentTxHashKey(tx.hash));
+      if (chainViewRequired && tx.hash !== '') {
+        const verdict = verdictMap.get(paymentTxHashKey(tx.hash));
         return (
           verdict !== undefined &&
           verdict.state !== 'unavailable' &&
-          verdict.settlementEligible
+          verdict.settlementEligible &&
+          verdictBindsTransfer(verdict, tx, params)
         );
       }
       const verdict =
-        tx.hash === '' ? undefined : verdicts?.get(paymentTxHashKey(tx.hash));
+        tx.hash === '' ? undefined : verdictMap.get(paymentTxHashKey(tx.hash));
       if (verdict !== undefined && verdict.state !== 'unavailable') {
-        return verdict.settlementEligible;
+        return verdict.settlementEligible && verdictBindsTransfer(verdict, tx, params);
       }
       return tx.status === 'confirmed';
     });
@@ -1672,6 +1746,10 @@ export function derivePaymentStatus(
   // keep completing, with the warning, and stay on the page.
   const autoRedirectAllowed =
     !unknownAge &&
+    // A003: a late payment stays on the page with its late
+    // wording; the merchant return is never fired silently for
+    // a payment that arrived after expiry.
+    !paidLate &&
     allConfirmed &&
     (status === 'completed' || status === 'overpaid');
   return { status, receivedBaseUnits: received, expectedBaseUnits: expected, remainingBaseUnits: remaining, completingTx, countedTxs: counted, paidLate, paidLateObserved, receivedLate, withinTolerance, earlierTxs, failedTxs, unknownAge, autoRedirectAllowed, balanceDetected };
@@ -1699,6 +1777,8 @@ export interface PaymentPageRecord extends PaymentPageParams {
    * summary fields as before.
    */
   link?: string;
+  /** A001: hash of the transfer that completed this invoice, once known on this device. */
+  completingTxHash?: string | null;
 }
 
 // In-memory fallback when localStorage is unavailable (private mode):
@@ -1828,6 +1908,87 @@ function writeAllRecords(records: PaymentPageRecord[]): boolean {
 }
 
 /** Most recent first. */
+// --- Consumed transfer hashes (A001) -----------------------------------
+//
+// One transfer completes one invoice. When a payer page reaches a
+// confirmed completed/overpaid state it records the completing
+// hash against that invoice here; a later invoice on the same
+// device passes every OTHER invoice's hashes to derivePaymentStatus
+// as consumedHashes, so the same transfer cannot complete it too.
+// Local to the device by design: merchant-side proof across
+// devices is the signed link plus the merchant's own records.
+
+export const PAYMENT_CONSUMED_HASHES_KEY = 'bawa-payment-consumed-hashes:v1';
+export const PAYMENT_CONSUMED_HASHES_CAP = 1000;
+
+interface ConsumedPaymentHash {
+  hashKey: string;
+  invoiceKey: string;
+  consumedAtMs: number;
+}
+
+/** Stable per-invoice key for the consumed-hash registry. */
+export function paymentInvoiceKey(params: {
+  id: string;
+  chain: string;
+  address: string;
+}): string {
+  return `${params.id}|${params.chain}|${params.address}`;
+}
+
+function readConsumedHashes(): ConsumedPaymentHash[] {
+  try {
+    const raw = globalThis.localStorage?.getItem(PAYMENT_CONSUMED_HASHES_KEY);
+    if (raw === null || raw === undefined || raw.length > 500_000) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .slice(-PAYMENT_CONSUMED_HASHES_CAP)
+      .filter(
+        (entry): entry is ConsumedPaymentHash =>
+          entry !== null &&
+          typeof entry === 'object' &&
+          typeof (entry as ConsumedPaymentHash).hashKey === 'string' &&
+          typeof (entry as ConsumedPaymentHash).invoiceKey === 'string',
+      );
+  } catch {
+    return [];
+  }
+}
+
+/** Hash keys consumed by invoices other than `invoiceKey`. */
+export function consumedPaymentHashesFor(
+  invoiceKey: string,
+): ReadonlySet<string> {
+  return new Set(
+    readConsumedHashes()
+      .filter((entry) => entry.invoiceKey !== invoiceKey)
+      .map((entry) => entry.hashKey),
+  );
+}
+
+/** Record that `hash` completed `invoiceKey` on this device. */
+export function markPaymentHashConsumed(
+  hash: string,
+  invoiceKey: string,
+  nowMs: number = Date.now(),
+): void {
+  if (hash === '') return;
+  const hashKey = paymentTxHashKey(hash);
+  const entries = readConsumedHashes().filter(
+    (entry) => entry.hashKey !== hashKey,
+  );
+  entries.push({ hashKey, invoiceKey, consumedAtMs: nowMs });
+  try {
+    globalThis.localStorage?.setItem(
+      PAYMENT_CONSUMED_HASHES_KEY,
+      JSON.stringify(entries.slice(-PAYMENT_CONSUMED_HASHES_CAP)),
+    );
+  } catch {
+    // Storage unavailable: the iat/age checks still apply.
+  }
+}
+
 export function readPaymentPageRecords(): PaymentPageRecord[] {
   return readAllRecords();
 }

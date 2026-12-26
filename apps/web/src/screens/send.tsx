@@ -1575,6 +1575,17 @@ export function SendScreen() {
         setPrefillNote(
           `This QR is for ${chainConfig(payment.request.chain).displayName}, which has no wallet here yet.`,
         );
+      } else if (payment.request.chainIdExplicit === false) {
+        // B28: the QR named no network; EIP-681 defaults to
+        // Ethereum mainnet (chain 1) — the payer confirms here.
+        setPrefillNote(
+          'This QR did not name a network, so it is set to Ethereum (chain 1). Check the network before sending.',
+        );
+      } else if (payment.request.memo || payment.request.label) {
+        // B22: Solana Pay memo/label name the invoice being paid.
+        setPrefillNote(
+          `Payment reference: ${payment.request.memo ?? payment.request.label}`,
+        );
       }
       return;
     }

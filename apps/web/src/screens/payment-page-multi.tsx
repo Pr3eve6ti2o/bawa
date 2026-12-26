@@ -6,8 +6,9 @@
 // then the QR + token address for that token/chain, and the same
 // watch → detected → confirmed → purchase-finished flow as the
 // legacy page. The converted amount follows the live rate (the
-// rate is shown beside the QR); locking it at pick time is an
-// owner decision, not current behaviour. "Change token" starts
+// rate is disclosed beside the priced total (AP02: live public
+// feed, rounded down, locks at detection); locking it at pick
+// time is an owner decision, not current behaviour. "Change token" starts
 // over with a fresh watch for the new option.
 //
 // The watcher duplicates the legacy page's check logic,
@@ -91,6 +92,9 @@ import {
   paymentOptionKey,
   paymentSetTxs,
   paymentTxHashKey,
+  consumedPaymentHashesFor,
+  markPaymentHashConsumed,
+  paymentInvoiceKey,
   resolveMultiOptions,
   safeExplorerUrl,
   type PaymentIncomingTx,
@@ -576,7 +580,7 @@ export function MultiPayerPage({
                   chainConfig(selected.chain).historyExplorerBase != null
                     ? `${chainConfig(selected.chain).historyExplorerBase?.replace(/\/$/, '')}/tx/0xa1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90`
                     : null,
-                timestamp: null,
+                timestamp: Date.now(),
               },
             ]);
             // P3: explicit DEV verdict, as on the single page —
@@ -803,6 +807,10 @@ export function MultiPayerPage({
           },
           nextIncoming,
           Date.now(),
+          new Map(),
+          consumedPaymentHashesFor(
+            paymentInvoiceKey({ id: params.id, chain: selected.chain, address: selected.address }),
+          ),
         );
         // A6: verdicts for counted partials/settling too, not only
         // at the full threshold (see single page).
@@ -965,6 +973,9 @@ export function MultiPayerPage({
       incoming,
       nowMs,
       verdicts,
+      consumedPaymentHashesFor(
+        paymentInvoiceKey({ id: params.id, chain: selected.chain, address: selected.address }),
+      ),
     );
   }, [
     selected,
@@ -983,6 +994,21 @@ export function MultiPayerPage({
 
   statusKindRef.current = status.status;
   balanceDetectedRef.current = status.balanceDetected;
+  // A001: record the completing hash against this invoice (see
+  // single page) so it cannot complete a second invoice here.
+  useEffect(() => {
+    if (
+      selected !== null &&
+      (status.status === 'completed' || status.status === 'overpaid') &&
+      status.completingTx !== null &&
+      status.completingTx.hash !== ''
+    ) {
+      markPaymentHashConsumed(
+        status.completingTx.hash,
+        paymentInvoiceKey({ id: params.id, chain: selected.chain, address: selected.address }),
+      );
+    }
+  }, [status.status, status.completingTx, selected, params.id]);
   // Prof iter5: see single page — latch what this session saw
   // before expiry so the clock crossing cannot re-label it
   // "first seen after expiry". Keyed by the selected option:
@@ -1580,7 +1606,10 @@ export function MultiPayerPage({
                       </h1>
                       {convertedPayable && (
                         <p className="mt-1 text-sm text-muted-foreground [font-variant-numeric:tabular-nums]">
-                          Priced total {priceHumanText}
+                          Priced total {priceHumanText}. Converted at the
+                          live public price feed rate when you opened
+                          this page, rounded down; the amount locks
+                          once your payment is detected.
                         </p>
                       )}
                     </>

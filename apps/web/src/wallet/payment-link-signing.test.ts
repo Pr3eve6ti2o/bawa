@@ -519,3 +519,41 @@ describe('published identity record + legacy sunset (partial-b)', () => {
     ).toBe('accept');
   });
 });
+
+describe('AP01 identity pin recovery', () => {
+  function memoryStorage() {
+    const map = new Map<string, string>();
+    return {
+      getItem: (key: string) => map.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        map.set(key, value);
+      },
+    };
+  }
+  const paramsOf = (link: string) => new URL(link).searchParams;
+
+  it('forgetting a pin lets a checked key change re-pin', async () => {
+    const {
+      checkPaymentIdentityPin,
+      rememberPaymentIdentityPin,
+      forgetPaymentIdentityPins,
+      resetPaymentIdentityPins,
+      paymentIdentityPinCount,
+    } = await import('./payment-link-signing');
+    const storage = memoryStorage();
+    const signed = signPaymentLink(SINGLE, derivePaymentSigningSeed(SEED));
+    rememberPaymentIdentityPin(paramsOf(signed), check(signed), storage);
+    const rotated = signPaymentLink(SINGLE, derivePaymentSigningSeed(OTHER_SEED));
+    expect(
+      checkPaymentIdentityPin(paramsOf(rotated), check(rotated), storage).state,
+    ).toBe('identity-change');
+    expect(forgetPaymentIdentityPins(paramsOf(rotated), storage)).toBeGreaterThan(0);
+    expect(
+      checkPaymentIdentityPin(paramsOf(rotated), check(rotated), storage).state,
+    ).toBe('ok');
+    rememberPaymentIdentityPin(paramsOf(rotated), check(rotated), storage);
+    expect(paymentIdentityPinCount(storage)).toBeGreaterThan(0);
+    expect(resetPaymentIdentityPins(storage)).toBeGreaterThan(0);
+    expect(paymentIdentityPinCount(storage)).toBe(0);
+  });
+});

@@ -8,9 +8,10 @@
 // assesses it with the pinned evaluator, and hands the verdict to
 // `derivePaymentStatus`, where it rules when present. When no chain
 // view can be fetched — an unsupported chain, or a failed fetch —
-// the verdict is `unavailable` and the adapter status is the
-// documented fallback, so the payer page never regresses to a state
-// it cannot reach.
+// the verdict is `unavailable` and derivePaymentStatus fails
+// closed on chain-view chains (settling, never Paid): there is no
+// adapter-status fall-back for a chain that has a chain view. The
+// adapter status rules only where no verdict can exist.
 //
 // What is wired: BTC (mempool.space), every EVM chain (the pinned
 // RPC client, assessed under the ETH rule: finalised + 12 — except
@@ -37,7 +38,8 @@
 //
 // Read-only throughout. No signing, no broadcast, no funds moved.
 // A failed or malformed chain view never confirms: it yields
-// `unavailable` (fallback) or, when the view itself is sound,
+// `unavailable` (fail-closed settling) or, when the view itself
+// is sound,
 // the evaluator's own fail-closed `unknown`.
 import { CHAINS, type ChainId } from './chains';
 import {
@@ -107,6 +109,16 @@ export interface PaymentPolicyVerdict {
    * is set, so the weaker rule is never silent. Absent elsewhere.
    */
   finalitySource?: 'finalized' | 'confirmations-only';
+  /**
+   * A003 binding: what the chain view observed for this transfer.
+   * When present, derivePaymentStatus requires each to match the
+   * invoice and the counted row (amount = amount received), so a
+   * verdict cannot settle a different recipient/amount/token that
+   * happens to share the hash. Absent = unbound.
+   */
+  recipient?: string | null;
+  amountBaseUnits?: string | null;
+  tokenContract?: string | null;
 }
 
 export interface FetchPaymentChainViewDeps {

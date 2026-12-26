@@ -1879,6 +1879,17 @@ Devnet: native coins + your Sepolia tokens only.
             </Button>
           </div>
 
+          {/* A002: fresh-address counters live on this device. A
+              second device (or a reset) can issue an address an
+              earlier unpaid link already carries; the creation
+              time in each link keeps an old payment from
+              completing a new invoice, and creating links from
+              one device keeps addresses unique. */}
+          <p className="text-sm leading-5 text-muted-foreground">
+            Each link gets a fresh address from this device. Create
+            payment links from one device so addresses stay unique
+            across your links.
+          </p>
           {/* Iter38 declutter: demo moved below the create actions —
               it sat above Allowed tokens, before the actual task. */}
           <details className="pay-card-soft px-3 py-1">

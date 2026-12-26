@@ -106,6 +106,12 @@ interface PaymentRequest {
    * Sepolia chain id (11155111); other chains keep their mainnet
    * behaviour (their devnet forms share the mainnet address shape).
    */
+  /** B22: Solana Pay reference keys (repeatable), validated and carried for reconciliation. */
+  references?: string[];
+  /** B22: Solana Pay memo, carried verbatim (bounded). */
+  memo?: string;
+  /** B28: EIP-681 only — false when the URI named no @chain_id, so Send must confirm the chain with the payer. */
+  chainIdExplicit?: boolean;
   devnet?: boolean;
 }
 
@@ -578,6 +584,30 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
   };
 }
 
+/**
+ * B28/B22 strict query parsing for payment URIs: unknown keys,
+ * duplicate singleton keys and BIP-21 `req-` required-parameter
+ * keys are refused, never silently dropped — a parser that
+ * ignores what another wallet honours is how a payment goes to
+ * the wrong place or amount. `repeatable` keys (Solana Pay
+ * reference) may repeat. Returns null on any violation.
+ */
+function strictPaymentParams(
+  queryString: string,
+  allowed: ReadonlySet<string>,
+  repeatable: ReadonlySet<string> = new Set(),
+): URLSearchParams | null {
+  const params = new URLSearchParams(queryString);
+  const seen = new Set<string>();
+  for (const key of params.keys()) {
+    if (key.startsWith('req-')) return null;
+    if (!allowed.has(key)) return null;
+    if (seen.has(key) && !repeatable.has(key)) return null;
+    seen.add(key);
+  }
+  return params;
+}
+
 export function parsePaymentUri(
   uri: string,
   tokens = DEFAULT_TOKENS,
@@ -601,7 +631,8 @@ export function parsePaymentUri(
     if (!isValidPaymentAddress('ton', address)) {
       return fail('Invalid TON address in the payment link.');
     }
-    const params = new URLSearchParams(queryString ?? '');
+    const params = strictPaymentParams(queryString ?? '', new Set(['amount', 'jetton', 'text']));
+    if (params === null) return fail('Unsupported parameter in the payment link.');
     const amountRaw = params.get('amount');
     const jetton = params.get('jetton');
     if (jetton !== null && jetton.length > 512) {
@@ -672,7 +703,8 @@ export function parsePaymentUri(
     if (!isValidPaymentAddress(chain, address)) {
       return fail('Invalid address in the payment link.');
     }
-    const params = new URLSearchParams(queryString ?? '');
+    const params = strictPaymentParams(queryString ?? '', new Set(['amount', 'label', 'message']));
+    if (params === null) return fail('Unsupported parameter in the payment link.');
     const amount = params.get('amount') ?? undefined;
     if (amount !== undefined && !validAmount(amount, decimals)) {
       return fail('Invalid amount.');
@@ -683,7 +715,12 @@ export function parsePaymentUri(
         return fail('Invalid amount.');
       }
     }
-    return { ok: true, request: { chain, address, amount } };
+    const label = params.get('label') ?? undefined;
+    const message = params.get('message') ?? undefined;
+    if ((label?.length ?? 0) > 500 || (message?.length ?? 0) > 500) {
+      return fail('Payment label is too long.');
+    }
+    return { ok: true, request: { chain, address, amount, label, message, reference: message } };
   }
 
   // Solana Pay: solana:<recipient>[?amount=&label=&message=&memo=]
@@ -695,7 +732,38 @@ export function parsePaymentUri(
     if (!isValidPaymentAddress('sol', address)) {
       return fail('Invalid Solana address in the payment link.');
     }
-    const params = new URLSearchParams(queryString ?? '');
+    const params = strictPaymentParams(
+      queryString ?? '',
+      new Set(['amount', 'spl-token', 'label', 'message', 'memo', 'reference']),
+      new Set(['reference']),
+    );
+    if (params === null) return fail('Unsupported parameter in the Solana Pay link.');
+    // B22: reference keys are reconciliation keys — validate and
+    // carry them; label/message/memo are shown, never dropped.
+    const references = params.getAll('reference');
+    if (
+      references.length > 10 ||
+      references.some((ref) => ref.length > 512 || !isValidPaymentAddress('sol', ref))
+    ) {
+      return fail('Invalid reference in the Solana Pay link.');
+    }
+    const solLabel = params.get('label') ?? undefined;
+    const solMessage = params.get('message') ?? undefined;
+    const solMemo = params.get('memo') ?? undefined;
+    if (
+      (solLabel?.length ?? 0) > 500 ||
+      (solMessage?.length ?? 0) > 500 ||
+      (solMemo?.length ?? 0) > 500
+    ) {
+      return fail('Solana Pay label is too long.');
+    }
+    const solMeta = {
+      label: solLabel,
+      message: solMessage,
+      memo: solMemo,
+      reference: solMemo,
+      references: references.length > 0 ? references : undefined,
+    };
     const splToken = params.get('spl-token');
     if (splToken !== null && splToken.length > 512) {
       return fail('Unknown SPL token mint in the payment link.');
@@ -728,6 +796,7 @@ export function parsePaymentUri(
             amount,
             tokenContract: token.contract,
             tokenDecimals: token.decimals,
+            ...solMeta,
           },
         };
       }
@@ -754,6 +823,7 @@ export function parsePaymentUri(
           address,
           amount: unknownAmount,
           tokenContract: mint.normalized,
+          ...solMeta,
         },
       };
     }
@@ -767,13 +837,17 @@ export function parsePaymentUri(
         return fail('Invalid Solana Pay amount.');
       }
     }
-    return { ok: true, request: { chain: 'sol', address, amount } };
+    return { ok: true, request: { chain: 'sol', address, amount, ...solMeta } };
   }
 
   // EIP-681: ethereum:[pay-]<target>@<chainId>[/<function>]?<params>
   if (scheme === 'ethereum') {
     const [beforeQuery, queryString] = rest.split('?');
-    const params = new URLSearchParams(queryString ?? '');
+    const params = strictPaymentParams(
+      queryString ?? '',
+      new Set(['value', 'address', 'uint256', 'gas', 'gasLimit', 'gasPrice']),
+    );
+    if (params === null) return fail('Unsupported parameter in the payment link.');
     const atIndex = beforeQuery!.indexOf('@');
     const targetPart = atIndex === -1 ? beforeQuery! : beforeQuery!.slice(0, atIndex);
     const afterAt = atIndex === -1 ? '' : beforeQuery!.slice(atIndex + 1);
@@ -786,6 +860,10 @@ export function parsePaymentUri(
     if (chainIdText.length > 15 || (chainIdText !== '' && !/^\d+$/.test(chainIdText))) {
       return fail('Invalid EIP-681 chain id.');
     }
+    // B28: no @chain_id is chain-ambiguous. It still parses (the
+    // EIP-681 default is mainnet) but is flagged so Send confirms
+    // the chain name and id with the payer before prefilling.
+    const chainIdExplicit = chainIdText !== '';
     const chainId = chainIdText === '' ? 1 : Number(chainIdText);
     if (!Number.isInteger(chainId) || chainId <= 0) {
       return fail('Invalid EIP-681 chain id.');
@@ -834,11 +912,12 @@ export function parsePaymentUri(
           amount,
           tokenContract: token.contract,
           tokenDecimals: token.decimals,
+          ...(chainIdExplicit ? {} : { chainIdExplicit: false }),
         },
       };
     }
     const value = params.get('value');
-    if (value === null) return { ok: true, request: { chain, address: target } };
+    if (value === null) return { ok: true, request: { chain, address: target, ...(chainIdExplicit ? {} : { chainIdExplicit: false }) } };
     const amount = baseUnitsToDecimal(value, 18);
     if (
       amount === null ||
@@ -847,7 +926,7 @@ export function parsePaymentUri(
     ) {
       return fail('Invalid EIP-681 value.');
     }
-    return { ok: true, request: { chain, address: target, amount } };
+    return { ok: true, request: { chain, address: target, amount, ...(chainIdExplicit ? {} : { chainIdExplicit: false }) } };
   }
 
   return fail(`Unsupported payment URI scheme ${scheme.slice(0, 80)}.`);

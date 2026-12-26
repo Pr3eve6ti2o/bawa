@@ -2249,3 +2249,48 @@ describe('chain-family matrix — every payable chain (iter16)', () => {
     ).toBe(false);
   });
 });
+
+describe('B22/B28 strict payment URI parsing', () => {
+  const SOL = '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM';
+  const REF = '11111111111111111111111111111111';
+
+  it('carries Solana Pay reference, memo, label and message', () => {
+    const parsed = parsePaymentUri(
+      `solana:${SOL}?amount=1.5&reference=${REF}&reference=${SOL}&memo=inv-9&label=Shop&message=Order`,
+    );
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.request.references).toEqual([REF, SOL]);
+      expect(parsed.request.memo).toBe('inv-9');
+      expect(parsed.request.reference).toBe('inv-9');
+      expect(parsed.request.label).toBe('Shop');
+      expect(parsed.request.message).toBe('Order');
+    }
+  });
+
+  it('refuses unknown, duplicate and req- parameters on every scheme', () => {
+    expect(parsePaymentUri(`solana:${SOL}?amount=1&amount=2`).ok).toBe(false);
+    expect(parsePaymentUri(`solana:${SOL}?amount=1&surprise=2`).ok).toBe(false);
+    expect(parsePaymentUri(`bitcoin:1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa?amount=0.1&req-x=1`).ok).toBe(false);
+    expect(parsePaymentUri(`bitcoin:1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa?amount=0.1&amount=0.2`).ok).toBe(false);
+    expect(
+      parsePaymentUri('ethereum:0x0000000000000000000000000000000000000001@1?value=1&value=2').ok,
+    ).toBe(false);
+    expect(
+      parsePaymentUri('ethereum:0x0000000000000000000000000000000000000001@1?value=1&foo=bar').ok,
+    ).toBe(false);
+  });
+
+  it('flags an EIP-681 URI without chain id as chain-ambiguous', () => {
+    const ambiguous = parsePaymentUri(
+      'ethereum:0x0000000000000000000000000000000000000001?value=1000000000000000000',
+    );
+    expect(ambiguous.ok).toBe(true);
+    if (ambiguous.ok) expect(ambiguous.request.chainIdExplicit).toBe(false);
+    const explicit = parsePaymentUri(
+      'ethereum:0x0000000000000000000000000000000000000001@8453?value=1000000000000000000',
+    );
+    expect(explicit.ok).toBe(true);
+    if (explicit.ok) expect(explicit.request.chainIdExplicit).toBeUndefined();
+  });
+});
