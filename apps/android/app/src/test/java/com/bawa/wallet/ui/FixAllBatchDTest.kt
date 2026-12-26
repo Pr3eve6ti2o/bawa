@@ -102,16 +102,29 @@ class FixAllBatchDTest {
         try {
             var warnings = 0
             val autoLock = AutoLock(
-                vault, scope, 200L,
+                vault, scope, 4_000L,
                 onWarning = { warnings++ },
             )
             autoLock.onActivity()
-            // Lead is 50ms; warning at ~150ms, lock at 200ms.
-            Thread.sleep(170)
+            // Lead is 1s; warning at ~3s, lock at 4s. Poll for
+            // the warning instead of sleeping a fixed span: the
+            // old 200ms timeout left 30ms margins on both sides
+            // of the sleep, so a loaded CI runner that woke the
+            // test thread late saw the vault already locked
+            // (Android unit job red on c967e72 with no Android
+            // change since the previous green run). Margins are
+            // now ~1s, and the assertions are unchanged.
+            val warnDeadline = System.currentTimeMillis() + 10_000
+            while (warnings == 0 && System.currentTimeMillis() < warnDeadline) {
+                Thread.sleep(25)
+            }
             assertEquals(1, warnings)
             assertTrue("still unlocked during the warning", vault.isUnlocked)
             autoLock.onActivity() // the tap that stays unlocked
-            Thread.sleep(120)
+            // Past the old deadline (at most 1s away), well
+            // before the re-armed warning at ~3s.
+            Thread.sleep(2_000)
+            assertEquals(1, warnings)
             assertTrue("activity re-arms past the old deadline", vault.isUnlocked)
             autoLock.stop()
         } finally {
