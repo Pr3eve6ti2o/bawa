@@ -69,3 +69,30 @@ export function checkTargetAllowed(target: string, allowlist: string[]): TargetC
   }
   return { ok: true };
 }
+
+/**
+ * Ownership attestation: the operator states, for this exact origin,
+ * that they own the target or have permission to test it. The
+ * allowlist alone records where the runner may go; this records the
+ * operator claim for the run. Required value:
+ *   CAPTCHA_OWNERSHIP_ATTESTATION="I own or have permission to test https://example.com"
+ */
+export function checkOwnershipAttestation(
+  target: string,
+  attestation: string | undefined,
+): TargetCheck {
+  let origin: string;
+  try {
+    origin = new URL(target).origin;
+  } catch {
+    return { ok: false, reason: `CAPTCHA_URL does not parse as a URL: ${target}` };
+  }
+  const expected = `I own or have permission to test ${origin}`;
+  if ((attestation ?? "").trim() !== expected) {
+    return {
+      ok: false,
+      reason: `CAPTCHA_OWNERSHIP_ATTESTATION must be exactly "${expected}" for this run`,
+    };
+  }
+  return { ok: true };
+}

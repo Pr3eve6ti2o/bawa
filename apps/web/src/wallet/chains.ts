@@ -554,11 +554,11 @@ function capabilitiesForBalanceChain(
 // Lane 80-APP (2026-11-24): balance evidence for the 44 newly-wired
 // EVM adapter chains — same bar as 2026-11-23 (two independent RPC
 // endpoints agree on chain id and balance for a known address).
-// EXCEPTION: ronin does NOT meet the two-RPC bar — its primary
-// (api.roninchain.com/rpc) returns chain id + balance, but the backup
-// (ronin.drpc.org) answers eth_chainId and returns HTTP 400/500 on
-// eth_getBalance (4 attempts 2026-11-24); ronin carries its own
-// evidence string via capabilitiesForExpandedBalanceChain's override.
+// Ronin endpoints re-probed 2026-12-26: 2020.rpc.thirdweb.com answers
+// eth_chainId 0x7e4 and eth_getBalance with CORS preflight
+// access-control-allow-origin *; api.roninchain.com/rpc stays as the
+// second endpoint (Cloudflare can refuse some egress addresses). The
+// former ronin.drpc.org backup refuses balance calls on the free plan.
 const BALANCE_EVIDENCE_2026_11_24 =
   'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter) + '
   + 'live mainnet cross-check 2026-11-24 (two independent RPC endpoints agree '
@@ -1554,16 +1554,16 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'ronin',
     ...evmChainFacts(2020),
     pathFor: expandedPathFor(EVM_PATH),
-    rpcEndpoints: ['https://api.roninchain.com/rpc', 'https://ronin.drpc.org'],
+    rpcEndpoints: ['https://2020.rpc.thirdweb.com', 'https://api.roninchain.com/rpc'],
     evmChainId: 2020,
     historyExplorerBase: 'https://explorer.roninchain.com',
     capabilities: capabilitiesForExpandedBalanceChain(
       'ronin',
       'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter) + '
-        + 'live mainnet cross-check 2026-11-24: primary https://api.roninchain.com/rpc returns '
-        + 'chain id 2020 and balance; backup https://ronin.drpc.org answers eth_chainId but '
-        + 'returns HTTP 400/500 on eth_getBalance (4 attempts 2026-11-24), so the two-RPC '
-        + 'balance-agreement bar is NOT met for ronin — balance loads from the primary only.',
+        + 'live mainnet cross-check 2026-12-26: primary https://2020.rpc.thirdweb.com returns '
+        + 'chain id 2020 and balance with browser CORS; second endpoint '
+        + 'https://api.roninchain.com/rpc. The former dRPC backup refuses balance '
+        + 'calls on the free plan and was removed.',
       true,
       HISTORY_EVIDENCE_2026_12_01_V2,
     ),
@@ -1877,7 +1877,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'zetaEVM',
     ...evmChainFacts(7000),
     pathFor: expandedPathFor(EVM_PATH),
-    rpcEndpoints: ['https://zetachain-evm.blockpi.network/v1/rpc/public', 'https://zetachain-mainnet.g.allthatnode.com/archive/evm'],
+    rpcEndpoints: ['https://7000.rpc.thirdweb.com', 'https://zeta-chain.drpc.org'],
     evmChainId: 7000,
     historyExplorerBase: 'https://zetascan.com',
     capabilities: capabilitiesForExpandedBalanceChain(
@@ -2384,7 +2384,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     assetId: 'starknet:SN_MAIN/slip44:9004',
     profileId: 'bawa-starknet-bip44-v1',
     pathFor: expandedPathFor("m/44'/9004'/{account}'/0/{index}"),
-    rpcEndpoints: ['https://starknet-mainnet.drpc.org', 'https://starknet.drpc.org'],
+    rpcEndpoints: ['https://starknet-rpc.publicnode.com', 'https://starkscan.co/rpc/v0_10/SN_MAIN'],
     evmChainId: null,
     // Iteration 30 (2026-12-16, probed live): balance verified
     // via STRK balanceOf starknet_call (PublicNode primary,

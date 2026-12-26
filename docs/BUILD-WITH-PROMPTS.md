@@ -244,6 +244,20 @@ Republish after every merged wallet fix; docs-only merges need no republish. Thi
 8. Expect CDN lag of about a minute. Extract the new bundle name from the built index.html in the apps/web dist folder (the `assets/index-<hash>.js` it references); the superseded name was noted in step 7. Then verify first-hand: the live root returns 200 serving the new bundle, the superseded bundle returns 404, and the wallet renders with 0 page errors at 390, 412 and 1280. A push is not a publish until the live bundle is seen. Only now delete the merged branch, local and remote, and verify the ref is gone.
 9. Rollback: in the worktree, `git revert --no-edit HEAD` and push, which restores the previously published tree; or republish the previous main build through the same steps. Verify as in step 8.
 
+## Builder checks from the 2026-12-26 audit sweep
+
+- **Prompt:** "Read docs/BUILDER-CHECKS-2026-12-26.md and run each
+  builder check that touches the part you are building: registry
+  endpoints answer balance plus CORS (node scripts/probe-endpoints.mjs),
+  named chains and features fail closed in the classifier, signing
+  paths and broadcast routes match the docs, and ADR claims match
+  the manifest (node scripts/check-doc-manifest.mjs). Report each
+  check as run with its evidence, or as a stated scope choice for
+  this build."
+- **Gate:** probe and doc-manifest scripts exit 0 for the chains and
+  docs in scope; classifier probes cover every advertised chain and
+  feature.
+
 ## Notes a builder should not have to rediscover
 
 - The signing-isolation worker does not exist yet: key-handling and network code are not runtime-isolated today. Dependency sandboxing is OPTIONAL in spec §33.3; do not claim isolation that is not built.

@@ -2126,7 +2126,7 @@ describe('simulation and evidence levels (S7, items 9+23 chains halves)', () => 
           // Any of the dates is accepted; the rule that a verified
           // balance/history needs a dated cross-check stays intact.
           expect(entry.evidence).toMatch(
-            /live mainnet cross-check 2026-(11-(19|22|23|24|28)|12-(01|04|09|13|16))/,
+            /live mainnet cross-check 2026-(11-(19|22|23|24|28)|12-(01|04|09|13|16|26))/,
           );
         } else if (chain === 'arc' && name === 'history') {
           expect(entry.evidence).toContain('explorer.testnet.arc.io');

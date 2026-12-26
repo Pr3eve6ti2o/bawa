@@ -217,6 +217,9 @@ jobs:
         # output (Phase 4, F-30).
         run: node scripts/generate-llms-txt.mjs --check
 
+      - name: Check ADR/toolchain claims against the web manifest
+        run: node scripts/check-doc-manifest.mjs
+
       - name: Check internal documentation links
         run: python tools/check-links.py
 

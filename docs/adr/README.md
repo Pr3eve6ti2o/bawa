@@ -31,7 +31,7 @@ Every record in this directory follows the same shape:
 
 | ADR | Decision | Status |
 | --- | -------- | ------ |
-| [0001](0001-wallet-core-pin.md) | Pin `@trustwallet/wallet-core` at exactly 4.9.3 | Accepted |
+| [0001](0001-wallet-core-pin.md) | Pin `@trustwallet/wallet-core` exactly (current web pin 4.11.1) | Accepted |
 | [0002](0002-ai-wallet-builder.md) | The repository is the source of truth for an AI wallet builder; token-ui is the web foundation, Tether WDK Starter is the Android UI reference | Accepted |
 | [0003](0003-mainnet-first.md) | Mainnet is the primary network; testnets are for testing only | Accepted |
 | [0004](0004-monorepo-by-deployable.md) | One repository organised by deployable (`apps/web`, `apps/android`); `packages/` only when a second consumer exists | Accepted |

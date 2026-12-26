@@ -1969,8 +1969,8 @@
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
       "decimals": 18,
       "rpcEndpoints": [
-        "https://api.roninchain.com/rpc",
-        "https://ronin.drpc.org"
+        "https://2020.rpc.thirdweb.com",
+        "https://api.roninchain.com/rpc"
       ],
       "explorerUrl": "https://explorer.roninchain.com",
       "explorerTxUrlPattern": "https://explorer.roninchain.com/tx/{hash}",
@@ -2915,8 +2915,8 @@
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
       "decimals": 18,
       "rpcEndpoints": [
-        "https://zetachain-evm.blockpi.network/v1/rpc/public",
-        "https://zetachain-mainnet.g.allthatnode.com/archive/evm"
+        "https://7000.rpc.thirdweb.com",
+        "https://zeta-chain.drpc.org"
       ],
       "explorerUrl": "https://zetascan.com",
       "explorerTxUrlPattern": "https://zetascan.com/tx/{hash}",
@@ -3912,8 +3912,8 @@
       "derivationTemplate": "m/44'/9004'/{account}'/0/{index}",
       "decimals": 18,
       "rpcEndpoints": [
-        "https://starknet-mainnet.drpc.org",
-        "https://starknet.drpc.org"
+        "https://starknet-rpc.publicnode.com",
+        "https://starkscan.co/rpc/v0_10/SN_MAIN"
       ],
       "explorerUrl": "https://starkscan.co",
       "explorerTxUrlPattern": "https://starkscan.co/tx/{hash}",

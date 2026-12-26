@@ -5,6 +5,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     target-branch: main
     # B42 release-age cooldown: let a fresh release age before
     # a version-update PR proposes it (supply-chain soak time).
@@ -19,6 +22,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     target-branch: main
     # B42 release-age cooldown: let a fresh release age before
     # a version-update PR proposes it (supply-chain soak time).
@@ -41,6 +47,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     target-branch: main
     # B42 release-age cooldown: let a fresh release age before
     # a version-update PR proposes it (supply-chain soak time).
@@ -59,6 +68,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     target-branch: main
     # B42 release-age cooldown: let a fresh release age before
     # a version-update PR proposes it (supply-chain soak time).
@@ -73,6 +85,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     target-branch: main
     # B42 release-age cooldown: let a fresh release age before
     # a version-update PR proposes it (supply-chain soak time).
@@ -92,6 +107,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     target-branch: main
     # B42 release-age cooldown: let a fresh release age before
     # a version-update PR proposes it (supply-chain soak time).
@@ -106,6 +124,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     target-branch: main
     # B42 release-age cooldown: let a fresh release age before
     # a version-update PR proposes it (supply-chain soak time).

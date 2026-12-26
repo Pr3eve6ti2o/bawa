@@ -1,4 +1,11 @@
-# ADR-0005: Adopted libraries — five scoped, pinned libraries; Wallet Core stays the sole signing engine
+# ADR-0005: Adopted libraries — scoped, pinned libraries alongside Wallet Core
+
+> Current state (2026-12-26): Wallet Core is the derivation engine and
+> one signing engine; `@noble/curves` and `@noble/hashes` (pinned in
+> `apps/web/package.json`) provide signing and hashing on paths Wallet
+> Core does not cover. The library set is the manifest, checked by
+> `scripts/check-doc-manifest.mjs`; the table below is the historical
+> adoption record with corrections marked.
 
 - **Status:** Accepted
 - **Date:** 2026-11-14 (amended 2026-11-26 and 2026-11-28)
@@ -34,7 +41,7 @@ limited to the stated scope:
 | --- | --- | --- |
 | `@scure/bip39` | 2.4.0 | BIP-39 mnemonic generation and validation |
 | `bip39` | 3.1.2 | BIP-39 mnemonic support (companion to `@scure/bip39`) |
-| `mnemonic` | 0.21 | Mnemonic handling |
+| `mnemonic` | — | Correction 2026-12-26: this package is absent from `apps/web/package.json`; mnemonic handling uses `@scure/bip39` (runtime) and `bip39`/`mnemonic-words` (development) |
 | `decimal.js` | 10.6.0 | Exact decimal arithmetic for money amounts (development dependency) |
 | `mnemonic-words` | 2.0.0 | Mnemonic wordlists (development dependency) |
 
@@ -42,7 +49,7 @@ Removed from the adopted set: `dinero.js` 2.0.2, removed 2026-11-24
 (recorded by the 2026-11-26 amendment). It is not to be reintroduced
 without a new decision.
 
-Wallet Core 4.9.3 remains the sole signing engine (ADR-0001). No adopted
+Wallet Core remains a signing engine (ADR-0001); noble curves/hashes sign and hash where Wallet Core has no path, each use pinned and tested. No adopted
 library derives keys, signs transactions, or generates addresses.
 
 ## Options considered
@@ -79,7 +86,7 @@ library derives keys, signs transactions, or generates addresses.
  statement in this record that no fiat call site existed is corrected by
  the 2026-11-28 amendment.
 - Adding a new library, or changing a pinned version, is a deliberate act
- that needs its own review and record. The set above is closed until
+ that needs its own review and record. The set above changes only through a manifest edit plus this record, until
  such a decision is made.
 
 ## Amendments

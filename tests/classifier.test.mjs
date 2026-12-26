@@ -610,3 +610,34 @@ describe('F-05 chain ids are registry ids', () => {
     }
   });
 });
+
+describe('fail-closed routing (audit lane 6)', () => {
+  test('Hyperliquid web request is unclassifiable, naming the chain', () => {
+    const result = classifyRequest('Build a web wallet for Hyperliquid');
+    assert.equal(result.unclassifiable, true);
+    assert.match(result.reason, /hyperliquid/);
+  });
+
+  test('Sui web request is unclassifiable', () => {
+    assert.equal(classifyRequest('Build a web wallet for Sui').unclassifiable, true);
+  });
+
+  test('multisig feature fails closed instead of being dropped', () => {
+    const result = classifyRequest('Build a web multisig wallet');
+    assert.equal(result.unclassifiable, true);
+    assert.match(result.reason, /multisig/);
+  });
+
+  test('email-delivered seed feature fails closed', () => {
+    const result = classifyRequest('Build a web wallet with seed by email');
+    assert.equal(result.unclassifiable, true);
+    assert.match(result.reason, /seed by email/);
+  });
+
+  test('negated multisig still routes', () => {
+    assert.equal(
+      classifyRequest('Build a web wallet without multisig').profile,
+      'web-wallet',
+    );
+  });
+});

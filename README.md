@@ -22,7 +22,7 @@
 
 Bawa is an open-source kit for building a self-custodial, multi-chain HD wallet. Self-custodial means the keys stay with you. HD means one recovery phrase creates many addresses.
 
-It contains a build guide, an example web wallet, an Android wallet and scripts that generate a new project from one plain request.
+It contains a build guide, an example web wallet, an Android wallet and builder scripts that scaffold a new project from one plain request (the scaffold copies a validated starter profile; the guide sequence in `docs/BUILD-WITH-PROMPTS.md` turns it into a finished wallet).
 
 [Try the example web wallet](https://pr3eve6ti2o.github.io/bawa/). It is the latest published build of this branch. You do not need an account, an API key or funds.
 
@@ -41,7 +41,7 @@ It contains a build guide, an example web wallet, an Android wallet and scripts 
 | Guide (`docs/`) | How to build the wallet, step by step |
 | Web wallet (`apps/web`) | Working example that runs in the browser. Create, import, watch, receive, send, swap and payment pages |
 | Android wallet (`apps/android`) | Full self-custodial wallet (`com.bawa.wallet`); see the canonical merge note above |
-| Builder (`scripts/build-wallet.mjs`) | Turns a request such as "Create a Web wallet" into a project |
+| Builder (`scripts/build-wallet.mjs`) | Scaffolds a starter project from a request such as "Create a Web wallet"; generated output keeps its `file:../../packages` workspace links and parent-repo tools, so it builds inside this repository layout |
 
 ## Chain support
 
@@ -74,7 +74,7 @@ npm run preview
 
 Open the address that the last command prints.
 
-To generate a new project, run this from the repository root:
+To scaffold a new project, run this from the repository root:
 
 ```sh
 node scripts/build-wallet.mjs "Create a Web wallet"

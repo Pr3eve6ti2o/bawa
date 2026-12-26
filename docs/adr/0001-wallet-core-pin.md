@@ -1,4 +1,11 @@
-# ADR-0001: Pin `@trustwallet/wallet-core` at exactly 4.9.3
+# ADR-0001: Pin `@trustwallet/wallet-core` exactly (current web pin 4.11.1)
+
+> Current state (2026-12-26): the web app pins `@trustwallet/wallet-core`
+> 4.11.1 exactly in `apps/web/package.json`; the Android AAR is 4.8.4
+> (see `apps/android/app/libs/PROVENANCE.md`). The 4.9.3 decision below
+> is the historical record; amendments at the end of this file carry
+> the pin forward. A builder reads the manifest for the live pin and
+> this ADR for the exact-pin rule.
 
 - **Status:** Accepted
 - **Date:** 2026-11-10 (reviewed 2026-11-13)

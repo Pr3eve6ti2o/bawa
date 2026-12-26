@@ -37,4 +37,10 @@ describe('offline page (CSP-safe retry)', () => {
     expect(offlineJs).toContain("addEventListener('click'");
     expect(offlineJs).toContain('window.location.reload()');
   });
+  it('carries its own CSP meta (static hosting sets no headers)', () => {
+    expect(offlineHtml).toContain('http-equiv="Content-Security-Policy"');
+    expect(offlineHtml).toContain("default-src 'none'");
+    expect(offlineHtml).toContain("script-src 'self'");
+    expect(offlineHtml).toContain("base-uri 'none'");
+  });
 });

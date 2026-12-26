@@ -25,7 +25,7 @@ npm run live-challenge
 
 Set `CAPTCHA_URL` to the page that shows a captcha, and `CAPTCHA_ALLOWLIST`
 to the origins the runner may target (comma-separated, exact origin match,
-e.g. `CAPTCHA_ALLOWLIST=https://example.com`). Both are required — the
+e.g. `CAPTCHA_ALLOWLIST=https://example.com`). Also set `CAPTCHA_OWNERSHIP_ATTESTATION` to the exact sentence `I own or have permission to test https://example.com` for the target origin. All three are required — the
 runner has no default target, refuses to run without a URL, and refuses any
 target whose origin is not allowlisted (DA-158). The TronScan Approval tab
 (`https://tronscan.org/#/tokenapproval`) is the worked example in the section

@@ -3,7 +3,7 @@
 // (Node 22 strips the types; no dependencies to install.)
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { checkTargetAllowed, parseAllowlist } from "./allowlist.ts";
+import { checkOwnershipAttestation, checkTargetAllowed, parseAllowlist } from "./allowlist.ts";
 
 describe("parseAllowlist", () => {
   it("returns an empty list when unset or blank", () => {
@@ -74,6 +74,29 @@ describe("checkTargetAllowed", () => {
     assert.deepEqual(
       checkTargetAllowed("https://example.com:8443/page", ["https://example.com:8443"]),
       { ok: true },
+    );
+  });
+});
+
+describe("checkOwnershipAttestation", () => {
+  it("accepts the exact attestation for the target origin", () => {
+    assert.deepEqual(
+      checkOwnershipAttestation(
+        "https://example.com/challenge",
+        "I own or have permission to test https://example.com",
+      ),
+      { ok: true },
+    );
+  });
+
+  it("refuses a missing or other-origin attestation", () => {
+    assert.equal(checkOwnershipAttestation("https://example.com/", undefined).ok, false);
+    assert.equal(
+      checkOwnershipAttestation(
+        "https://example.com/",
+        "I own or have permission to test https://other.example",
+      ).ok,
+      false,
     );
   });
 });

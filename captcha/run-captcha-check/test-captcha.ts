@@ -32,7 +32,7 @@ import { solveTurnstile } from "../vendors/trawl/packages/tiers/src/solvers/turn
 import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
-import { checkTargetAllowed, parseAllowlist } from "./allowlist";
+import { checkOwnershipAttestation, checkTargetAllowed, parseAllowlist } from "./allowlist";
 import { parseTimeoutMs } from "./timeout";
 
 // Results go into a timestamped run directory next to this script,
@@ -59,10 +59,13 @@ if (!TARGET) {
 // The runner only targets sites the operator owns or has permission
 // to test; with no allowlist it refuses every target.
 const allowed = checkTargetAllowed(TARGET, parseAllowlist(process.env.CAPTCHA_ALLOWLIST));
-if (!allowed.ok) {
+const attested = allowed.ok
+  ? checkOwnershipAttestation(TARGET, process.env.CAPTCHA_OWNERSHIP_ATTESTATION)
+  : allowed;
+if (!attested.ok) {
   console.error(
     "CAPTCHA_URL refused:",
-    allowed.reason,
+    attested.reason,
     "\nSet CAPTCHA_ALLOWLIST to the origins you own or have permission to test, e.g. CAPTCHA_ALLOWLIST=https://example.com",
   );
   process.exit(1);

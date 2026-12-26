@@ -164,7 +164,7 @@ do.
 
 | Tool | Pin (verified 2026-11-12) | Licence | Use |
 |---|---|---|---|
-| fast-check | **4.10.2** (npm) | MIT | Property tests in Vitest (`apps/web`) and `node:test` (`tools/hdwallet-gen`). Properties: derivation determinism, invalid-input rejection (malformed mnemonics, bad extended keys, bad paths), round-trips. The JS workhorse. |
+| fast-check | **PROPOSED 4.10.2** (npm; absent from `apps/web/package.json` at 2026-12-26 — property tests currently run as seeded deterministic loops, see `apps/web/src/wallet/audit-lane6-guards.test.ts`) | MIT | Property tests in Vitest (`apps/web`) and `node:test` (`tools/hdwallet-gen`). Properties: derivation determinism, invalid-input rejection (malformed mnemonics, bad extended keys, bad paths), round-trips. The JS workhorse. |
 | Hypothesis (Python) | **6.170.15** (PyPI) | MPL-2.0 | Property tests for `tools/*.py`; differential oracle against the JS side. |
 | Jazzer.js (`@jazzer.js/core`) | **4.0.0** (npm, 15 Apr 2026) | Apache-2.0 | Coverage-guided JS fuzzing (libFuzzer). `npm install --save-dev @jazzer.js/core`; `npx jazzer FuzzTarget`. ESM needs Node >= 20.6 (repo Node 22 OK); Linux x86_64 supported. Fuzz the JS wrapper inputs (mnemonic strings, xkey strings, derivation paths) — NOT the wallet-core WASM internals (no source, no harness). Caveat: the Node 22 native-addon build has not been verified on this VM — the implementation lane must run one smoke fuzz target first. |
 | Differential testing | No new tool | — | Extend `test/differential_test.py` (today: 2 vectors, BTC + ETH) with all 24 official BIP-39 vectors, BIP-32 vectors and an invalid-input matrix; wallet-core (JS) vs `bip-utils` (Python). Pass criteria: byte-identical addresses for every valid vector; both sides reject the same invalid inputs, or the divergence is documented. |
@@ -249,7 +249,7 @@ the toolchain can claim:
  and widen the supply-chain surface (cf. the July 2025
  `eslint-config-prettier` compromise). Run them from pinned CI
  installs, not from the repo's dependency tree. The exceptions are
- fast-check and Hypothesis, which ARE test dependencies and must be
+ fast-check (proposed, see the table) and Hypothesis, which become test dependencies when adopted and must be
  added by the implementation lanes with exact pins.
 
 ## 6. Baseline scan results (evidence, 2026-11-12, snapshot 981d0ba)

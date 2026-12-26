@@ -332,8 +332,38 @@ function withChainCheck(result, request, profiles) {
   };
 }
 
+// Recognised wallet features no listed profile provides. Naming one
+// fails closed as unclassifiable instead of silently routing to a
+// profile that would drop the feature (multisig and email-delivered
+// seed requests were previously ignored).
+const UNSUPPORTED_FEATURES = [
+  'multisig',
+  'multi-sig',
+  'multi-signature',
+  'multisignature',
+  'email seed',
+  'seed by email',
+  'seed via email',
+  'email recovery',
+  'recovery by email',
+  'social recovery',
+  'custodial',
+  'account abstraction',
+];
+
 export function classifyRequest(request, profiles) {
   const lower = request.toLowerCase();
+  const unsupportedFeature = UNSUPPORTED_FEATURES.find((feature) =>
+    feature.includes(' ')
+      ? requestedPhrase(feature, request)
+      : requested(feature, request),
+  );
+  if (unsupportedFeature) {
+    return {
+      unclassifiable: true,
+      reason: `feature '${unsupportedFeature}' requested but no listed profile provides it`,
+    };
+  }
   // The profiles to check named chains against: the caller's array, or
   // the registry when the caller passes none. Chain lists are never
   // hard-coded here.
