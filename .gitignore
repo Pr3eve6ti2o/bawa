@@ -48,3 +48,6 @@ audit-output/
 
 # One-prompt workflow reports (generated, never committed)
 generated/
+
+# Generated test artefacts (A103)
+test-results/

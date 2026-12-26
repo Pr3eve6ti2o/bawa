@@ -131,7 +131,6 @@ describe('chain registry — token discovery', () => {
     ]);
     expect(CHAINS.sui.rpcEndpoints).toEqual([
       'https://graphql.mainnet.sui.io/graphql',
-      'https://fullnode.mainnet.sui.io:443',
     ]);
     expect(CHAINS.provenance.rpcEndpoints).toEqual([
       'https://rpc.provenance.io',

@@ -71,7 +71,7 @@ export function registerServiceWorker(env: ServiceWorkerEnv): void {
         env.schedule?.(checkForUpdate, SW_UPDATE_CHECK_MS);
       })
       .catch(() => {
-        (env.onError ?? console.warn)(
+        (env.onError ?? (() => undefined))(
           'Service worker registration failed; continuing without it.',
         );
       });

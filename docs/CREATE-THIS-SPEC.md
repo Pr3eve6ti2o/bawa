@@ -13,7 +13,7 @@ balance-verified, 34 history-verified, 33 payable, 69
 offline-signing chains, EVM Send broadcast plus STON.fi TON swap
 broadcast, 56 devnet chains,
 registry export 95 chains / 191 RPC endpoints / 56 testnets / 23
-tokens. NFT lookup is wired on 40 chains (39 checked in the
+tokens. NFT lookup is wired on 40 chains (38 checked on 2026-12-14 in the
 2026-12-15 live check; the count drops when a source does not
 answer). The web wallet has one combined alphabetical chain list
 everywhere, automatic payment pages with invoice and per-phrase

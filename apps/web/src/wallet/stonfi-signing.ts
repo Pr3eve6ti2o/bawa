@@ -474,7 +474,11 @@ export async function signStonfiOrderTonOffline(
   const nowSeconds = Math.floor(Date.now() / 1000);
   const validUntil =
     options.validUntil ?? nowSeconds + STONFI_TON_DEFAULT_VALIDITY_SECONDS;
-  if (!Number.isSafeInteger(validUntil) || validUntil <= nowSeconds) {
+  if (
+    !Number.isSafeInteger(validUntil) ||
+    validUntil <= nowSeconds ||
+    validUntil > nowSeconds + STONFI_TON_DEFAULT_VALIDITY_SECONDS + 60
+  ) {
     return {
       ok: false,
       code: 'invalid-input',

@@ -501,3 +501,31 @@ export async function isCandidateAddressUsed(
 ): Promise<boolean> {
   return (await probeCandidateAddress(adapter, address)) === 'used';
 }
+
+
+/**
+ * N4: account-level discovery with the same gap limit as receive-index
+ * discovery. Probes account indices from `startAccount` upward and stops
+ * after RECEIVE_DISCOVERY_GAP_LIMIT consecutive unused accounts, so a
+ * restore can find accounts beyond index 0 without scanning forever.
+ * The probe decides what "used" means for the chain being restored.
+ */
+export async function scanAccountIndices(
+  probe: (account: number) => Promise<boolean>,
+  startAccount = 0,
+  gapLimit: number = RECEIVE_DISCOVERY_GAP_LIMIT,
+): Promise<{ usedAccounts: number[]; scanned: number }> {
+  const usedAccounts: number[] = [];
+  let unusedRun = 0;
+  let scanned = 0;
+  for (let account = startAccount; unusedRun < gapLimit; account += 1) {
+    scanned += 1;
+    if (await probe(account)) {
+      usedAccounts.push(account);
+      unusedRun = 0;
+    } else {
+      unusedRun += 1;
+    }
+  }
+  return { usedAccounts, scanned };
+}

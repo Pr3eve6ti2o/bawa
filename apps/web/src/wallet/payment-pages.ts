@@ -3859,6 +3859,9 @@ export function formatPaymentInvoiceText(invoice: PaymentInvoice): string {
       `Payment page (anyone with this link can view the status and pay): ${invoice.paymentLink}`,
     );
   }
+  lines.push(
+    'Generated in the browser from the payment data. Confirm payment on-chain; this invoice text alone is not proof of payment.',
+  );
   lines.push('Paid directly to the merchant wallet. Bawa never holds funds.');
   return lines.join('\n');
 }

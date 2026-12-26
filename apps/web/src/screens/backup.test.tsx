@@ -490,24 +490,14 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
       expect(div.textContent).toContain('about');
       // Revealing marks the wallet backed up.
       expect(div.textContent).toContain('Backup step done');
-      // The revealed phrase can be copied whole (same CopyButton as
-      // the create flow).
-      const writeText = vi.fn(async () => {});
-      Object.defineProperty(navigator, 'clipboard', {
-        value: { writeText },
-        configurable: true,
-      });
-      // P3-A (style B): the Copy-all button reads "Copy all 12 words"
-      // for this 12-word test vault (R15: the count is the vault's own
-      // word count, not a hardcoded 24).
-      await act(async () => {
-        [...div.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Copy all 12 words')!.click();
-      });
-      await waitForText(div, 'All 12 words copied');
-      expect(writeText).toHaveBeenCalledWith(TEST_MNEMONIC);
-      // DA-124: the warning sits on the copy action itself.
-      expect(div.textContent).toContain('All 12 words copied — clears in 60 s');
-      expect(div.textContent).toContain('Paste only somewhere safe.');
+      // B38: no copy-mnemonic action; the clipboard-manager warning
+      // sits with the revealed phrase instead.
+      expect(
+        [...div.querySelectorAll('button')].some((b) =>
+          (b.getAttribute('aria-label') ?? '').startsWith('Copy all'),
+        ),
+      ).toBe(false);
+      expect(div.textContent).toContain('Clipboard managers');
 
       // Hiding clears the phrase from the screen.
       await act(async () => {

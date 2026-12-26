@@ -23,8 +23,8 @@ describe('chains-expanded (Lane 80-DATA)', () => {
 
   // Hyperliquid L1 is the one expanded chain with a single official API
   // host (api.hyperliquid.xyz, verified live 2026-12-09); every other
-  // chain has at least two live-verified endpoints.
-  const SINGLE_ENDPOINT_CHAINS = ['hyperliquid'];
+  // chain has at least two live-verified endpoints. Sui is single-endpoint since A056 removed the deprecated fullnode JSON-RPC host; GraphQL remains.
+  const SINGLE_ENDPOINT_CHAINS = ['hyperliquid', 'sui'];
 
   it('gives every chain at least two live-verified https RPCs with evidence', () => {
     for (const c of EXPANDED_CHAINS) {

@@ -4790,7 +4790,24 @@ export function SwapScreen() {
               {quoteInverseRate !== null && (
                 <QuoteRow label="Inverse rate">{quoteInverseRate}</QuoteRow>
               )}
-              <QuoteRow label="Price impact">—</QuoteRow>
+              <QuoteRow label="Price impact">
+                {quoteState.quote.fromAmountUsd !== null &&
+                quoteState.quote.toAmountUsd !== null &&
+                Number(quoteState.quote.fromAmountUsd) > 0
+                  ? `${Math.max(0, ((Number(quoteState.quote.fromAmountUsd) - Number(quoteState.quote.toAmountUsd)) / Number(quoteState.quote.fromAmountUsd)) * 100).toFixed(2)}%`
+                  : '—'}
+              </QuoteRow>
+              {quoteState.quote.fromAmountUsd !== null &&
+                quoteState.quote.toAmountUsd !== null &&
+                Number(quoteState.quote.fromAmountUsd) > 0 &&
+                (Number(quoteState.quote.fromAmountUsd) - Number(quoteState.quote.toAmountUsd)) /
+                  Number(quoteState.quote.fromAmountUsd) >
+                  0.05 && (
+                  <p role="alert">
+                    Price impact is above 5%. Check the minimum received
+                    before swapping.
+                  </p>
+                )}
               <QuoteRow label="Arrives in">
                 {quoteState.quote.executionDurationSeconds !== null &&
                 quoteState.quote.executionDurationSeconds > 0
@@ -4973,6 +4990,8 @@ export function SwapScreen() {
                     fromToken.symbol,
                   )}{' '}
                   only.
+                  {execState.allowance.allowanceBaseUnits !== '0' &&
+                    ' This sends two transactions: first reset the current allowance to zero, then approve the exact amount. Each needs its own network fee.'}
                 </p>
               )}
               {execState.allowance.kind === 'unavailable' && (

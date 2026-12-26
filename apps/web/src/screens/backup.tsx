@@ -328,8 +328,8 @@ function RecoveryPhrasePanel({
           <>
             <p className="text-sm leading-5 text-muted-foreground">
               {vaultHasPassword
-                ? "Anyone with these words can spend."
-                : "Anyone with these words can spend. No password gates this reveal."}
+                ? "Anyone with these words can spend. Check nobody is watching, recording or screen-sharing before you reveal them."
+                : "Anyone with these words can spend. No password gates this reveal. Check nobody is watching, recording or screen-sharing before you reveal them."}
             </p>
             <Button
               onClick={() =>
@@ -441,12 +441,6 @@ function RecoveryPhrasePanel({
               Phrase hidden in print — write it by hand.
             </p>
             <div className="flex flex-wrap gap-3">
-              <CopyButton
-                value={words.join(' ')}
-                label={`Copy all ${words.length} words`}
-                flat
-                sensitive
-              />
               <Button type="button" variant="secondary" onClick={handleHide} flat>
                 Hide phrase
               </Button>
@@ -454,7 +448,7 @@ function RecoveryPhrasePanel({
             {/* DA-124: the warning belongs to the copy action itself —
                 the clipboard holds all the words until it clears. */}
             <p className="text-sm text-muted-foreground">
-              Paste only somewhere safe.
+              Write the words by hand. Clipboard managers and other apps can read copied text, so the phrase is not offered for copying.
             </p>
           </div>
         )}

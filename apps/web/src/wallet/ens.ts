@@ -27,6 +27,8 @@ import { mainnet } from 'viem/chains';
 
 /** Pinned Ethereum mainnet RPC for ENS reads (same host as the ETH adapter). */
 export const ENS_RPC_URL = 'https://ethereum-rpc.publicnode.com';
+/** Second independent RPC: resolution requires both to agree (A040). */
+export const ENS_RPC_URL_SECONDARY = 'https://eth.drpc.org';
 
 export type EnsResolution =
   | { ok: true; address: `0x${string}` }
@@ -37,6 +39,7 @@ export type EnsClient = Pick<PublicClient, 'getEnsAddress'>;
 
 export type EnsDeps = {
   client?: EnsClient;
+  clients?: EnsClient[];
 };
 
 /**
@@ -59,12 +62,12 @@ const cache = new Map<string, Promise<EnsResolution>>();
 // but the cache itself is capped; the oldest entry drops.
 const ENS_CACHE_MAX = 1_000;
 
-function createEnsClient(): EnsClient {
+function createEnsClient(url: string = ENS_RPC_URL): EnsClient {
   return createPublicClient({
     chain: mainnet,
     // 10 s timeout, pinned explicitly (viem's default is also 10 s, so a
     // viem upgrade cannot silently leave a hung resolution — Lane B L13).
-    transport: http(ENS_RPC_URL, { retryCount: 0, timeout: 10_000 }),
+    transport: http(url, { retryCount: 0, timeout: 10_000 }),
   });
 }
 
@@ -85,10 +88,30 @@ export async function resolveEnsName(
   if (cached !== undefined) return cached;
   const promise = (async (): Promise<EnsResolution> => {
     try {
-      const client = deps.client ?? createEnsClient();
-      const address = await client.getEnsAddress({ name: normalized });
-      return address !== null && /^0x[0-9a-fA-F]{40}$/.test(address)
-        ? { ok: true, address }
+      const clients =
+        deps.clients ??
+        (deps.client !== undefined
+          ? [deps.client]
+          : [createEnsClient(), createEnsClient(ENS_RPC_URL_SECONDARY)]);
+      const settled = await Promise.allSettled(
+        clients.map((client) => client.getEnsAddress({ name: normalized })),
+      );
+      const answers = settled
+        .filter(
+          (r): r is PromiseFulfilledResult<`0x${string}` | null> =>
+            r.status === 'fulfilled',
+        )
+        .map((r) => r.value);
+      // A040 quorum: with two RPCs both must answer and agree on one
+      // non-null address; a single injected client (tests) stands alone.
+      const needed = clients.length > 1 ? 2 : 1;
+      const distinct = [...new Set(answers)];
+      const address = distinct.length === 1 ? distinct[0] : null;
+      return answers.length >= needed &&
+        address !== null &&
+        address !== undefined &&
+        /^0x[0-9a-fA-F]{40}$/.test(address)
+        ? { ok: true, address: address as `0x${string}` }
         : { ok: false };
     } catch {
       return { ok: false };

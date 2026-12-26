@@ -2480,7 +2480,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     assetId: 'sui:mainnet/slip44:784',
     profileId: 'bawa-sui-bip44-v1',
     pathFor: expandedPathFor("m/44'/784'/{account}'/0'/{index}'"),
-    rpcEndpoints: ['https://graphql.mainnet.sui.io/graphql', 'https://fullnode.mainnet.sui.io:443'],
+    rpcEndpoints: ['https://graphql.mainnet.sui.io/graphql'],
     evmChainId: null,
     // Enable-all Batch 2 item 4 (2026-12-13): balance + history
     // verified via the Sui GraphQL adapter (sui.ts); Sui joins the

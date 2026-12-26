@@ -47,6 +47,8 @@ export default tseslint.config(
       // React 19 with the automatic JSX runtime: React need not be in
       // scope. The TS rule set already covers unused imports.
       'no-unused-vars': 'off',
+      // B39: no console output from wallet source.
+      'no-console': 'error',
       // A leading underscore marks an intentionally unused parameter:
       // the non-EVM adapters share createDisabledBroadcast()
       // (adapters/types.ts), whose argument is `_signedTx` because
@@ -60,5 +62,9 @@ export default tseslint.config(
         { args: 'after-used', argsIgnorePattern: '^_' },
       ],
     },
+  },
+  {
+    files: ['src/**/*.test.{ts,tsx}', 'src/test-setup.ts'],
+    rules: { 'no-console': 'off' },
   },
 );

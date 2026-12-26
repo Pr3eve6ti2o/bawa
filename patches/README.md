@@ -36,3 +36,5 @@ the convention above.
 > the first real patch lands** (the removed code is in git history);
 > do not seed a patch just to have one — a patch is a record of a
 > modification that was actually made.
+
+Vendored copy note (2026-12-26, A099): packages/bigint-buffer is a vendored, renamed copy (1.1.6) rather than a patch in this directory. Because the rename breaks name/version advisory matching, watch bigint-buffer advisories manually. Its toBigIntBE accepts Buffer input; passing a plain Uint8Array throws, and callers wrap accordingly.
